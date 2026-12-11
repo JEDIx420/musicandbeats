@@ -2,15 +2,15 @@
   "id": "./",
   "name": "Music & Beats",
   "short_name": "Music & Beats",
-  "description": "An iPad-first browser music workstation with Smart Keys, guitar effects, beats, bass, six-layer looping, timeline editing and local project saving.",
+  "description": "Play synth leads, edit chords and build drum and bass loops. Save jams and export WAV or MIDI.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#07080a",
-  "theme_color": "#090a0f",
+  "background_color": "#141517",
+  "theme_color": "#17181a",
   "categories": ["music", "entertainment", "utilities"],
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "studio-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }

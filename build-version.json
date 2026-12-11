@@ -1,5 +1,5 @@
 {
-  "build": "v39.3",
-  "contains": "Boot splash gate and parallel patch preloading to eliminate flash of old UI during load",
-  "publishedAt": "2026-10-23T01:05:00+05:30"
+  "build": "v40.0",
+  "contains": "Jam Studio at the main link and Classic at classic.html",
+  "publishedAt": "2026-12-11T14:35:00+05:30"
 }

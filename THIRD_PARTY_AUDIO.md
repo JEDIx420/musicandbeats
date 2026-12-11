@@ -12,6 +12,14 @@ GeneralUser GS project/license: `https://schristiancollins.com/generaluser.php`
 
 The WebAudioFont data repository links the source SoundFont licenses. GeneralUser GS License v2.0 permits use in software projects and modification/repackaging. The GeneralUser GS documentation also contains provenance notes for its historical constituent samples, so Music & Beats keeps the upstream attribution and does not describe the bank as CC0.
 
+### Jam Studio
+
+The Classic kit restores the original looper's synthesized kick, snare and hi-hat. The optional rim and the short stereo room impulse are generated locally. The sample layers use per-zone tuning offsets and share the synthesized voice's release and pitch controls.
+
+The self-contained `index.html` bundles 43 selected GeneralUser GS sample zones from S. Christian Collins via [WebAudioFont data](https://github.com/surikov/webaudiofontdata/tree/master/sound). Programs 0, 24, 27, 48, 52 and 73 provide the grand piano, nylon guitar, clean electric guitar, ensemble strings, choir and flute layers. The source presets follow the `NNN0_GeneralUserGS_sf2_file.js` naming pattern. The selected zones have been trimmed, levelled and resampled to 24 kHz mono PCM. Sustained timbres have crossfaded loops. Web Audio mixes these layers with the studio's native synthesizer. The kits use generated percussion.
+
+See the [GeneralUser GS license and sample provenance notes](https://github.com/mrbumpy409/GeneralUser-GS/blob/main/documentation/LICENSE.txt). Jam Studio embeds the audio data, and does not run the upstream preset scripts.
+
 ### V39 Western instrument catalog
 
 V39 deliberately focuses the performance Lead catalog on Western General MIDI instruments and hides the earlier Indian-specific Lead entries from the current UI. The complete program mapping lives in `v39-core.js` and uses the corresponding `sound/NNN0_GeneralUserGS_sf2_file.js` presets.

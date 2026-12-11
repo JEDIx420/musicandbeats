@@ -6,13 +6,13 @@
   <p>Touch-first on iPad. Keyboard-and-mouse friendly on desktop. Responsive on smaller screens.</p>
 
   <p>
-    <a href="https://jedix420.github.io/musicandbeats/"><strong>🎵 Launch the live app</strong></a>
+    <a href="https://jedix420.github.io/musicandbeats/"><strong>🎵 Play Jam Studio</strong></a>
     &nbsp;•&nbsp;
     <a href="https://github.com/JEDIx420/musicandbeats"><strong>GitHub repo</strong></a>
     &nbsp;•&nbsp;
-    <a href="#-five-minute-quick-start">Quick start</a>
+    <a href="#jam-studio">Quick start</a>
     &nbsp;•&nbsp;
-    <a href="#-troubleshooting">Troubleshooting</a>
+    <a href="https://jedix420.github.io/musicandbeats/classic.html">Classic workstation</a>
   </p>
 
   <p>
@@ -23,11 +23,30 @@
   </p>
 </div>
 
+## Jam Studio
+
+[Open Jam Studio](https://jedix420.github.io/musicandbeats/) and press **Play**. On desktop, iPad or phone, the same link opens the instrument. For offline playback, download [index.html](./index.html) and open it in a browser. All sounds and typefaces are embedded.
+
+- **Drums** opens the 16-step editor. All five starters use **Classic**, with the original looper's kick, snare and hi-hat plus an optional rim. Choose **Style** for the 16 original grooves and five additional rhythms. Set **Energy** from 1 to 5 and tap **Variation** to change the pattern. Tap a row name to audition a drum. Drag across steps to paint or erase hits. **Kit** still offers the four alternative kits. Existing edited patterns keep their sounds.
+- Choose **1–4** above the piano to show up to 49 keys. **− / +** moves the keyboard one octave. **Stack** puts higher notes on top. Use the expand icon for larger keys. On tall phones, combining Stack and Expand gives each octave a separate row. Play nearer the front of the keys on touchscreens for a stronger attack. The browser remembers your preferred span and stack setting.
+- Tap the illustrated title to change jams. **First Light** pairs strummed piano with a swell guitar. **Still Waters** uses felt piano and a choir pad. [Listen to both backing loops](./docs/worship-preview.mp3).
+- **Chords**, **Bass** and **Lead** each have their own sound bank. Choose **Write** and tap four pads for a new progression. Tap a bar to edit its chord. Choose **Edit pads** (the pencil on a phone) and tap a pad to customise its sound for future performances. A custom chord can use any root, chord type and bass note, such as D/F#. Use the key menu to choose whether to transpose custom chords.
+- Drag **Bend** beside the piano left or right by up to two semitones, or up for vibrato. With no key held it plays a test note. Arrow keys and MIDI pitch bend and modulation also work.
+- **Save** downloads 1–64 bars as WAV or MIDI. The four-bar progression repeats or trims to the requested length. Use **Save jam** and **Open jam** to move the editable arrangement between browsers. Live lead notes and fills are played on top of the loop.
+
+To check the shipped studio and offline routing with Node 22, run `node test-studio.mjs` and `node --test test-pages.mjs`.
+
+## Classic workstation
+
+[Open Classic](https://jedix420.github.io/musicandbeats/classic.html) for earlier projects, multitrack recording and the timeline. You can also find it in the Jam Studio menu. Use the same browser and device you used to create the project. Classic keeps its own local project library. Jam Studio saves arrangements as `.jam.json` files.
+
+The guide below covers Classic.
+
 <img src="./assets/readme/hero-v11.svg" width="100%" alt="Music & Beats browser music workstation" />
 
 <img src="./assets/readme/platforms-v14.svg" width="100%" alt="Music & Beats designed for desktop and tablet" />
 
-> **Live:** https://jedix420.github.io/musicandbeats/  
+> [Open the Classic workstation](https://jedix420.github.io/musicandbeats/classic.html)
 > **Source:** https://github.com/JEDIx420/musicandbeats
 
 Music & Beats is an open-source, local-first music workstation for quickly turning an idea into a playable groove or a multi-layer loop. There is no account requirement and no backend required for the core workstation: synthesis, effects, loop capture and project storage happen in the browser.
@@ -330,7 +349,7 @@ Saved data can include recorded audio, BPM/bars, layer setup, Smart Key definiti
 
 For iPad, Safari is recommended.
 
-1. Open https://jedix420.github.io/musicandbeats/
+1. Open [Classic](https://jedix420.github.io/musicandbeats/classic.html)
 2. Load the app once while online.
 3. Tap **Share**.
 4. Choose **Add to Home Screen**.

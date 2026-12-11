@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Music and Beats">
+  <rect width="128" height="128" rx="27" fill="#232528"/>
+  <g fill="#ff783c" transform="translate(64 64) skewX(-12)">
+    <rect x="-42" y="-17" width="13" height="34" rx="3"/>
+    <rect x="-24" y="-32" width="13" height="64" rx="3"/>
+    <rect x="-6" y="-22" width="13" height="44" rx="3"/>
+    <rect x="12" y="-37" width="13" height="74" rx="3"/>
+    <rect x="30" y="-17" width="13" height="34" rx="3"/>
+  </g>
+</svg>

@@ -9,7 +9,7 @@ const ROOT = process.cwd();
 
 const server = http.createServer((req, res) => {
   let reqPath = req.url.split('?')[0];
-  if (reqPath === '/' || reqPath === '') reqPath = '/index.html';
+  if (reqPath === '/' || reqPath === '') reqPath = '/classic.html';
   const filePath = path.join(ROOT, reqPath);
   if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
     const ext = path.extname(filePath).toLowerCase();
@@ -69,7 +69,7 @@ for (let i = 0; i < 40; i++) {
 }
 assert(versionData, 'Failed to connect to headless Chrome CDP');
 
-const newPageRes = await fetch(`http://127.0.0.1:${chromePort}/json/new?http://127.0.0.1:${port}/index.html`, { method: 'PUT' });
+const newPageRes = await fetch(`http://127.0.0.1:${chromePort}/json/new?http://127.0.0.1:${port}/classic.html`, { method: 'PUT' });
 const pageData = await newPageRes.json();
 const wsUrl = pageData.webSocketDebuggerUrl;
 

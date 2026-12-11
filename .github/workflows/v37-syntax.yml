@@ -26,3 +26,7 @@ jobs:
           node --check v39.js
           node --check update-guard.js
           node --check sw.js
+      - name: Check Jam Studio and Pages routing
+        run: |
+          node test-studio.mjs
+          node --test test-pages.mjs

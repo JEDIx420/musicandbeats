@@ -17,7 +17,7 @@ const MIME = {
 
 // Simulate realistic network delay per file
 const server = http.createServer((req, res) => {
-  const file = path.join(ROOT, req.url.split('?')[0].replace(/^\//, '') || 'index.html');
+  const file = path.join(ROOT, req.url.split('?')[0].replace(/^\//, '') || 'classic.html');
   const delay = req.url.endsWith('.html') ? 20 : 70;
   setTimeout(() => {
     if (fs.existsSync(file) && fs.statSync(file).isFile()) {
@@ -72,7 +72,7 @@ for (let i = 0; i < 40; i++) {
 }
 assert(versionData, 'Failed to connect to headless Chrome');
 
-const newPageRes = await fetch(`http://127.0.0.1:${chromePort}/json/new?http://127.0.0.1:${port}/index.html`, { method: 'PUT' });
+const newPageRes = await fetch(`http://127.0.0.1:${chromePort}/json/new?http://127.0.0.1:${port}/classic.html`, { method: 'PUT' });
 const pageData = await newPageRes.json();
 const ws = new WebSocket(pageData.webSocketDebuggerUrl);
 
@@ -124,8 +124,8 @@ await send('Network.emulateNetworkConditions', {
   uploadThroughput: (1 * 1024 * 1024) / 8
 });
 
-// Navigate cleanly to index.html with throttling enabled
-await send('Page.navigate', { url: `http://127.0.0.1:${port}/index.html` });
+// Navigate cleanly to classic.html with throttling enabled
+await send('Page.navigate', { url: `http://127.0.0.1:${port}/classic.html` });
 
 console.log('Testing boot visual states for FOUC and old UI exposure...');
 

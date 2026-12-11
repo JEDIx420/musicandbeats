@@ -8,7 +8,7 @@ import assert from 'assert';
 const ROOT = process.cwd();
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css' };
 const server = http.createServer((req, res) => {
-  const file = path.join(ROOT, req.url.split('?')[0].replace(/^\//, '') || 'index.html');
+  const file = path.join(ROOT, req.url.split('?')[0].replace(/^\//, '') || 'classic.html');
   if (fs.existsSync(file) && fs.statSync(file).isFile()) {
     res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
     fs.createReadStream(file).pipe(res);

@@ -17,7 +17,7 @@ const MIME = {
 
 const server = http.createServer((req, res) => {
   const cleanPath = req.url.split('?')[0];
-  let filePath = path.join(ROOT, cleanPath === '/' ? 'index.html' : cleanPath.slice(1));
+  let filePath = path.join(ROOT, cleanPath === '/' ? 'classic.html' : cleanPath.slice(1));
   if (!fs.existsSync(filePath)) {
     res.statusCode = 404;
     res.end('Not found');
