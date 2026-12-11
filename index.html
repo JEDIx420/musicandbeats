@@ -334,17 +334,33 @@ h1 span:last-child {
   border-radius: 50%;
   background: currentColor;
 }
-#scene {
+#screen-chord {
   font: 820 clamp(29px, 3.8vw, 43px)/1.14 var(--sans);
   letter-spacing: -0.052em;
   margin: 5px 0 3px;
-  gap: 10px;
   text-shadow: 0 2px 5px #0b0b191f;
 }
-#scene svg {
-  width: 22px;
-  height: 22px;
-  filter: drop-shadow(0 1px 1px #121423a0);
+#background {
+  position: absolute;
+  inset: 0;
+  align-items: flex-start;
+  justify-content: flex-end;
+  width: 100%;
+  background: transparent;
+  color: #fff;
+}
+#background svg {
+  box-sizing: content-box;
+  width: 19px;
+  height: 19px;
+  padding: 9px;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px #ffffff38, 0 2px 5px #09102336;
+  background: #0b1325a6;
+  transition: background 120ms ease;
+}
+#background:focus-visible {
+  outline-offset: -2px;
 }
 #readout {
   font: 500 12px/1.45 var(--mono);
@@ -1090,22 +1106,18 @@ dialog::backdrop {
 .scene-art + .scene-art {
   margin-top: 10px;
 }
-.scene-art:before {
-  position: absolute;
-  content: '';
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(90deg, #121524eb, #11183198 40%, transparent 75%);
+.scene-art svg {
+  display: none;
 }
-.scene-art strong {
-  font-size: 20px;
+.scene-art[aria-pressed='true'] svg {
   display: block;
-  letter-spacing: -0.03em;
-}
-.scene-art small {
-  display: block;
-  font: 500 12px var(--mono);
-  margin-top: 5px;
+  padding: 5px;
+  box-sizing: content-box;
+  border-radius: 50%;
+  background: var(--mint);
+  color: #122421;
+  stroke-width: 3;
+  box-shadow: 0 2px 8px #0006;
 }
 .scene-art[aria-pressed='true'] {
   border-color: var(--mint);
@@ -1203,7 +1215,7 @@ dialog::backdrop {
   #bars button:not(.current):hover {
     background: #ffffff22;
   }
-  #scene:hover,
+  #background:hover,
   .part:hover {
     color: var(--mint);
   }
@@ -1559,12 +1571,11 @@ dialog::backdrop {
     font-size: 10px;
     gap: 7px;
   }
-  #scene {
+  #screen-chord {
     font-size: 26px;
-    gap: 6px;
   }
-  #scene svg {
-    width: 17px;
+  #background svg {
+    padding: 7px;
   }
   #readout {
     font-size: 11px;
@@ -1719,7 +1730,7 @@ dialog::backdrop {
     padding-block: 8px;
     gap: 6px;
   }
-  #scene {
+  #screen-chord {
     font-size: 23px;
     margin: 3px 0;
   }
@@ -1854,7 +1865,7 @@ dialog::backdrop {
     min-height: 165px;
     padding: 12px 15px;
   }
-  #scene {
+  #screen-chord {
     font-size: 32px;
   }
   .dial > span {
@@ -1938,7 +1949,7 @@ dialog::backdrop {
   .eyebrow {
     font-size: 10px;
   }
-  #scene {
+  #screen-chord {
     font-size: 23px;
     margin: 2px 0;
   }
@@ -2086,9 +2097,6 @@ dialog::backdrop {
     min-height: 23px;
     height: 25px;
     white-space: normal;
-  }
-  #beat-settings .choices:nth-child(2) {
-    grid-template-columns: 1fr 1fr;
   }
   #beat-settings #page-buttons {
     grid-template-columns: 36px 1fr 1fr;
@@ -2315,18 +2323,15 @@ dialog::backdrop {
   white-space: nowrap;
   letter-spacing: -0.05em;
 }
-#scene {
-  max-width: 100%;
-}
-#scene span {
+#screen-chord {
+  max-width: calc(100% - 46px);
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
-  max-width: 14em;
 }
 .screen-info {
+  position: relative;
   min-width: 0;
-  overflow: hidden;
 }
 .pads button[data-long='yes'] strong {
   font-size: clamp(18px, 2vw, 24px);
@@ -2520,9 +2525,6 @@ dialog::backdrop {
 #modal-content .scene-art {
   height: clamp(75px, 12svh, 96px);
 }
-#modal-content .scene-art small {
-  text-shadow: 0 1px 4px #000;
-}
 @media (min-width: 931px) {
   #edit:is([data-editor='chords'], [data-editor='lead']) .option-grid {
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -2685,7 +2687,7 @@ dialog::backdrop {
     min-height: 30px;
   }
   #readout {
-    max-width: calc(100% - 175px);
+    max-width: calc(100% - 212px);
     white-space: nowrap;
     text-overflow: ellipsis;
     overflow: hidden;
@@ -2862,7 +2864,7 @@ dialog::backdrop {
 /* Rhythm selector, variation controls and the step matrix */
 .groove-tools {
   display: grid;
-  grid-template-columns: 1fr 1fr minmax(255px, 1.45fr) minmax(130px, 0.78fr);
+  grid-template-columns: minmax(165px, 1fr) minmax(260px, 1.5fr) minmax(130px, 0.6fr);
   gap: 10px;
   --size: 34px;
 }
@@ -2928,17 +2930,6 @@ dialog::backdrop {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.kit-list {
-  display: grid;
-  gap: 8px;
-}
-.kit-list .option {
-  min-height: 58px;
-  padding: 10px 13px;
-}
-.kit-list .option small {
-  display: block;
 }
 .beat-strip {
   display: grid;
@@ -3030,8 +3021,8 @@ dialog::backdrop {
   #keyboard .black:not(.active):hover {
     background: linear-gradient(90deg, #2d2e31, #494c51 22%, #16191b);
   }
-  #scene:hover svg {
-    transform: translateY(2px);
+  #background:hover svg {
+    background: #0d1425e6;
   }
 }
 @media (pointer: coarse) {
@@ -3083,7 +3074,7 @@ dialog::backdrop {
   }
   .groove-tools {
     gap: 7px;
-    grid-template-columns: 1fr 1fr 1.7fr 112px;
+    grid-template-columns: minmax(146px, 1fr) minmax(240px, 1.54fr) 122px;
     --size: 30px;
   }
   .groove-tools .sound-choice {
@@ -3114,7 +3105,7 @@ dialog::backdrop {
     gap: 8px;
   }
   .groove-tools .sound-choice {
-    grid-column: span 2;
+    grid-column: 1 / -1;
     min-height: 42px;
     gap: 9px;
   }
@@ -3166,12 +3157,6 @@ dialog::backdrop {
   .groove-tools {
     grid-template-columns: repeat(2, minmax(0, 1fr)) repeat(2, minmax(0, 0.45fr));
   }
-  .groove-tools .sound-choice {
-    grid-column: span 1;
-  }
-  .groove-tools .sound-choice:nth-child(2) {
-    grid-column: span 3;
-  }
   #beat-settings #page-buttons button {
     height: 34px;
   }
@@ -3216,18 +3201,6 @@ dialog::backdrop {
   .groove-tools {
     grid-template-columns: 1fr minmax(0, 0.21fr) minmax(0, 0.79fr);
     gap: 7px;
-  }
-  .groove-tools .sound-choice:first-child {
-    grid-column: span 1;
-  }
-  .groove-tools .sound-choice:nth-child(2) {
-    grid-column: span 2;
-  }
-  .groove-tools .sound-choice span {
-    display: block;
-  }
-  .groove-tools .sound-choice {
-    min-height: 47px;
   }
   .groove-tools .sound-choice strong {
     font-size: 13px;
@@ -3345,7 +3318,7 @@ dialog::backdrop {
   #beat-settings .sound-choice {
     min-height: 39px;
     height: auto;
-    grid-column: span 1;
+    grid-column: 1 / -1;
     padding: 4px 8px;
   }
   .groove-tools .sound-choice span {
@@ -3491,7 +3464,7 @@ dialog::backdrop {
     padding-block: 8px;
     gap: 5px;
   }
-  .screen #scene {
+  .screen #screen-chord {
     font-size: 23px;
     margin: 2px 0;
   }
@@ -3660,7 +3633,7 @@ dialog::backdrop {
   .upper .screen {
     min-height: 81px;
   }
-  #scene {
+  #screen-chord {
     font-size: 20px;
     line-height: 1;
   }
@@ -3929,16 +3902,21 @@ dialog::backdrop {
             <div class="eyebrow">
               <i class="lamp"></i><span id="genre">Lo-Fi</span><i></i><span id="scale">C major</span>
             </div>
+            <div id="screen-chord"></div>
+            <div id="readout" role="status">Four-bar loop</div>
             <button
-              id="scene"
-              data-modal="scenes"
-              aria-label="Choose starter jam"
+              id="background"
+              data-modal="backgrounds"
+              aria-label="Change background"
+              title="Change background"
               aria-haspopup="dialog"
             >
-              <span>Malabar Dusk</span
-              ><svg aria-hidden="true"><use href="#icon-chevron-down"></use></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <rect x="3" y="3" width="18" height="18" rx="3"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <path d="m21 15-5-5-11 11"/>
+              </svg>
             </button>
-            <div id="readout" role="status">Four-bar loop</div>
           </div>
           <div id="bars" aria-label="Edit the four-bar progression"></div>
         </div>
@@ -4091,13 +4069,7 @@ function createVoiceBank(context) {
     ['pick', 'Pick Bass', 'Bass', 'Crisp string attack'],
     ['rubber', 'Rubber Bass', 'Bass', 'Bouncy resonant slide'],
   ].map(([id, name, category, description]) => ({ id, name, category, description }));
-  const kits = [
-    ['dust', 'Dusty Vinyl', 'Muted and grainy'],
-    ['studio', 'Live Room', 'Crisp acoustic hits'],
-    ['club', 'Arena Kit', 'Open shells and stereo room'],
-    ['tape', 'Soft Brushes', 'Felt beater and brushed heads'],
-  ].map(([id, name, description]) => ({ id, name, description }));
-  if (!context) return { instruments, kits };
+  if (!context) return { instruments };
 
   // One cached periodic waveform per timbre keeps chord polyphony inexpensive.
   const spectra = {
@@ -4594,184 +4566,7 @@ function createVoiceBank(context) {
     return note.release;
   }
 
-  // Build each acoustic one-shot once. The shells have separate resonant modes,
-  // the wire and brush beds have independent envelopes, and room taps spread the
-  // sound in stereo. Playback needs only a single buffer source per strike.
-  function acousticHit(kit, part) {
-    const key = kit + '-' + part;
-    if (buffers.has(key)) return buffers.get(key);
-    const soft = kit === 'tape';
-    const rate = context.sampleRate;
-    const [length, peak] = {
-      kick: soft ? [0.52, 0.36] : [0.73, 0.44],
-      snare: soft ? [0.66, 0.28] : [0.78, 0.42],
-      hat: soft ? [0.24, 0.13] : [0.29, 0.17],
-      open: soft ? [0.72, 0.15] : [1.02, 0.19],
-      clap: soft ? [0.41, 0.25] : [0.61, 0.38],
-      perc: soft ? [0.31, 0.19] : [0.79, 0.32],
-    }[part];
-    const frames = Math.ceil(rate * length);
-    const data = context.createBuffer(2, frames, rate);
-    const dry = new Float32Array(frames);
-    const tau = 2 * Math.PI;
-    function mode(hz, amount, decay, drop = 0, bend = 0.016) {
-      const damping = Math.exp(-1 / (rate * decay));
-      const settle = Math.exp(-1 / (rate * bend));
-      let phase = 0;
-      for (let i = 0; i < frames && amount > 0.00005; i++) {
-        phase += (tau * (hz + drop)) / rate;
-        dry[i] += amount * Math.sin(phase);
-        amount *= damping;
-        drop *= settle;
-      }
-    }
-    // Smooth, band-limited noise with an adjustable swell for brush strokes.
-    function wash(low, high, amount, decay, attack = 0.002, offset = 0) {
-      const a = 1 - Math.exp((-tau * low) / rate),
-        b = 1 - Math.exp((-tau * high) / rate);
-      const damping = Math.exp(-1 / (rate * decay)),
-        swell = Math.exp(-1 / (rate * attack));
-      let bottom = 0,
-        top = 0,
-        rise = 1;
-      for (let i = Math.floor(rate * offset); i < frames && amount > 0.00005; i++) {
-        const random = 2 * Math.random() - 1;
-        bottom += a * (random - bottom);
-        top += b * (random - top);
-        dry[i] += amount * (1 - rise) * (top - bottom);
-        amount *= damping;
-        rise *= swell;
-      }
-    }
-    if (part === 'kick') {
-      mode(soft ? 67 : 54, 1, soft ? 0.079 : 0.114, soft ? 56 : 101, 0.018);
-      mode(soft ? 135 : 104, 0.37, 0.056, 38, 0.014);
-      mode(soft ? 203 : 163, 0.12, 0.046);
-      wash(240, soft ? 890 : 2550, soft ? 0.88 : 1.4, 0.027);
-    } else if (part === 'snare') {
-      mode(soft ? 209 : 174, soft ? 0.26 : 0.52, soft ? 0.047 : 0.097, 19, 0.012);
-      mode(soft ? 354 : 292, 0.17, 0.059, 22);
-      mode(soft ? 503 : 471, 0.084, 0.048);
-      if (soft) {
-        wash(420, 4100, 1.4, 0.115, 0.034);
-        wash(950, 6100, 0.73, 0.07, 0.019, 0.067);
-        wash(330, 1950, 1, 0.025);
-      } else {
-        wash(1350, 11900, 1.2, 0.091);
-        wash(290, 3750, 1.45, 0.111, 0.004);
-        wash(310, 1700, 1.2, 0.041, 0.017, 0.024);
-      }
-    } else if (part === 'clap') {
-      for (const offset of soft ? [0, 0.014, 0.027] : [0, 0.008, 0.021, 0.034, 0.045]) {
-        wash(530, soft ? 3200 : 5900, 1, 0.016, 0.001, offset);
-      }
-      wash(490, soft ? 2900 : 4200, 0.64, soft ? 0.044 : 0.094, 0.009, 0.03);
-    } else if (part === 'perc') {
-      if (soft) {
-        mode(542, 0.3, 0.032);
-        mode(793, 0.21, 0.017);
-        mode(1230, 0.09, 0.015);
-        wash(760, 3700, 0.8, 0.019);
-      } else {
-        mode(112, 0.67, 0.156, 32, 0.037);
-        mode(172, 0.31, 0.1, 25, 0.026);
-        mode(237, 0.15, 0.075);
-        wash(250, 2940, 1.4, 0.042);
-      }
-    } else {
-      const open = part === 'open';
-      const decay = open ? (soft ? 0.119 : 0.165) : soft ? 0.033 : 0.026;
-      wash(soft ? 2100 : 3800, soft ? 9900 : 14900, 1, decay, soft ? 0.005 : 0.001);
-      wash(soft ? 1570 : 2400, 5600, 0.62, decay * 0.61);
-      for (const hz of [3183, 4689, 5929, 6791, 7427, 9688])
-        mode(hz, soft ? 0.009 : 0.018, decay * 0.84);
-    }
-    let max = 0;
-    for (let ch = 0; ch < 2; ch++) {
-      const out = data.getChannelData(ch);
-      const taps = (ch ? [0.017, 0.034, 0.061, 0.092] : [0.013, 0.041, 0.054, 0.083]).map((s) =>
-        Math.round(s * rate),
-      );
-      const room = soft ? 0.06 : 0.19;
-      let reflected = 0;
-      for (let i = 0; i < frames; i++) {
-        const tap =
-          (dry[i - taps[0]] || 0) +
-          0.86 * (dry[i - taps[1]] || 0) -
-          0.65 * (dry[i - taps[2]] || 0) +
-          0.45 * (dry[i - taps[3]] || 0);
-        reflected += 0.49 * (tap - reflected);
-        const fade = Math.min(1, i / (0.0009 * rate), (frames - 1 - i) / (0.019 * rate));
-        out[i] = fade * (dry[i] + room * reflected);
-        max = Math.max(max, Math.abs(out[i]));
-      }
-    }
-    for (let ch = 0; ch < 2; ch++) {
-      const out = data.getChannelData(ch);
-      const scale = peak / Math.max(0.001, max);
-      for (let i = 0; i < frames; i++) out[i] *= scale;
-    }
-    buffers.set(key, data);
-    return data;
-  }
-
-  const drumModels = {
-    dust: { kick: [119, 53, 0.062, 0.48], snare: 163, snap: 1460, cymbal: 5500, perc: 430, ring: 0.79 },
-    studio: { kick: [184, 62, 0.038, 0.52], snare: 192, snap: 3850, cymbal: 8800, perc: 245, ring: 1.1 },
-  };
-  function hit(kit, part, time, velocity, destination) {
-    const start = Math.max(context.currentTime, time);
-    const drum = voice(start, velocity, destination);
-    if (kit === 'club' || kit === 'tape') {
-      const source = context.createBufferSource();
-      source.buffer = acousticHit(kit, part);
-      const rate = 1 + (Math.random() - 0.5) * (part === 'kick' ? 0.007 : 0.036);
-      source.playbackRate.value = rate;
-      source.connect(drum.bus);
-      drum.add(source, start, start + source.buffer.duration / rate);
-      return drum.release;
-    }
-    const model = drumModels[kit] || drumModels.dust;
-    const { kick, snare, snap, cymbal, perc, ring } = model;
-    function body(from, to, sweep, length, level, shape = 'sine') {
-      const osc = oscillator(shape, from, start);
-      osc.frequency.exponentialRampToValueAtTime(to, start + sweep);
-      const amp = context.createGain();
-      amp.gain.setValueAtTime(0, start);
-      amp.gain.linearRampToValueAtTime(level, start + 0.002);
-      amp.gain.exponentialRampToValueAtTime(level * 0.35, start + length * 0.26);
-      amp.gain.exponentialRampToValueAtTime(0.00005, start + length);
-      osc.connect(amp).connect(drum.bus);
-      drum.add(osc, start, start + length);
-    }
-    switch (part) {
-      case 'kick':
-        body(...kick, 0.414);
-        drum.noise('bandpass', snap, 0.15, 0.047);
-        break;
-      case 'snare':
-        body(snare * 1.36, snare, 0.033, 0.22 * ring, 0.21, 'triangle');
-        drum.noise('bandpass', snap, 0.54, 0.36 * ring);
-        drum.noise('highpass', cymbal, 0.11, 0.13 * ring);
-        break;
-      case 'hat':
-      case 'open':
-        drum.noise('highpass', cymbal, 0.17, (part === 'hat' ? 0.108 : 0.56) * ring);
-        drum.noise('bandpass', cymbal * 0.79, 0.1, 0.07 * ring);
-        break;
-      case 'clap':
-        for (const offset of [0, 0.012, 0.024]) drum.noise('bandpass', snap * 0.82, 0.53, 0.052, offset);
-        drum.noise('bandpass', snap * 0.72, 0.31, 0.39 * ring, 0.034);
-        break;
-      case 'perc':
-        body(perc * 1.25, perc, 0.027, 0.26 * ring, 0.19);
-        body(perc * 1.54, perc * 1.49, 0.024, 0.14 * ring, 0.112);
-        drum.noise('bandpass', snap, 0.18, 0.045);
-        break;
-    }
-    return drum.release;
-  }
-  return { instruments, kits, play, hit };
+  return { instruments, play };
 }
 
 // Selected GeneralUser GS zones by S. Christian Collins via WebAudioFont.
@@ -5604,7 +5399,7 @@ function createClassicDrums(ctx) {
       peak = snare ? 0.52 : 0.21;
       duration = decay = snare ? 0.17 : 0.05;
       offset = Math.random() * (1 - duration);
-    } else if (part === 'perc') {
+    } else if (part === 'rim') {
       source = ctx.createBufferSource();
       source.buffer = rim;
       source.connect(envelope);
@@ -5653,11 +5448,7 @@ function createClassicDrums(ctx) {
   };
 }
 
-const { instruments, kits: extraKits } = createVoiceBank();
-const kits = [
-  { id: 'classic', name: 'Original', description: 'Original kick, snare and hi-hat · optional rim' },
-  ...extraKits,
-];
+const { instruments } = createVoiceBank();
 const tracks = [
   { id: 'drums', label: 'Drums', icon: 'drum' },
   { id: 'chords', label: 'Chords', icon: 'piano' },
@@ -5668,9 +5459,7 @@ const parts = {
   kick: 'Kick',
   snare: 'Snare',
   hat: 'Hi-hat',
-  open: 'Open hat',
-  clap: 'Clap',
-  perc: 'Perc',
+  rim: 'Rim',
 };
 // Keep previous step maps to identify old, unedited preset beats.
 const studioGrooves = {
@@ -5692,41 +5481,28 @@ const studioGrooves = {
   Ballad: [[0, 10], [12], [0, 4, 8, 12], [6], [], [3, 11]],
   Breaks: [[0, 2, 10], [4, 7, 9, 12, 15], [0, 1, 2, 4, 6, 7, 8, 10, 12, 13, 14], [3, 11], [], [5, 14]],
 };
-const grooves = {};
-for (const [name, [kick, snare, hat, rim]] of Object.entries(classicGrooves)) {
-  grooves[name] = [kick, snare, hat, [], [], rim];
-}
+const drumParts = Object.keys(parts);
+const grooves = { ...classicGrooves };
 for (const [name, [kick, snare, hat]] of Object.entries(studioGrooves)) {
-  if (!grooves[name]) grooves[name] = [kick, snare, hat, [], [], []];
+  if (!grooves[name]) grooves[name] = [kick, snare, hat, []];
 }
-const classicParts = ['kick', 'snare', 'hat', 'perc'];
-const fullParts = Object.keys(parts);
-function activeParts() {
-  return song.drums === 'classic' ? classicParts : fullParts;
+function drumVelocity(part) {
+  return part === 'rim' ? 0.76 : 0.9;
 }
-function drumVelocity(part, step) {
-  if (song.drums === 'classic') return part === 'perc' ? 0.76 : 0.9;
-  return {
-    kick: 0.9,
-    snare: 0.8,
-    hat: step % 4 === 0 ? 0.41 : 0.58,
-    open: 0.43,
-    clap: song.pattern.snare[step] ? 0.42 : 0.66,
-    perc: 0.61,
-  }[part];
-}
-function patternMatches(pattern, steps) {
-  return fullParts.every((part, i) => pattern[part].every((v, step) => v === steps[i].includes(step)));
+function patternMatches(pattern, steps, lanes = drumParts) {
+  return lanes.every((part, i) =>
+    Array.isArray(pattern[part]) && pattern[part].length === 16 &&
+    pattern[part].every((v, step) => v === steps[i].includes(step)),
+  );
 }
 function variedPattern(name, energy) {
-  const [k, s, h] = grooves[name];
-  const [kick, snare, hat] = classicVariation(name, energy, [k, s, h, []]);
-  return newPattern(name, [kick, snare, hat, [], [], []]);
+  return newPattern(name, classicVariation(name, energy, grooves[name]));
 }
-const scenes = [
+// The arrangement index is kept for older jams and the local companion.
+// Visual preferences are stored independently from the arrangement.
+const arrangements = [
   {
-    name: 'Malabar Dusk',
-    theme: 'dusk',
+    preset: 'dusk',
     bpm: 88,
     groove: 'Lo-Fi',
     drums: 'classic',
@@ -5741,8 +5517,7 @@ const scenes = [
     line: 'Pocket',
   },
   {
-    name: 'Blue Hour',
-    theme: 'night',
+    preset: 'night',
     bpm: 74,
     groove: 'Soul',
     drums: 'classic',
@@ -5757,8 +5532,7 @@ const scenes = [
     line: 'Roots',
   },
   {
-    name: 'Palm House',
-    theme: 'palm',
+    preset: 'palm',
     bpm: 116,
     groove: 'House',
     drums: 'classic',
@@ -5773,8 +5547,7 @@ const scenes = [
     line: 'Octaves',
   },
   {
-    name: 'First Light',
-    theme: 'dawn',
+    preset: 'dawn',
     bpm: 76,
     groove: 'Worship',
     drums: 'classic',
@@ -5789,8 +5562,7 @@ const scenes = [
     line: 'Roots',
   },
   {
-    name: 'Still Waters',
-    theme: 'chapel',
+    preset: 'chapel',
     bpm: 66,
     groove: 'Ballad',
     drums: 'classic',
@@ -5845,7 +5617,7 @@ const modes = {
 
 function newPattern(groove, steps = grooves[groove]) {
   return Object.fromEntries(
-    Object.keys(parts).map((name, i) => [
+    drumParts.map((name, i) => [
       name,
       Array.from({ length: 16 }, (_, step) => steps[i].includes(step)),
     ]),
@@ -5884,12 +5656,12 @@ function defaultLevels(index) {
   return {
     drums: 86,
     chords: index === 1 ? 89 : 76,
-    bass: scenes[index].bass === 'sub' ? 54 : index === 1 ? 81 : 75,
+    bass: arrangements[index].bass === 'sub' ? 54 : index === 1 ? 81 : 75,
     lead: 88,
   };
 }
 function starter(index) {
-  const { name, theme, ...values } = scenes[index];
+  const { preset, ...values } = arrangements[index];
   return {
     ...values,
     scene: index,
@@ -5916,6 +5688,12 @@ function parseSession(data) {
     !['groove', 'line', 'mode'].every((k) => typeof saved[k] === 'string')
   )
     return null;
+  // Old jams stored six rows. Only the original four-track kit used "perc"
+  // for rim clicks. Convert at both import and auto-restore, before playback.
+  const oldPattern = saved.pattern;
+  const { kick, snare, hat } = oldPattern;
+  const rim = oldPattern.rim ?? (saved.drums === 'classic' ? oldPattern.perc : undefined);
+  saved.pattern = { kick, snare, hat, rim: rim ?? Array(16).fill(false) };
   if (saved.style === undefined) saved.style = 'Sustain';
   if (!styles.includes(saved.style)) return null;
   if (saved.pads === undefined) saved.pads = Array(7).fill(null);
@@ -5931,7 +5709,7 @@ function parseSession(data) {
   if (saved.energy !== undefined && ![1, 2, 3, 4, 5].includes(saved.energy)) return null;
   if (
     Number.isInteger(saved.scene) &&
-    scenes[saved.scene] &&
+    arrangements[saved.scene] &&
     Object.hasOwn(grooves, saved.groove) &&
     Object.hasOwn(lines, saved.line) &&
     Object.hasOwn(modes, saved.mode) &&
@@ -5946,7 +5724,7 @@ function parseSession(data) {
     Array.isArray(saved.sequence) &&
     saved.sequence.length === 4 &&
     saved.sequence.every(validChord) &&
-    Object.keys(parts).every(
+    drumParts.every(
       (part) =>
         Array.isArray(saved.pattern[part]) &&
         saved.pattern[part].length === 16 &&
@@ -5957,30 +5735,30 @@ function parseSession(data) {
         typeof saved.muted[id] === 'boolean' &&
         percent(saved.levels[id]) &&
         (id === 'drums'
-          ? kits
-          : instruments.filter((item) => (id === 'bass') === (item.category === 'Bass'))
-        ).some((item) => item.id === saved[id]),
+          ? ['classic', 'dust', 'studio', 'club', 'tape'].includes(saved.drums)
+          : instruments.some((item) =>
+              item.id === saved[id] && (id === 'bass') === (item.category === 'Bass'))),
     )
   ) {
-    // Upgrade stock beats only. Preserve edited lanes and chosen kits in existing jams.
+    // Replace unedited first-generation beats with their four-track equivalents.
     if (saved.energy === undefined) {
       const original = studioGrooves[saved.groove];
       if (
         original &&
         ['dust', 'studio', 'club', 'club', 'tape'][saved.scene] === saved.drums &&
-        patternMatches(saved.pattern, original)
+        patternMatches(oldPattern, original, ['kick', 'snare', 'hat', 'open', 'clap', 'perc'])
       ) {
-        saved.drums = 'classic';
         saved.pattern = newPattern(saved.groove);
         if (
-          saved.bass === scenes[saved.scene].bass &&
-          saved.chords === scenes[saved.scene].chords &&
+          saved.bass === arrangements[saved.scene].bass &&
+          saved.chords === arrangements[saved.scene].chords &&
           [86, 76, 75, 88].every((value, i) => saved.levels[tracks[i].id] === value)
         )
           saved.levels = defaultLevels(saved.scene);
       }
       saved.energy = 3;
     }
+    saved.drums = 'classic';
     return saved;
   }
   return null;
@@ -6128,7 +5906,7 @@ function chordEvents(n, step) {
   }));
 }
 function createPlayer(onStep, onError) {
-  let ctx, bank, classicHit, filter, roomSend, room, roomVolume, impulse, limiter, timer, openHat;
+  let ctx, bank, classicHit, filter, roomSend, room, roomVolume, impulse, limiter, timer;
   const buses = {};
   let running = false,
     tick = 0,
@@ -6274,12 +6052,7 @@ function createPlayer(onStep, onError) {
     return keep(group, bank.play(song[track], midi, time, length, level, buses[track]), time + length);
   }
   function hit(part, time, velocity = 0.82, group = 'drums') {
-    if (part === 'hat' || part === 'open') openHat?.(0.017, time);
-    const release =
-      song.drums === 'classic'
-        ? classicHit(part, time, velocity, buses.drums)
-        : bank.hit(song.drums, part, time, velocity, buses.drums);
-    if (part === 'open') openHat = release;
+    const release = classicHit(part, time, velocity, buses.drums);
     keep(group, release, time + 0.8);
   }
   function harmony(n, time, length, group = 'chords') {
@@ -6293,14 +6066,13 @@ function createPlayer(onStep, onError) {
       degree = song.sequence[bar];
     const dt = secondsPerStep();
     if (step === 0) override = false;
-    for (const part of activeParts()) {
+    for (const part of drumParts) {
       if (!song.pattern[part][step]) continue;
-      if (part === 'open' && song.pattern.hat[step]) continue;
-      hit(part, t, drumVelocity(part, step));
+      hit(part, t, drumVelocity(part));
     }
     if (fillSteps > 0) {
-      if (!song.pattern.snare[step] && !song.pattern.perc[step])
-        hit(fillSteps % 2 === 0 ? 'perc' : 'snare', t, fillSteps === 1 ? 0.76 : 0.54);
+      if (!song.pattern.snare[step] && !song.pattern.rim[step])
+        hit(fillSteps % 2 === 0 ? 'rim' : 'snare', t, fillSteps === 1 ? 0.76 : 0.54);
       fillSteps--;
     }
     if (!live && !override) {
@@ -6344,7 +6116,6 @@ function createPlayer(onStep, onError) {
     clearInterval(timer);
     if (room && active.size) resetRoom();
     silence();
-    openHat = null;
     live = null;
     notes.clear();
     override = false;
@@ -6377,12 +6148,6 @@ function createPlayer(onStep, onError) {
       note('bass', bassRoot(n) + 12, now + 0.43, 0.3, 0.66, 'audition');
     } else if (track === 'lead') {
       note('lead', (song.octave + 1) * 12 + chordRoot(n), now, 0.85, 0.93, 'audition');
-    } else if (track === 'drums') {
-      if (!running || !activeParts().some((p) => song.pattern[p].some(Boolean))) {
-        ['kick', 'hat', 'snare', 'hat'].forEach((part, i) =>
-          hit(part, now + i * 0.145, drumVelocity(part, i * 2), 'audition'),
-        );
-      }
     }
   }
   function changeRhythm(track, n) {
@@ -6409,7 +6174,7 @@ function createPlayer(onStep, onError) {
       fillSteps = 4;
     } else {
       silence('audition');
-      ['snare', 'perc', 'snare', 'snare', 'kick'].forEach((part, i) =>
+      ['snare', 'rim', 'snare', 'snare', 'kick'].forEach((part, i) =>
         hit(part, now + i * secondsPerStep(), 0.49 + i * 0.1, 'audition'),
       );
     }
@@ -6529,8 +6294,25 @@ const editorBody = $('#editor-body');
 const editorTools = $('#editor-tools');
 const keyboard = $('#keyboard');
 const readout = $('#readout');
+const screenChord = $('#screen-chord');
 const dialog = $('dialog');
 const art = $('#landscape');
+const backgrounds = {
+  dusk: 'Sunset over the coast',
+  night: 'City lights at night',
+  palm: 'Sailboat and palm trees',
+  dawn: 'Sunrise over the mountains',
+  chapel: 'Lakeside chapel',
+};
+const backgroundKey = 'musicandbeats.background.1';
+let background = arrangements[song.scene].preset;
+try {
+  const stored = localStorage.getItem(backgroundKey);
+  if (Object.hasOwn(backgrounds, stored)) background = stored;
+  else localStorage.setItem(backgroundKey, background);
+} catch {
+  // Keep the current landscape when browser storage is disabled.
+}
 const smallBeatGrid = matchMedia('(max-width:600px)');
 const pianoPrefs = 'musicandbeats.piano.1';
 const widePiano = matchMedia('(min-width:960px)');
@@ -6565,7 +6347,7 @@ const pads = [],
   bars = [];
 const noteNames = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const pianoShortcuts = 'awsedftgyhujkolp;';
-const drumColors = ['#ff9260', '#ffbe72', '#8ee2cd', '#8acfee', '#b8a1fd', '#ffa0a6'];
+const drumColors = ['#ff9260', '#ffbe72', '#8ee2cd', '#8acfee'];
 
 function notify(message) {
   const toast = $('#toast');
@@ -6647,21 +6429,23 @@ function updateLights() {
     button.classList.toggle('active', player.live?.n === padValue(i));
     button.classList.toggle('lit', current === padValue(i));
   });
-  const kit = kits.find((item) => item.id === song.drums);
   const view = {
-    drums: kit.name + ' · 16 steps',
+    drums: '4 tracks · 16 steps',
     chords: trackValue('chords') + ' · ' + song.style,
     bass: trackValue('bass') + ' · ' + song.line,
     lead: trackValue('lead') + ' · ' + $('#key-range').value,
     mix: 'Track levels',
   };
+  const displayed = current ?? (draft ? draft.at(-1) : activeDegree());
+  const chord = displayed === undefined ? '—' : chordName(displayed);
+  if (screenChord.textContent !== chord) screenChord.textContent = chord;
   let caption = view[track] || 'Four-bar loop';
   if (current !== null) {
     const quality = parseChord(symbolFor(current)).quality;
     const pitches = qualities[quality].map((i) =>
       displayRoot(scaleSpelling((chordRoot(current) + i) % 12)),
     );
-    caption = chordName(current) + ' · ' + pitches.join(' ');
+    caption = pitches.join('  ');
   }
   if (draft) caption = 'Tap 4 chords · ' + draft.length + ' / 4';
   if (editingPads) caption = 'Choose a pad to edit';
@@ -6729,9 +6513,6 @@ function sync() {
   $('#bpm').value = song.bpm;
   $('#scale').textContent = $('#key-name').textContent =
     displayRoot(scaleSpelling(song.key)) + ' ' + song.mode;
-  const scene = scenes[song.scene];
-  $('#scene span').textContent = song.title || scene.name;
-  $('#scene').setAttribute('aria-label', (song.title || scene.name) + ' · Choose starter jam');
   paintScreen(performance.now() / 1000);
   setPressed($('#seventh'), song.seventh);
   pads.forEach((button, i) => {
@@ -7070,7 +6851,7 @@ for (const name of ['tone', 'space', 'swing']) {
   slider.oninput = move;
   slider.onchange = save;
   slider.ondblclick = () => {
-    slider.value = scenes[song.scene][name];
+    slider.value = arrangements[song.scene][name];
     move();
     save();
   };
@@ -7253,56 +7034,34 @@ function markCustomBeat() {
   if (label) label.textContent = edited ? 'Edited' : '';
   $('#genre').textContent = song.groove + (edited ? ' +' : '');
 }
-function chooseBeat(kit) {
-  $('#modal-title').textContent = kit ? 'Drum kit' : 'Drum style';
+function chooseBeat() {
+  $('#modal-title').textContent = 'Drum style';
   content.replaceChildren();
   const grid = document.createElement('div');
-  grid.className = kit ? 'kit-list' : 'style-list';
+  grid.className = 'style-list';
   content.append(grid);
-  const options = kit ? kits : Object.keys(grooves).map((name) => ({ name, id: name }));
-  for (const { id, name, description } of options) {
-    const selected = kit ? id === song.drums : id === song.groove;
+  for (const [name, steps] of Object.entries(grooves)) {
     const button = document.createElement('button');
     button.className = 'option';
     button.setAttribute('aria-label', name);
-    setPressed(button, selected);
-    if (kit) {
-      button.innerHTML =
-        '<div><strong>' +
-        name +
-        '</strong><small>' +
-        description +
-        '</small></div>' +
-        icon(selected ? 'check' : 'volume-2');
-    } else {
-      const steps = grooves[id];
-      const graphic = Array.from({ length: 16 }, (_, i) => {
-        const lane = steps.findIndex((pattern) => pattern.includes(i));
-        return '<i style="--hit:' + (drumColors[lane] || '#ffffff26') + '"></i>';
-      }).join('');
-      button.innerHTML =
-        '<strong>' +
-        name +
-        '</strong><span class="beat-strip" aria-hidden="true">' +
-        graphic +
-        '</span>';
-    }
+    setPressed(button, name === song.groove);
+    const graphic = Array.from({ length: 16 }, (_, i) => {
+      const lane = steps.findIndex((pattern) => pattern.includes(i));
+      return '<i style="--hit:' + (drumColors[lane] || '#ffffff26') + '"></i>';
+    }).join('');
+    button.innerHTML =
+      '<strong>' + name + '</strong><span class="beat-strip" aria-hidden="true">' + graphic + '</span>';
     button.onclick = () => {
       dialog.close();
-      if (kit) changeSound(id);
-      else applyBeat(id, newPattern(id));
+      applyBeat(name, newPattern(name));
       renderEditor();
-      $('#pick-' + (kit ? 'kit' : 'style')).focus({ preventScroll: true });
+      $('#pick-style').focus({ preventScroll: true });
     };
     grid.append(button);
   }
   content.insertAdjacentHTML(
     'beforeend',
-    '<p>' +
-      (kit
-        ? 'Original uses four drum tracks. Open hat and clap steps stay saved for the other kits.'
-        : 'Choosing a style resets its steps. Undo restores your previous beat.') +
-      '</p>',
+    '<p>Choosing a style resets its steps. Undo restores your previous beat.</p>',
   );
   clearExpression();
   dialog.showModal();
@@ -7337,24 +7096,15 @@ function renderDrums() {
   settings.id = 'beat-settings';
   const tools = document.createElement('div');
   tools.className = 'groove-tools';
-  for (const [type, label] of [
-    ['style', song.groove],
-    ['kit', kits.find((item) => item.id === song.drums).name],
-  ]) {
-    const button = document.createElement('button');
-    button.className = 'sound-choice switch';
-    button.id = 'pick-' + type;
-    button.setAttribute('aria-haspopup', 'dialog');
-    button.innerHTML =
-      '<span><small class="legend">' +
-      title(type) +
-      '</small><strong>' +
-      label +
-      '</strong></span>' +
-      icon('chevron-down');
-    button.onclick = () => chooseBeat(type === 'kit');
-    tools.append(button);
-  }
+  const style = document.createElement('button');
+  style.className = 'sound-choice switch';
+  style.id = 'pick-style';
+  style.setAttribute('aria-haspopup', 'dialog');
+  style.innerHTML =
+    '<span><small class="legend">Style</small><strong>' +
+    song.groove + '</strong></span>' + icon('chevron-down');
+  style.onclick = chooseBeat;
+  tools.append(style);
   const energy = choiceRow(
     'Energy',
     [1, 2, 3, 4, 5].map((i) => [i, i]),
@@ -7376,9 +7126,9 @@ function renderDrums() {
   vary.title = 'Generate a new beat using this style and energy';
   vary.innerHTML = icon('dices') + 'Variation';
   vary.onclick = () => {
-    // Keep additional hand-played percussion lanes when varying the rhythm.
+    // Keep the hand-played rim pattern across variations.
     const next = variedPattern(song.groove, song.energy);
-    for (const part of ['open', 'clap', 'perc']) next[part] = song.pattern[part].slice();
+    next.rim = song.pattern.rim.slice();
     if (JSON.stringify(next) === JSON.stringify(song.pattern)) next.hat[7] = !next.hat[7];
     applyBeat(song.groove, next);
   };
@@ -7409,7 +7159,7 @@ function buildSteps() {
   markCustomBeat();
   const count = smallBeatGrid.matches ? 8 : 16;
   const first = count === 8 ? page * 8 : 0;
-  const rows = [null, ...activeParts()];
+  const rows = [null, ...drumParts];
   let stroke;
   function changeStep(cell, enabled) {
     const { part, step } = cell.dataset;
@@ -7421,7 +7171,7 @@ function buildSteps() {
     save();
   }
   for (const [index, part] of rows.entries()) {
-    const name = part === 'perc' && song.drums === 'classic' ? 'Rim' : parts[part];
+    const name = parts[part];
     const row = document.createElement('div');
     row.className = 'step-row';
     if (part) {
@@ -7509,18 +7259,12 @@ function makeJamMidi(bars = 4) {
     pick: 34,
     rubber: 38,
     classic: 0,
-    dust: 0,
-    studio: 8,
-    club: 16,
-    tape: 40,
   };
   const percussion = {
     kick: 36,
     snare: 38,
     hat: 42,
-    open: 46,
-    clap: 39,
-    perc: song.drums === 'classic' ? 37 : 64,
+    rim: 37,
   };
   const text = (value) => Array.from(new TextEncoder().encode(value));
   const bytes = [...text('MThd'), 0, 0, 0, 6, 0, 1, 0, 4, ppq >> 8, ppq & 255];
@@ -7552,7 +7296,7 @@ function makeJamMidi(bars = 4) {
 
   const minor = Number(song.mode === 'minor');
   const fifths = [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5][(song.key + 3 * minor) % 12];
-  writeTrack(scenes[song.scene].name, [
+  writeTrack(song.title || 'Music & Beats', [
     [0, 255, 81, 3, tempo >> 16, (tempo >> 8) & 255, tempo & 255],
     [0, 255, 88, 4, 4, 2, 24, 8],
     [0, 255, 89, 2, fifths & 255, minor],
@@ -7563,7 +7307,9 @@ function makeJamMidi(bars = 4) {
     ['bass', 1],
     ['drums', 9],
   ]) {
-    const preset = (track === 'drums' ? kits : instruments).find((item) => item.id === song[track]);
+    const preset = track === 'drums'
+      ? { id: 'classic', name: 'Original' }
+      : instruments.find((item) => item.id === song[track]);
     const volume = song.muted[track] ? 0 : Math.round((127 * song.levels[track]) / 100);
     const events = [
       [0, 192 + channel, programs[preset.id]],
@@ -7589,11 +7335,11 @@ function makeJamMidi(bars = 4) {
             note(bassRoot(degree) + interval, time(step), length * stepTicks, step === 0 ? 0.9 : 0.7);
           }
         } else {
-          for (const part of activeParts()) {
+          for (const part of drumParts) {
             const pitch = percussion[part];
             song.pattern[part].forEach((on, step) => {
-              if (!on || (part === 'open' && song.pattern.hat[step])) return;
-              const velocity = drumVelocity(part, step);
+              if (!on) return;
+              const velocity = drumVelocity(part);
               note(pitch, time(step), stepTicks / 2, velocity);
             });
           }
@@ -7712,7 +7458,7 @@ function fileMenu() {
   }
   const name = () =>
     ((song.title || '').replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '') ||
-      scenes[song.scene].name.replaceAll(' ', '-')) +
+      'Music-and-Beats') +
     '-' +
     song.bpm +
     'bpm';
@@ -7994,7 +7740,7 @@ document.addEventListener('visibilitychange', () => {
 function paintScreen(seconds) {
   drawLandscape(
     art,
-    scenes[song.scene].theme,
+    background,
     Math.floor(playhead / 4),
     reduceMotion.matches ? 0 : seconds,
   );
@@ -8196,36 +7942,39 @@ function showModal(kind) {
   content.replaceChildren();
   $('#modal-title').textContent = {
     key: 'Key & scale',
-    scenes: 'Starter jams',
+    backgrounds: 'Backgrounds',
     settings: 'Jam settings',
     files: 'Save & open',
   }[kind];
-  if (kind === 'scenes') {
-    scenes.forEach((scene, i) => {
+  if (kind === 'backgrounds') {
+    for (const [theme, description] of Object.entries(backgrounds)) {
       const button = document.createElement('button');
       button.className = 'scene-art';
-      button.innerHTML =
-        '<canvas aria-hidden="true"></canvas><strong>' +
-        scene.name +
-        '</strong><small>' +
-        scene.groove +
-        ' · ' +
-        scene.bpm +
-        ' BPM</small>';
-      setPressed(button, song.scene === i);
-      button.onclick = () => applySession(starter(i));
+      button.setAttribute('aria-label', description);
+      button.innerHTML = '<canvas aria-hidden="true"></canvas>' + icon('check');
+      setPressed(button, background === theme);
+      button.onclick = () => {
+        background = theme;
+        dialog.close();
+        paintScreen(performance.now() / 1000);
+        try {
+          localStorage.setItem(backgroundKey, theme);
+        } catch {
+          notify('Background set for this session.');
+        }
+      };
       content.append(button);
-    });
-    content.insertAdjacentHTML(
-      'beforeend',
-      '<p>Loads the full arrangement. Undo brings back your previous jam.</p>',
-    );
-  } else if (kind === 'key') chooseKey();
+    }
+    dialog.showModal();
+    const themes = Object.keys(backgrounds);
+    $$('.scene-art canvas').forEach((canvas, i) => drawLandscape(canvas, themes[i]));
+    return;
+  }
+  if (kind === 'key') chooseKey();
   else if (kind === 'files') fileMenu();
   else settings();
   clearExpression();
   dialog.showModal();
-  $$('.scene-art canvas').forEach((canvas, i) => drawLandscape(canvas, scenes[i].theme));
 }
 $$('[data-modal]').forEach((button) => (button.onclick = () => showModal(button.dataset.modal)));
 $('#close').onclick = () => dialog.close();
@@ -8350,7 +8099,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
       const jam = response.status === 204 ? null : await response.json();
       if (stopped) return;
       if (jam && jam.id !== previous) {
-        const index = scenes.findIndex((s) => s.theme === jam.preset);
+        const index = arrangements.findIndex((s) => s.preset === jam.preset);
         if (
           index < 0 ||
           typeof jam.id !== 'string' ||
@@ -8366,7 +8115,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
         const next = parseSession(JSON.stringify(candidate));
         if (!next) throw new Error('Invalid arrangement');
         previous = jam.id;
-        const title = next.title || scenes[index].name;
+        const title = next.title || 'Jam';
         status.textContent = 'MCP · ' + title + ' ready';
         load.hidden = false;
         load.onclick = () => {

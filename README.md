@@ -27,12 +27,12 @@
 
 [Open Jam Studio](https://jedix420.github.io/musicandbeats/) and press **Play**. On desktop, iPad or phone, the same link opens the instrument. For offline playback, download [index.html](./index.html) and open it in a browser. All sounds and typefaces are embedded.
 
-- **Drums** opens the 16-step editor. All five starters use **Original**, with the original looper's kick, snare and hi-hat plus an optional rim. Choose **Style** for the 16 original grooves and five additional rhythms. Set **Energy** from 1 to 5 and tap **Variation** to change the pattern. Tap a row name to audition a drum. Drag across steps to paint or erase hits. **Kit** offers four alternative kits. Existing edited patterns keep their sounds.
+- **Drums** opens a 16-step editor with four tracks. Tap **Kick**, **Snare**, **Hi-hat** or **Rim** to hear each sound. Drag across steps to paint or erase hits. **Style** offers 21 rhythms. Set **Energy** from 1 to 5 and tap **Variation** to change the beat while keeping your rim steps.
 - Choose **1–4** above the piano to show up to 49 keys. **− / +** moves the keyboard one octave. **Stack** puts higher notes on top. Use the expand icon for larger keys. On tall phones, combining Stack and Expand gives each octave a separate row. Play nearer the front of the keys on touchscreens for a stronger attack. The browser remembers your preferred span and stack setting.
-- Tap the illustrated title to change jams. **First Light** pairs strummed piano with a swell guitar. **Still Waters** uses felt piano and a choir pad. [Listen to both backing loops](./docs/worship-preview.mp3).
+- Tap the landscape above the chord bars to pick one of five animated **backgrounds**. Your browser remembers the picture separately from the music. Switching backgrounds keeps the loop playing and preserves the arrangement, mix and undo history.
 - **Chords**, **Bass** and **Lead** each have their own sound bank. Choose **Write** and tap four pads for a new progression. Tap a bar to edit its chord. Choose **Edit pads** (the pencil on a phone) and tap a pad to customise its sound for future performances. A custom chord can use any root, chord type and bass note, such as D/F#. Use the key menu to choose whether to transpose custom chords.
 - Drag **Bend** beside the piano left or right by up to two semitones, or up for vibrato. With no key held it plays a test note. Arrow keys and MIDI pitch bend and modulation also work.
-- **Save** downloads 1–64 bars as WAV or MIDI. The four-bar progression repeats or trims to the requested length. Use **Save jam** and **Open jam** to move the editable arrangement between browsers. Live lead notes and fills are played on top of the loop.
+- **Save** downloads 1–64 bars as WAV or MIDI. The four-bar progression repeats or trims to the requested length. Use **Save jam** and **Open jam** to move the editable arrangement between browsers. Live lead notes and fills are played on top of the loop. Older six-track jams keep their kick, snare and hi-hat edits. Original kit rim steps carry over. Open hats, claps and other percussion are omitted from playback and new exports.
 
 ## Install on mobile
 

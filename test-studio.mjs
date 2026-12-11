@@ -5,6 +5,10 @@ import { createContext, Script, runInContext } from 'node:vm';
 
 const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
 assert(!/<(?:iframe|select)\b|createElement\(['"]select['"]\)/i.test(html), 'Use studio controls');
+assert(!/Malabar Dusk|Blue Hour|Palm House|First Light|Still Waters|starter jam/i.test(html),
+  'Backgrounds should have no preset song titles or starter jam picker');
+assert(!/pick-kit|kit-list|Arena Kit|Soft Brushes|Dusty Vinyl|Live Room|['"](?:Open hat|Clap|Perc)['"]/.test(html),
+  'Only the original four drum rows should be available');
 for (const link of html.match(/<link [^>]+>/g) || [])
   assert.match(link, /rel="(?:icon|manifest|apple-touch-icon)" href="\.\/(?:studio-icon\.svg|manifest\.webmanifest|studio-180\.png)"/);
 const standalone = html.replace(/<link [^>]+>/g, '').replace(/\(function pairStudio\(\)[\s\S]*?\n}\)\(\);/, '');
@@ -25,24 +29,32 @@ for (const [, source] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi))
       runInContext(fn, context);
   }
 }
-const studio = runInContext('({ starter, readSession, newPattern, grooves, scenes, kits, encodeWav, instruments, transposeSymbol,' +
+const studio = runInContext('({ starter, readSession, newPattern, grooves, parts, encodeWav, instruments, transposeSymbol,' +
   'pianoRange, classicGrooves, variedPattern, studioGrooves,' +
   'exportMidi(session, bars) { song = session; return makeJamMidi(bars); },' +
   'notes(session, n) { song = session; return [chordName(n), bassRoot(n), ...chordPitches(n)]; } })', context);
-assert.equal(studio.scenes.length, 5);
-assert.equal(studio.kits.length, 5);
+const drumNotes = { kick: 36, snare: 38, hat: 42, rim: 37 };
+assert.deepEqual(Object.keys(studio.parts), Object.keys(drumNotes));
+assert.deepEqual(Object.values(studio.parts), ['Kick', 'Snare', 'Hi-hat', 'Rim']);
+function checkPattern(pattern) {
+  assert.deepEqual(Object.keys(pattern), Object.keys(drumNotes));
+  for (const row of Object.values(pattern)) {
+    assert.equal(row.length, 16);
+    assert(row.every(hit => typeof hit === 'boolean'));
+  }
+}
 assert.equal(studio.instruments.length, 18);
 for (const name of ['Felt Piano','Swell Guitar','Chapel Organ','Choir Pad'])
   assert(studio.instruments.some(item => item.name === name));
-assert(studio.kits.some(kit => kit.name === 'Arena Kit'));
-assert(studio.kits.some(kit => kit.name === 'Soft Brushes'));
 assert.equal(Object.keys(studio.grooves).length, 21);
 assert.equal(Object.keys(studio.classicGrooves).length, 16);
-assert.equal(studio.kits[0].id, 'classic');
-for (const [i,scene] of studio.scenes.entries()) {
+const arrangementIds = [0, 1, 2, 3, 4];
+for (const i of arrangementIds) {
   const session = studio.starter(i);
-  assert.equal(session.drums,'classic',scene.name);
-  for (const part of ['open','clap','perc']) assert(!session.pattern[part].some(Boolean));
+  assert.equal(session.drums, 'classic');
+  assert(!session.title && !('theme' in session) && !('background' in session));
+  checkPattern(session.pattern);
+  assert(!session.pattern.rim.some(Boolean));
 }
 
 // Every playable pitch occurs once, including the octave and row boundaries.
@@ -68,7 +80,7 @@ function roundTrip(session) {
   saved = JSON.stringify(session);
   assert.equal(JSON.stringify(studio.readSession()), saved);
 }
-for (let i = 0; i < studio.scenes.length; i++) {
+for (const i of arrangementIds) {
   for (const mode of ['major', 'minor']) {
     for (let key = 0; key < 12; key++) {
       const session = studio.starter(i);
@@ -99,18 +111,21 @@ function checkMidi(session, bars = 4) {
     assert.equal(data.toString('ascii', pos, pos + 4), 'MTrk');
     const end = pos + 8 + data.readUInt32BE(pos + 4);
     pos += 8;
-    let tick = 0, attacks = 0, releases = 0, tempo;
+    let tick = 0, attacks = 0, releases = 0, tempo, trackName;
+    const drumHits = [];
     while (pos < end) {
       tick += variableLength();
       const status = data[pos++];
       if (status === 255) {
         const type = data[pos++];
         const size = variableLength();
+        if (type === 3) trackName = data.toString('utf8', pos, pos + size);
         if (type === 81) tempo = data.readUIntBE(pos, size);
         pos += size;
       } else {
         assert.equal(status & 15, channel);
         const kind = status >> 4;
+        if (track === 'drums' && kind === 9) drumHits.push([tick, data[pos]]);
         if (kind === 9) attacks++;
         if (kind === 8) releases++;
         pos += kind === 12 ? 1 : 2;
@@ -120,13 +135,23 @@ function checkMidi(session, bars = 4) {
     assert.equal(data.readUIntBE(end - 3, 3), 0xff2f00);
     assert.equal(tick, bars * 4 * 480);
     assert.equal(attacks, releases);
-    if (track === 'tempo') assert.equal(tempo, Math.round(60000000 / session.bpm));
+    if (track === 'tempo') {
+      assert.equal(tempo, Math.round(60000000 / session.bpm));
+      assert.equal(trackName, session.title || 'Music & Beats');
+    }
     else if (session.muted[track]) assert.equal(attacks, 0);
     else if (track === 'drums') {
-      const lanes = session.drums === 'classic' ? ['kick','snare','hat','perc'] : Object.keys(session.pattern);
-      const hits = lanes.reduce((sum, name)=>sum + session.pattern[name]
-        .filter((hit,i)=>hit && !(name==='open' && session.pattern.hat[i])).length,0);
-      assert.equal(attacks, hits * bars);
+      const expected = [];
+      for (let bar = 0; bar < bars; bar++) {
+        for (let step = 0; step < 16; step++) {
+          const delay = step % 2 ? session.swing * 0.0045 : 0;
+          const tick = Math.round(bar * 1920 + (step + delay) * 120);
+          for (const [part, pitch] of Object.entries(drumNotes)) {
+            if (session.pattern[part][step]) expected.push([tick, pitch]);
+          }
+        }
+      }
+      assert.deepEqual(drumHits, expected);
     }
     else if (track === 'chords' && session.sequence.every(Number.isInteger)) {
       const pitches = session.seventh ? 4 : 3;
@@ -143,33 +168,51 @@ for (const groove of Object.keys(studio.grooves)) {
     const beat = studio.variedPattern(groove,energy);
     assert(beat.kick.some(Boolean) || beat.snare.some(Boolean));
     if (groove === 'House') assert([0,4,8,12].every(step=>beat.kick[step]));
-    assert(![...beat.open,...beat.clap,...beat.perc].some(Boolean));
+    checkPattern(beat);
+    assert(!beat.rim.some(Boolean));
     roundTrip({...studio.starter(0),groove,energy,pattern:beat});
   }
-  for (const kit of studio.kits) {
-    const session = studio.starter(2);
-    Object.assign(session, { drums: kit.id, groove, pattern: studio.newPattern(groove) });
-    assert.deepEqual(Object.keys(session.pattern), ['kick', 'snare', 'hat', 'open', 'clap', 'perc']);
-    for (const row of Object.values(session.pattern)) {
-      assert.equal(row.length, 16);
-      assert(row.every(hit => typeof hit === 'boolean'));
-    }
-    session.pattern.kick[3] = !session.pattern.kick[3];
-    session.pattern.open[3] = session.pattern.clap[3] = session.pattern.hat[3] = session.pattern.perc[3] = true;
-    roundTrip(session);
-    checkMidi(session);
-  }
+  const session = { ...studio.starter(2), groove, pattern: studio.newPattern(groove) };
+  checkPattern(session.pattern);
+  session.pattern.kick[3] = !session.pattern.kick[3];
+  session.pattern.hat[3] = session.pattern.rim[3] = true;
+  roundTrip(session);
+  checkMidi(session);
 }
+
+// Old files used the fourth row for open hats. Only the original kit's sixth
+// row was actually a rim. Keep those hits and preserve all shared edits.
+function sixRows(steps) {
+  return Object.fromEntries(['kick', 'snare', 'hat', 'open', 'clap', 'perc'].map((name, i) =>
+    [name, Array.from({length: 16}, (_, step) => steps[i].includes(step))]));
+}
+for (const drums of ['classic', 'dust', 'studio', 'club', 'tape']) {
+  const pattern = sixRows([[0, 3], [4, 12], [6, 14], [2, 5], [7], [9, 15]]);
+  const arrangement = { ...studio.starter(1), bpm: 107, title: 'Our rehearsal', energy: 4 };
+  saved = JSON.stringify({ ...arrangement, drums, pattern });
+  const migrated = studio.readSession();
+  checkPattern(migrated.pattern);
+  const { kick, snare, hat, perc } = pattern;
+  const rim = drums === 'classic' ? perc : Array(16).fill(false);
+  assert.deepEqual({ ...migrated, pattern: undefined }, { ...arrangement, pattern: undefined });
+  assert.deepEqual(JSON.parse(JSON.stringify(migrated.pattern)), { kick, snare, hat, rim });
+  roundTrip(migrated);
+  checkMidi(migrated);
+}
+// Pre-energy stock patterns still upgrade, while a player's edited hits survive.
 const old = studio.starter(2);
 delete old.energy;
 old.drums = 'club';
-old.pattern = studio.newPattern('House', studio.studioGrooves.House);
+old.pattern = sixRows(studio.studioGrooves.House);
 saved = JSON.stringify(old);
 assert.deepEqual(studio.readSession(),studio.starter(2));
 old.pattern.kick[7] = true;
 saved = JSON.stringify(old);
-assert.equal(studio.readSession().drums, 'club');
-assert.deepEqual(studio.readSession().pattern, old.pattern);
+const edited = studio.readSession();
+assert.equal(edited.drums, 'classic');
+checkPattern(edited.pattern);
+for (const part of ['kick', 'snare', 'hat']) assert.deepEqual([...edited.pattern[part]], old.pattern[part]);
+assert(!edited.pattern.rim.some(Boolean));
 old.energy = 8;
 saved = JSON.stringify(old);
 assert.deepEqual(studio.readSession(),studio.starter(0));
