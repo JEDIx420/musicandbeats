@@ -8,9 +8,10 @@ import assert from 'assert';
 const ROOT = process.cwd();
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css' };
 const server = http.createServer((req, res) => {
-  const file = path.join(ROOT, req.url.split('?')[0].replace(/^\//, '') || 'classic.html');
+  const requested = req.url.split('?')[0].replace(/^\//, '') || 'workstation.html';
+  const file = path.join(ROOT, requested === 'workstation.html' ? 'test/fixtures/workstation.txt' : requested);
   if (fs.existsSync(file) && fs.statSync(file).isFile()) {
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(requested)] || 'application/octet-stream' });
     fs.createReadStream(file).pipe(res);
   } else { res.writeHead(404); res.end('Not found'); }
 });

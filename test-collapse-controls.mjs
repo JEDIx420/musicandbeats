@@ -15,10 +15,11 @@ const MIME = {
 };
 
 const server = http.createServer((req, res) => {
-  const file = path.join(ROOT, req.url.split('?')[0].replace(/^\//, '') || 'classic.html');
+  const requested = req.url.split('?')[0].replace(/^\//, '') || 'workstation.html';
+  const file = path.join(ROOT, requested === 'workstation.html' ? 'test/fixtures/workstation.txt' : requested);
   if (fs.existsSync(file) && fs.statSync(file).isFile()) {
     res.writeHead(200, {
-      'Content-Type': MIME[path.extname(file)] || 'application/octet-stream',
+      'Content-Type': MIME[path.extname(requested)] || 'application/octet-stream',
       'Access-Control-Allow-Origin': '*'
     });
     fs.createReadStream(file).pipe(res);
@@ -67,7 +68,7 @@ for (let i = 0; i < 40; i++) {
 }
 assert(versionData, 'Failed to connect to headless Chrome');
 
-const newPageRes = await fetch(`http://127.0.0.1:${chromePort}/json/new?http://127.0.0.1:${port}/classic.html`, { method: 'PUT' });
+const newPageRes = await fetch(`http://127.0.0.1:${chromePort}/json/new?http://127.0.0.1:${port}/workstation.html`, { method: 'PUT' });
 const pageData = await newPageRes.json();
 const ws = new WebSocket(pageData.webSocketDebuggerUrl);
 

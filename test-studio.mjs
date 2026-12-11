@@ -6,7 +6,7 @@ import { createContext, Script, runInContext } from 'node:vm';
 const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
 assert(!/<(?:iframe|select)\b|createElement\(['"]select['"]\)/i.test(html), 'Use studio controls');
 for (const link of html.match(/<link [^>]+>/g) || [])
-  assert.match(link, /rel="(?:icon|manifest)" href="\.\/(?:studio-icon\.svg|manifest\.webmanifest)"/);
+  assert.match(link, /rel="(?:icon|manifest|apple-touch-icon)" href="\.\/(?:studio-icon\.svg|manifest\.webmanifest|studio-180\.png)"/);
 const standalone = html.replace(/<link [^>]+>/g, '').replace(/\(function pairStudio\(\)[\s\S]*?\n}\)\(\);/, '');
 assert(!/<(?:script|link)\b[^>]*(?:src|href)=|@import|\bfetch\(|localhost|127\.0\.0\.1/i.test(standalone),
   'Opening index.html must work offline');

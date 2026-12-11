@@ -1,10 +1,10 @@
-// The installed app keeps its original scope. Cache the two experiences separately.
 const base = new URL(self.registration.scope);
 const studio = new URL('index.html', base).href;
 const classic = new URL('classic.html', base).href;
 const prefix = 'musicandbeats:' + base.pathname + ':';
-const cacheName = prefix + 'v40.0';
-const shell = [studio, new URL('studio-icon.svg', base).href, new URL('manifest.webmanifest', base).href];
+const cacheName = prefix + 'v40.1';
+const shell = ['index.html', 'studio-icon.svg', 'manifest.webmanifest',
+  'studio-180.png', 'studio-192.png', 'studio-512.png'].map(file => new URL(file, base).href);
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -31,38 +31,30 @@ self.addEventListener('message', event => {
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
-  const url = new URL(request.url);
-  const local = url.origin === base.origin && url.pathname.startsWith(base.pathname);
-  const sample = url.href.startsWith('https://cdn.jsdelivr.net/gh/surikov/webaudiofontdata');
-  if (!local && !sample) return;
-
-  // Serve only known navigation routes. Query strings share the correct offline entry.
-  const path = url.href.split(/[?#]/)[0];
+  const path = request.url.split(/[?#]/)[0];
+  if (path === classic) {
+    event.respondWith(Response.redirect(base.href, 302));
+    return;
+  }
   const key = path === base.href ? studio : path;
-  const page = key === studio || key === classic;
-  const asset = local && /\.(js|css|svg|webmanifest)$/.test(path);
-  if (!page && !asset && !sample) return;
+  if (!shell.includes(key)) return;
 
-  // Classic modules and instrument banks are cached as used. Playing Jam Studio
-  // should never download the entire older workstation in the background.
+  // Prefer the current release. A failed cache write must never prevent playback.
   const result = (async () => {
-    const cache = await caches.open(cacheName);
-    const id = sample ? request : key;
-    if (sample) {
-      const prior = await cache.match(id);
-      if (prior) return {response: prior};
-    }
+    const cache = await caches.open(cacheName).catch(() => null);
+    let response;
     try {
-      const response = await fetch(request, {cache: 'no-cache'});
-      if (response.ok || (sample && response.type === 'opaque')) {
-        const write = cache.put(id, response.clone()).catch(() => {});
-        return {response, write};
-      }
-      if (response.status < 500) return {response};
-      return {response: (await cache.match(id)) || response};
+      response = await fetch(request, {cache: 'no-cache'});
     } catch {
-      return {response: (await cache.match(id)) || Response.error()};
+      // Fall through to the same URL in the installed app.
     }
+    if (response?.ok && cache) {
+      const write = cache.put(key, response.clone()).catch(() => {});
+      return {response, write};
+    }
+    if (response && response.status < 500) return {response};
+    const saved = await cache?.match(key).catch(() => null);
+    return {response: saved || response || Response.error()};
   })();
   event.respondWith(result.then(r => r.response));
   event.waitUntil(result.then(r => r.write));

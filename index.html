@@ -7,6 +7,9 @@
     <title>Music &amp; Beats · Jam Studio</title>
     <meta name="description" content="Play chords, build a backing track and improvise on a synth keyboard. Make music in your browser and save your loop as WAV or MIDI." />
     <meta name="apple-mobile-web-app-title" content="Music &amp; Beats" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="apple-touch-icon" href="./studio-180.png" sizes="180x180" />
     <link rel="icon" href="./studio-icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <style>
@@ -1143,6 +1146,19 @@ dialog::backdrop {
   background: #1f2123;
   padding: 5px 8px;
   color: var(--mint);
+}
+#modal-content .install-guide {
+  margin-top: 12px;
+  border-block: 1px solid #ffffff15;
+  font-size: 14px;
+}
+.install-guide summary {
+  color: var(--mint);
+  cursor: pointer;
+  padding: 14px 0;
+}
+#modal-content .install-guide p {
+  margin: 0 0 12px;
 }
 #modal-content a {
   display: inline-flex;
@@ -5639,7 +5655,7 @@ function createClassicDrums(ctx) {
 
 const { instruments, kits: extraKits } = createVoiceBank();
 const kits = [
-  { id: 'classic', name: 'Classic', description: 'Original kick, snare and hi-hat · optional rim' },
+  { id: 'classic', name: 'Original', description: 'Original kick, snare and hi-hat · optional rim' },
   ...extraKits,
 ];
 const tracks = [
@@ -7284,7 +7300,7 @@ function chooseBeat(kit) {
     'beforeend',
     '<p>' +
       (kit
-        ? 'Classic uses the original drum sounds. Open hat and clap steps stay saved for the other kits.'
+        ? 'Original uses four drum tracks. Open hat and clap steps stay saved for the other kits.'
         : 'Choosing a style resets its steps. Undo restores your previous beat.') +
       '</p>',
   );
@@ -8154,10 +8170,14 @@ function settings() {
     'Buy me a coffee ' +
     icon('arrow-up-right') +
     '</a>';
-  if (location.protocol === 'https:') {
-    content.insertAdjacentHTML('beforeend',
-      '<div><a href="./classic.html" target="_blank" rel="noopener">Open Classic for older projects ' +
-      icon('arrow-up-right') + '</a></div>');
+  if (location.protocol === 'https:' && !navigator.standalone &&
+      !matchMedia('(display-mode: standalone)').matches) {
+    content.querySelector('a').insertAdjacentHTML('beforebegin',
+      '<details class="install-guide"><summary>Install on your device</summary>' +
+      '<p><b>iPhone or iPad</b> · In Safari, tap Share → Add to Home Screen. Turn on Open as Web App if shown, then tap Add.</p>' +
+      '<p><b>Android</b> · Open the Chrome menu and choose Install and create shortcut or Add to Home screen, then Install.</p>' +
+      '<p><b>Desktop</b> · Look for the install icon in the Chrome or Edge address bar.</p>' +
+      '<p>Open the app once online to load the sounds. Use Save jam and Open jam to move your music between devices.</p></details>');
   }
   const button = $('#midi-connect');
   button.textContent = midi ? 'Disconnect' : 'Connect';
@@ -8270,7 +8290,7 @@ document.addEventListener('visibilitychange', () => {
 });
 sync();
 
-// The hosted studio and Classic share the site's existing installation.
+// Keep installed copies up to date without interrupting a performance.
 if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })

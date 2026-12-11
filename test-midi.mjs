@@ -17,13 +17,14 @@ const MIME = {
 
 const server = http.createServer((req, res) => {
   const cleanPath = req.url.split('?')[0];
-  let filePath = path.join(ROOT, cleanPath === '/' ? 'classic.html' : cleanPath.slice(1));
+  const requested = cleanPath === '/' ? 'workstation.html' : cleanPath.slice(1);
+  const filePath = path.join(ROOT, requested === 'workstation.html' ? 'test/fixtures/workstation.txt' : requested);
   if (!fs.existsSync(filePath)) {
     res.statusCode = 404;
     res.end('Not found');
     return;
   }
-  const ext = path.extname(filePath).toLowerCase();
+  const ext = path.extname(requested).toLowerCase();
   res.setHeader('Content-Type', MIME[ext] || 'application/octet-stream');
   fs.createReadStream(filePath).pipe(res);
 });
