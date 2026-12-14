@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInContext, createContext } from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import './setlist/charts.js';
 
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
 const sources = [...read('index.html').matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
@@ -87,6 +88,23 @@ for (const [meter, beats] of [['3/4',3], ['4/4',4], ['6/8',2]]) {
       meter === '6/8' ? 12 : beats * 4);
   });
 }
+
+test('A lyrics-only song keeps drum hits and line cues through the ending without phantom notes', () => {
+  const {player,notes,hits,cues,advance,endCount} = setup();
+  const song = Charts.compile('[Verse]\nAcross the water\nUntil the morning',
+    {rhythmOnly:true, intro:1, outro:1, durations:{0:8}});
+  assert.equal(song.rhythmOnly, true);
+  assert.equal(song.beats, 20);
+  player.load(song, {bpm:120, countIn:0, groove:'Worship'});
+  player.play();
+  advance(10.2);
+  assert.equal(endCount(), 1);
+  assert.equal(cues.length, 20);
+  assert.ok(cues.every((beat,i)=>beat===i));
+  assert.ok(hits.some(h=>h.id==='kick' && h.time>=2 && h.time<8));
+  assert.ok(hits.some(h=>h.time>=8));
+  assert.equal(notes.length, 0);
+});
 
 test('Live tempo and sound changes do not rewind, rests clear the harmony, final chord rings out', () => {
   const {player,notes,hits,advance,endCount} = setup();

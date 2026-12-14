@@ -27,15 +27,15 @@
 
 ## Setlists for live backing tracks
 
-[Open Setlists](https://jedix420.github.io/musicandbeats/#setlists) and press **Play** to try the four-song acoustic set. Use **Studio** to return to your jam.
+[Create a setlist](https://jedix420.github.io/musicandbeats/#setlists/new) or [open the player](https://jedix420.github.io/musicandbeats/#setlists) and press **Play** to try the four-song example. **Studio** returns to your jam.
 
-1. Choose **Import PDF** or drop a songbook on the player. Try the [four-song PDF](https://jedix420.github.io/musicandbeats/setlist/sample.pdf). Use a PDF with selectable text, a text file or a ChordPro chart. Scans need text recognition first. The book stays on your device.
-2. Check the song tabs. Give the set a name. Use **Split at cursor**, **Join previous** and **Skip song** to correct boundaries before saving. **Add songs** also lets you paste a chart or type a song.
-3. Set each tempo. In **Arrangement**, choose the meter, count-in, intro, outro, capo or transposition. In **Timing**, check how many beats each chord lasts. A chord sheet rarely tells you the exact timing, so rehearse the changes.
-4. Choose sounds under **Drums**, **Chords** and **Bass**. Use **Mix** to set levels, tone, space and swing. **Stage** gives the words more room. Tap a line, chord or section to jump there, or loop a section to practice.
-5. Open the setlist name to switch sets. Use **…** to rename or reorder a set and turn on automatic advance. On phones, open **Songs** first. **Export** saves a portable setlist or a stereo backing WAV for the current song.
+1. Choose **Import PDF or chart**, **Paste text** or **Write a song**. Try the [sample PDF](https://jedix420.github.io/musicandbeats/setlist/sample.pdf). Files stay on your device. Scans need text recognition first.
+2. Name the set and review the **Running order**. Drag a song number or use the arrows to move it. On phones, tap a title to edit it and **Order** to return.
+3. Press **Preview** and try the 12 backing styles under **Genre**. Switching genres keeps the tempo. Change BPM directly or accept the suggested tempo. Lyrics without chords play with **Drums only**. Use **Add chords** to try a repeating pattern, then edit it in **Chart**.
+4. Choose the meter, capo, count-in, intro and outro in **Arrangement**. Use **Timing** to set beats per chord or lyric line. When two lyric versions are detected, check each language separately.
+5. Choose **Save setlist**, then **Play**. Tap a lyric, chord or section to jump there. **Stage** enlarges the chart. Adjust **Drums**, **Chords**, **Bass** and **Mix** while rehearsing. Open **Edit setlist** to reorder songs or turn on automatic advance.
 
-Setlists save in this browser on this device. Back them up before changing devices, browsers or domains. Open the app online once and let installation finish before using it offline. [See the performance guide and technical design](./docs/SETLISTS.md).
+The setlist name opens **My setlists**. On phones, open **Songs** first. Sets live in this browser on this device. Use **Export → Download setlist** for a portable backup or **Current song · WAV** for audio. [Read the performance and offline guide](./docs/SETLISTS.md).
 
 ## Jam Studio
 

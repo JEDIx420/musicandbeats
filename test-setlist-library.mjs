@@ -11,7 +11,8 @@ for (const [,script] of read('index.html').matchAll(/<script\b[^>]*>([\s\S]*?)<\
   if (!script.includes('document.')) runInContext(script, world);
 }
 for (const file of ['setlist/charts.js','setlist/library.js']) runInContext(read(file), world);
-const { openLibrary, makeSet, makeSong, backup, restore, voices, lows } = world.SongLibrary;
+const { openLibrary, makeSet, makeSong, backup, restore, voices, lows,
+  genres, applyGenre, starterChart } = world.SongLibrary;
 const { split, compile } = world.Charts;
 const { parseChord, grooves } = runInContext('({parseChord,grooves})', world);
 
@@ -85,6 +86,7 @@ test('a portable JSON set round-trips the chart, timing, tone, backing, mixer an
   assert.equal(backup(copy),data);
   const song = copy.songs[0];
   assert.deepEqual(structuredClone(song),{...settings,title:'Sunset',capo:2,bpm:96,meter:'6/8',
+    key:'',genre:'',starter:false,alternateSource:'',alternateLabel:'',alternateActive:false,alternateDurations:{},
     source:'  Am7      G/B\n  Tonight we sail'});
   const score = compile(song.source,song);
   assert.equal(score.beats,4+6+4*2);
@@ -92,6 +94,85 @@ test('a portable JSON set round-trips the chart, timing, tone, backing, mixer an
   assert.equal(score.events[1].label,'F/A');
   song.levels.drums = 0;
   assert.equal(set.songs[0].levels.drums,100);
+});
+
+test('Each genre applies a distinct, playable mix without rewriting a chart or its tempo', () => {
+  const song = makeSong({source:'[G]Bolt the [C]paper door', key:'G major', meter:'6/8', bpm:109,
+    capo:2,transpose:-1,intro:4,outro:0,muted:{bass:true},durations:{0:3}});
+  const original = structuredClone(song);
+  assert.equal(new Set(genres.map(g => g.id)).size,genres.length);
+  assert.equal(new Set(genres.map(g => [g.chords,g.bass,g.groove,g.style,g.line].join('/'))).size,genres.length);
+  assert.ok(genres.filter(g => /worship/i.test(g.name)).length >= 3);
+  for (const g of genres) {
+    assert.ok(g.id && g.name && g.description);
+    assert.ok(voices.some(v=>v.id === g.chords) && lows.some(v=>v.id === g.bass));
+    assert.ok(Object.hasOwn(grooves,g.groove));
+    const mix = applyGenre(song,g.id);
+    assert.equal(mix.genre,g.id);
+    for (const key of ['chords','bass','groove','style','line','tone','space','swing','levels'])
+      assert.deepEqual(mix[key],g[key]);
+    for (const key of ['source','key','bpm','meter','transpose','capo','intro','outro','muted','durations'])
+      assert.deepEqual(mix[key],song[key]);
+    assert.equal(applyGenre(song,g.id,{tempo:true}).bpm,g.bpm);
+    assert.equal(applyGenre(song,g.id,{tempo:false}).bpm,song.bpm);
+    assert.deepEqual({...applyGenre(mix,'')},{...mix,genre:''});
+    mix.levels.chords=0;
+    assert.notEqual(g.levels.chords,0);
+  }
+  assert.deepEqual(structuredClone(song),original);
+});
+
+test('Bilingual charts, independent timing and a customized genre survive storage and backups', () => {
+  const store=storage();
+  const {state,save}=openLibrary(store);
+  const song = applyGenre(makeSong({source:'[C]Draw one [G]star', key:'B♭ minor', starter:true,
+    alternateSource:'[C]Dibuja [G]una estrella', alternateLabel:'Español', alternateActive:true,
+    durations:{0:2,1:2},alternateDurations:{0:1,1:3}}),'acoustic');
+  song.chords='glass';
+  song.levels.drums=19;
+  state.lists[0].songs.push(song);
+  assert.equal(save(),'');
+  const saved=openLibrary(store).state.lists[0];
+  assert.deepEqual(saved.songs.at(-1),song);
+  assert.deepEqual(restore(backup(saved)).songs.at(-1),song);
+  assert.equal(song.key,'B♭ minor');
+  assert.equal(song.genre,'acoustic');
+  assert.equal(song.alternateActive,true);
+  assert.equal(song.starter,true);
+  assert.notDeepEqual(song.durations,song.alternateDurations);
+  const legacy = restore(backup({songs:[{source:'G',chords:'organ',bpm:68}]})).songs[0];
+  assert.equal(legacy.genre,'');
+  assert.equal(legacy.chords,'organ');
+  assert.equal(legacy.bpm,68);
+  const bad=makeSong({source:'C',genre:'unknown',key:[],starter:1,alternateSource:{},alternateLabel:22,
+    alternateActive:true,alternateDurations:{'bogus':1,0:65,2:-1}});
+  assert.deepEqual(bad,makeSong({source:'C'}));
+  assert.throws(()=>makeSong({source:'C',alternateSource:'x'.repeat(100001)}),/100,000/);
+});
+
+test('An explicit starter progression skips headings and metadata and leaves editable, timed chords', () => {
+  const source = 'Title: North\nKey: G\n\n1. Open the gate\nTrace the sun across the bay\n\n[Chorus]\nHold this line\nBridge: Then repeat';
+  const pattern = ['G','D/F#','Em','C'];
+  const generated=starterChart(source,pattern,'4/4');
+  assert.equal(generated,'Title: North\nKey: G\n\n[Verse 1]\n[G]Open the gate\n[D/F#]Trace the sun [Em]across the bay\n\n[Chorus]\n[C]Hold this line\nBridge: [G]Then repeat');
+  for (const [meter,bars] of [['4/4',4],['3/4',3],['6/8',2]]) {
+    const score=compile(generated,{meter});
+    assert.equal(score.beats,5*bars);
+    assert.deepEqual(Array.from(score.events,e=>e.chord),[...pattern,'G']);
+    assert.equal(score.warnings.length,0);
+  }
+  assert.equal(starterChart(generated,['A']),generated);
+  assert.equal(starterChart('  Only five words in here',['A','D'],'3/4'),'  [A]Only five words [D]in here');
+});
+
+test('A starter never replaces existing chords, adds notes to blanks, or runs on import', () => {
+  for (const source of ['[C]One\nTwo','G  Em\nDry ink','[Verse] D/F#\nPlain words','1. [G]Open the door',
+    '| F#m | B |\nPlain words','[N.C.]Near\nFar','[Verse]\n\n[Chorus]\n','']) {
+    assert.equal(starterChart(source,['A','G']),source);
+  }
+  assert.throws(()=>starterChart('Plain words',['Am','bogus']),/valid chords/);
+  const lyrics='[Verse]\nNo chords here';
+  assert.equal(makeSong({source:lyrics,genre:'worship'}).source,lyrics);
 });
 
 test('malformed sets, unsupported formats and oversized imports cannot replace a working list', () => {

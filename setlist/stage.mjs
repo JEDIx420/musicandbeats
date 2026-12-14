@@ -1,3 +1,4 @@
+import {createEditor} from './editor.mjs';
 // Separate DOM, controls and transport. The Studio retains its unsaved jam.
 const paths = {
   list:'M3 5h18M3 11h11M3 17h8M17 12v9l5-4.5Z',
@@ -24,7 +25,12 @@ const clock = secs => Math.floor(secs/60)+':'+two(Math.floor(secs%60));
 const clamp = (n,min,max) => Math.min(max,Math.max(min,n));
 const pretty = n => (n||'N.C.').replaceAll('#','♯').replace(/([A-G])b/g,'$1♭');
 const bar = meter => meter==='6/8'?2:meter==='3/4'?3:4;
-const compile = item => Charts.compile(item.source,{...item,beatsPerChord:item.beatsPerChord||bar(item.meter)});
+const language = text => /[\u0D00-\u0D7F]/u.test(text)?' lang="ml"':'';
+const syllables = typeof Intl.Segmenter==='function' ? new Intl.Segmenter('ml') : null;
+const compile = item => Charts.compile(item.alternateActive ? item.alternateSource : item.source,{
+  ...item, beatsPerChord:item.beatsPerChord||bar(item.meter),
+  durations:item.alternateActive ? item.alternateDurations : item.durations, rhythmOnly:true
+});
 const getName = id => instruments.find(v=>v.id===id)?.name;
 const parts = {drums:'Drums',chords:'Chords',bass:'Bass'};
 const on = (node, val) => node.setAttribute('aria-pressed',String(!!val));
@@ -46,7 +52,8 @@ const chrome = `
     ${btn('studio','back','Return to Jam Studio','Studio','return')}
     <div class="grill"></div>
     <button class="saved" data-act="saved"></button>
-    ${btn('import','upload','Import PDF or chart','Import PDF','mint')}
+    ${btn('new','plus','New setlist','New setlist','mint new-set')}
+    ${btn('import','upload','Import PDF or chart','Import PDF','quick-import')}
     ${btn('export','save','Export setlist or WAV','Export','export')}
   </header>
   <div class="desk">
@@ -54,7 +61,7 @@ const chrome = `
     <aside>
       <div class="listhead">
         <button class="listname" data-act="library" aria-label="My setlists"><em>Setlist</em><b></b>${ico('down')}</button>
-        ${btn('manage','more','Organize setlist')}${btn('drawer','x','Close songs','','mobile')}
+        ${btn('manage','pencil','Edit setlist','Edit setlist','edit-set')}${btn('drawer','x','Close songs','','mobile')}
       </div>
       <nav class="songs" aria-label="Songs"></nav>
       <div class="addrow">${btn('add','plus','Add songs','Add songs')}<small></small></div>
@@ -65,9 +72,14 @@ const chrome = `
       <div class="hero">
         <button class="input-status" data-act="disconnect" hidden></button>
         <canvas aria-hidden="true"></canvas>
-        <div class="info"><em></em><h1></h1><div class="meta"></div></div>
+        <div class="info"><em></em><h1></h1><div class="song-info">
+          ${btn('genre','music','Choose genre','Genre','genre-tag')}
+          <div class="meta"></div>
+          ${btn('language',null,'Switch lyric language','Lyrics','language-tag')}
+        </div></div>
         <div class="hero-actions">
           ${btn('drawer','list','Show setlist','Songs','mobile')}
+          ${btn('manage','pencil','Edit setlist','Edit setlist','mobile edit-order')}
           ${btn('edit','pencil','Edit song','Edit song','edit')}
           ${btn('size',null,'Lyric size','Aa')}
           ${btn('follow','follow','Follow playback')}
@@ -91,7 +103,6 @@ const chrome = `
     ${btn('loop','loop','Loop section')}${btn('band','mix','Backing band','','mobile')}
   </footer>
 </div>
-<input id="files" hidden type="file" accept=".pdf,.txt,.cho,.chopro,.chordpro,.pro,.json,application/pdf,text/plain">
 <dialog aria-labelledby="modal-heading"></dialog>
 <div class="toast" role="status" hidden></div>`;
 
@@ -110,12 +121,12 @@ export async function mount() {
   const q=sel=>root.querySelector(sel), all=sel=>[...root.querySelectorAll(sel)];
   const control=k=>q('[data-act="'+k+'"]');
   const deck=q('.deck'), modal=q('dialog'), sheet=q('.sheet'), slider=q('.timeline input');
-  const {openLibrary,makeSong,makeSet,backup,restore,voices,lows,themes,meters}=SongLibrary;
+  const {openLibrary,makeSet,backup,restore,voices,lows,themes,meters}=SongLibrary;
   let store;
   try {store=window.localStorage;} catch {}
   const library=openLibrary(store), db=library.state;
   let list, item, chart, charts, activeLine, activeChord, activeSection, looping=false;
-  let follow=true, scale=1, toastTimer, issues='', raf, lastFrame=0, wake, loading=0;
+  let follow=true, scale=1, toastTimer, issues='', raf, lastFrame=0, wake;
   let rendering=false;
   const engine=new StageTransport(cue,ended,e=>{notify(e?.message||'Audio unavailable. Try again.');drawTransport();});
   function notify(message) {
@@ -176,7 +187,7 @@ export async function mount() {
     }
   }
   const length=(s,c)=>c.beats*60/s.bpm;
-  const playable=score=>score?.beats>0 && score.events.some(e=>e.chord);
+  const playable=score=>score?.beats>0 && (score.rhythmOnly || score.events.some(e=>e.chord));
   function openSet(index=db.index) {
     db.index=index;
     list=db.lists[index];
@@ -210,7 +221,7 @@ export async function mount() {
     const songs=q('.songs');
     songs.innerHTML=list.songs.map((s,i)=>`<button data-act="song" data-id="${i}" aria-current="${i===list.selected}">
       <small>${two(i+1)}</small><canvas data-cover="${i}" aria-hidden="true"></canvas>
-      <span><b>${esc(s.title)}</b><small>${playable(charts[i])?s.bpm+' BPM &nbsp;·&nbsp; '+s.meter:'Needs chords'}</small></span>
+      <span><b>${esc(s.title)}</b><small>${playable(charts[i])?s.bpm+' BPM &nbsp;·&nbsp; '+(charts[i].rhythmOnly?'Drums only':s.meter):'Needs chords'}</small></span>
       <small class="duration">${clock(length(s,charts[i]))}</small>
     </button>`).join('')||'<p>Import a PDF or paste a chart to add your first song.</p>';
     setDuration();
@@ -225,22 +236,29 @@ export async function mount() {
     const current=q('.songs [aria-current=true]'), songs=q('.songs');
     if(current)songs.scrollTop=current.offsetTop - songs.clientHeight/2 + current.offsetHeight/2;
   }
+  const activeParts=()=>chart?.rhythmOnly?['drums']:Object.keys(parts);
   function drawBand() {
-    q('.band').innerHTML=item?Object.keys(parts).map(p=>`<div class="part ${p}" data-muted="${item.muted[p]}">
+    q('.band').innerHTML=item?activeParts().map(p=>`<div class="part ${p}" data-muted="${item.muted[p]}">
       ${btn('mute-'+p,item.muted[p]?'mute':'sound',(item.muted[p]?'Unmute ':'Mute ')+parts[p])}
       <button data-act="choose-${p}"><em>${parts[p]}</em><b>${esc(p==='drums'?item.groove:getName(item[p]))}</b>${ico('arrow')}</button>
-    </div>`).join(''):'';
+    </div>`).join('')+(chart.rhythmOnly?btn('harmony','plus','Add chords','Add chords','add-harmony'):''):'';
     for(const id of ['mix','band','edit','focus','size','follow','slower','faster'])control(id).disabled=!item;
   }
 
   // A lyric line is composed of naturally wrapping words. Chords travel with
   // their syllable when the sheet reflows, including on a narrow music stand.
   function lineHTML(l,i) {
-    const chords=l.chords || [];
+    const chords=chart.rhythmOnly ? [] : l.chords || [];
+    if(chart.rhythmOnly && !l.text.trim()){
+      const bars=(l.end-l.start)/bar(item.meter);
+      return '<button class="phrase instrumental" data-act="line" data-id="'+i+'">'+esc(l.section)+' · '+bars+(bars===1?' bar':' bars')+'</button>';
+    }
+    const lang=language(l.text), segments=lang && syllables?.segment(l.text);
     // A chord just left of a word in a PDF should wrap with that word.
     const anchors=chords.map(c=>{
       let at=clamp(c.at||0,0,l.text.length);
       while(at<l.text.length && /\s/.test(l.text[at]))at++;
+      if(segments && at<l.text.length)at=segments.containing(at)?.index??at;
       return at;
     });
     let out='', cursor=0;
@@ -261,16 +279,30 @@ export async function mount() {
       if(cursor<l.text.length)out+=words(l.text.slice(cursor));
     }
     return '<button class="phrase'+(!l.text.trim()?' instrumental':'')+(!chords.length?' lyric-only':'')+
-      '" data-act="line" data-id="'+i+'"><span class="words">'+out+'</span></button>';
+      '"'+lang+' data-act="line" data-id="'+i+'"><span class="words">'+out+'</span></button>';
+  }
+  function showGenre(){
+    const genre=control('genre'), language=control('language');
+    genre.hidden=!item;
+    language.hidden=!item?.alternateSource;
+    if(!item)return;
+    const style=SongLibrary.genres.find(v=>v.id===item.genre);
+    genre.querySelector('span').textContent=style?.name||'Choose genre';
+    language.querySelector('span').textContent=item.alternateActive?'Original':item.alternateLabel||'Alternate';
+  }
+  function backingText(){
+    if(!item)return 'Your songbook, ready to play';
+    return [chart?.rhythmOnly?'Drums only':item.starter?'Starter chords':getName(item.chords),
+      item.groove,item.capo?'Capo '+item.capo:'',item.transpose?'Shift '+(item.transpose>0?'+':'')+item.transpose:''].filter(Boolean).join(' · ');
   }
   function drawSheet() {
     const valid=playable(chart);
+    showGenre();
     deck.classList.toggle('empty',!item);
     q('.info em').textContent=item?'Track '+two(list.selected+1)+' / '+two(list.songs.length)+'  ·  '+item.meter:'Setlists';
     q('.info h1').textContent=item?.title||list.name;
     q('.info h1').title=item?.title||list.name;
-    q('.meta').textContent=item?[item.groove,getName(item.chords),item.capo?'Capo '+item.capo:'',
-      item.transpose?'Shift '+(item.transpose>0?'+':'')+item.transpose:''].filter(Boolean).join('  ·  '):'Your songbook, ready to play';
+    q('.meta').textContent=backingText();
     q('.sections').innerHTML=(chart?.sections||[]).map((s,i)=>
       '<button data-act="section" data-id="'+i+'">'+esc(s.name)+'</button>').join('');
     const fragments=[];
@@ -279,7 +311,7 @@ export async function mount() {
         (item?'Open the editor to place chords above the lyrics, or type them inline like [G]Home.':'Choose a PDF with selectable text or paste lyrics with chords.')+
         '</p>'+(item?btn('edit','pencil','Edit song','Edit song','mint'):btn('import','upload','Import a songbook','Import PDF','mint')+btn('paste','lyrics','Paste chords','Paste chart'))+'</div>');
     }
-    if(valid && chart.warnings.length)fragments.push(btn('edit',null,'Check chart','Review chart · '+chart.warnings.length+' note'+(chart.warnings.length===1?'':'s'),'notice'));
+    if(valid && chart.warnings.length && !chart.rhythmOnly)fragments.push(btn('edit',null,'Check chart','Review chart · '+chart.warnings.length+' note'+(chart.warnings.length===1?'':'s'),'notice'));
     if(valid) {
       let section=-1;
       chart.lines.forEach((line,i)=>{
@@ -340,13 +372,13 @@ export async function mount() {
       activeChord=note;
     }
     const name=n=>n?pretty(n.label || n.chord):'—';
-    q('.lcd strong').textContent=beat<0?String(-beat):name(e);
-    q('.lcd strong').classList.toggle('long',name(e).length>5);
+    const measure=bar(item?.meter);
+    q('.lcd strong').textContent=beat<0?String(-beat):chart?.rhythmOnly?'Beat '+(current%measure+1):name(e);
+    q('.lcd strong').classList.toggle('long',q('.lcd strong').textContent.length>5);
     q('.lcd em').textContent=beat<0?'Count in':'Now';
     const next=looping && section && e?.end>=section.end ? events.find(v=>v.start===section.start) : e && events[i+1];
-    q('.lcd b').textContent=name(beat<0?e:next);
+    q('.lcd b').textContent=chart?.rhythmOnly?'Drums':name(beat<0?e:next);
     q('.lcd b').classList.toggle('long',q('.lcd b').textContent.length>5);
-    const measure=bar(item?.meter);
     all('.leds i').forEach((dot,j)=>dot.classList.toggle('lit',j===((beat%measure)+measure)%measure));
     q('.timeline b').textContent=beat<0?'Count in':(section?.name||'')+(section?'  ·  Bar '+(Math.floor(current/measure)+1):'');
     q('.time').textContent=item?clock(current*60/item.bpm):'0:00';
@@ -411,7 +443,7 @@ export async function mount() {
     all('.section-heading small').forEach((e,i)=>e.textContent=clock(chart.sections[i].start*60/item.bpm));
     const row=q('.songs [aria-current=true]');
     if(row && playable(chart)) {
-      row.querySelector('span small').textContent=item.bpm+' BPM  ·  '+item.meter;
+      row.querySelector('span small').textContent=item.bpm+' BPM  ·  '+(chart.rhythmOnly?'Drums only':item.meter);
       row.querySelector('.duration').textContent=q('.total').textContent;
     }
     setDuration();
@@ -451,33 +483,6 @@ export async function mount() {
       tip('Setlists live in this browser. Export a backup to move devices or protect your charts before clearing site data.'),
       btn('restore','upload','Restore backup','Restore')+btn('new','plus','New setlist','New setlist','mint'));
   };
-  function newList(){
-    modalView('New setlist',field('Setlist name','name','', 'maxlength="80" placeholder="Sunday evening"'),
-      btn('library',null,'Back to setlists','Back')+btn('create','check','Create setlist','Create setlist','mint'));
-    q('#name').focus();
-  }
-  function manage(){
-    modalView('Organize setlist',field('Name','name',list.name,'maxlength="80"')+
-      '<label class="toggle"><input type="checkbox" id="auto" '+(list.continuous?'checked':'')+'> Play the next song automatically</label>'+
-      '<div class="order">'+list.songs.map((s,i)=>'<div><span>'+esc(s.title)+'</span>'+
-        btn('up','up','Move '+s.title+' up')+btn('down','down','Move '+s.title+' down')+btn('remove','trash','Remove '+s.title)+'</div>').join('')+'</div>',
-      btn('delete',null,'Delete setlist','Delete setlist','danger')+btn('applyOrder','check','Save setlist','Save setlist','mint'));
-    all('.order > div').forEach((el,i)=>el.song=list.songs[i]);
-    orderButtons();
-  }
-  function orderButtons(){
-    all('.order > div').forEach((el,i,a)=>{
-      el.children[1].disabled=!i;
-      el.children[2].disabled=i===a.length-1;
-    });
-  }
-  function applyOrder(){
-    const songs=all('.order > div').map(el=>el.song);
-    const selected=Math.max(0,songs.indexOf(item));
-    Object.assign(list,{name:q('#name').value.trim()||list.name,songs,selected,continuous:q('#auto').checked});
-    modal.close();
-    openSet();
-  }
   function removeList(){
     db.lists.splice(db.index,1);
     if(!db.lists.length)db.lists.push(makeSet({songs:[]}));
@@ -506,198 +511,33 @@ export async function mount() {
   function mix(){
     const range=(id,name,value)=>'<label class="fader"><b>'+name+'</b><input type="range" min="0" max="100" value="'+value+
       '" data-range="'+id+'"><output>'+value+'</output></label>';
-    modalView('Mixer',Object.keys(parts).map(p=>'<div class="mix-row '+p+'">'+btn('mute-'+p,item.muted[p]?'mute':'sound',(item.muted[p]?'Unmute ':'Mute ')+parts[p])+
+    modalView('Mixer',activeParts().map(p=>'<div class="mix-row '+p+'">'+btn('mute-'+p,item.muted[p]?'mute':'sound',(item.muted[p]?'Unmute ':'Mute ')+parts[p])+
       range(p,parts[p],item.levels[p])+'</div>').join('')+'<hr>'+range('tone','Tone',item.tone)+range('space','Space',item.space)+range('swing','Swing',item.swing),
       btn('play',engine.playing?'pause':'play','Toggle playback',engine.playing?'Pause':'Play')+btn('close','check','Done','Done','mint'));
   }
   function update(p,v){
     item[p]=v;
+    if(['groove','chords','style','line','bass'].includes(p))item.genre='';
+    showGenre();
     if(['groove','chords','bass'].includes(p))item.muted[p==='groove'?'drums':p]=false;
     engine.update({[p]:v,muted:item.muted});
     save();
     drawBand();
-    q('.meta').textContent=[item.groove,getName(item.chords),item.capo?'Capo '+item.capo:'',
-      item.transpose?'Shift '+(item.transpose>0?'+':'')+item.transpose:''].filter(Boolean).join('  ·  ');
+    q('.meta').textContent=backingText();
   }
-
-  // Import is transactional. Nothing is stored until the review is accepted.
-  let review, reviewTimer;
-  const help=()=>'<details><summary>How to write a chart</summary>'+tip('Place chords above words, or inline in brackets. Add section names like [Verse] and [Chorus x2]. Use --- between songs.')+
-    '<pre>[Verse]\nG            D/F#\nTake the long way home\n[Em:2]We can [C:2]go tonight</pre>'+
-    tip('The number after a colon sets the length in beats. A bar like | G D | splits its beats between the chords.')+'</details>';
-  function paste() {
-    modalView('Paste a songbook',tip('Include a title above each song. Separate songs with --- on its own line.')+
-      '<textarea id="paste" aria-label="Songbook text" spellcheck="false" placeholder="Title: My song\n[Verse]\n[G]One line of [D]lyrics…"></textarea>'+help()+
-      '<p class="error" role="status"></p>',btn('cancel',null,'Cancel','Cancel')+btn('parse','arrow','Review songs','Review songs','mint'));
-    q('#paste').focus();
-  }
-  function beginReview(rows,mode='import',name='New setlist',warnings=[],append=false) {
-    if(engine.playing)togglePlay();
-    if(!rows.length)throw Error('No songs found. Try pasting the chord sheet as text.');
-    if(rows.length>100)throw Error('Split this book into sets of up to 100 songs.');
-    const songs=rows.map(makeSong);
-    review={songs,mode,name,index:0,page:'chart',warnings,append:append||mode==='add'||!list.songs.length};
-    showReview();
-  }
-  function showReview(){
-    clearTimeout(reviewTimer);
-    const r=review, s=r.songs[r.index], importing=r.mode==='import', multi=r.songs.length>1;
-    const name=r.mode==='edit'?'Edit song':importing?'Review songbook':'Add song';
-    const tabs=(multi?'<nav class="review-tabs" aria-label="Imported songs">'+r.songs.map((v,i)=>
-      '<button data-act="review-song" data-id="'+i+'" aria-pressed="'+(i===r.index)+'">'+two(i+1)+' '+esc(v.title)+'</button>').join('')+'</nav>':'');
-    const pages='<div class="views">'+[['chart','Chart'],['settings','Arrangement'],['beats','Timing']].map(([id,text])=>
-      '<button aria-pressed="'+(r.page===id)+'" data-act="view-'+id+'">'+text+'</button>').join('')+'</div>';
-    let body=importing?'<div class="destination"><label class="toggle"><input type="checkbox" id="append" '+(r.append?'checked':'')+'>Add to '+esc(list.name)+'</label>'+
-      (r.append?'':field('New setlist','bookname',r.name,'maxlength="80"'))+'</div>':'';
-    body+=r.warnings.map(tip).join('')+tabs;
-    body+='<div class="songname">'+field('Song title','title',s.title,'maxlength="120"')+number('BPM','bpm',s.bpm,30,240)+'</div>'+pages;
-    if(r.page==='chart'){
-      body+='<textarea id="source" aria-label="Chords and lyrics" spellcheck="false" wrap="off" maxlength="100000" placeholder="[Verse]\n[G]One line of [D]lyrics…">'+esc(s.source)+'</textarea>';
-      if(r.mode!=='edit')body+='<div class="split">'+btn('split',null,'Split song at cursor','Split at cursor')+
-        (r.index?btn('merge',null,'Join previous song','Join previous'):'')+(multi?btn('omit',null,'Skip song','Skip song'):'')+'</div>';
-      body+=help();
-    }
-    if(r.page==='settings'){
-      body+='<div class="fields">'+choice('Meter','meter',meters,s.meter)+
-        number('Beats per chord','beatsPerChord',s.beatsPerChord,0,32)+
-        number('Intro bars','intro',s.intro,0,8)+number('Outro bars','outro',s.outro,0,8)+
-        number('Capo fret','capo',s.capo,0,11)+number('Transpose ±','transpose',s.transpose,-12,12)+
-        number('Count-in bars','countIn',s.countIn,0,4)+'</div>'+
-        tip('0 beats per chord follows the meter. In 6/8, count two dotted beats. Written intros and outros take priority. A capo raises the band while keeping the displayed guitar shapes.')+
-        '<em>Backdrop</em><div class="scenes">'+themes.map((v,i)=>'<button data-prop="theme" data-value="'+v+'" aria-label="'+
-        esc(backgrounds[v])+'" aria-pressed="'+(s.theme===v)+'"><canvas></canvas></button>').join('')+'</div>';
-    }
-    if(r.page==='beats'){
-      const c=safeCompile(s), ids=new Set();
-      body+=tip('Adjust the number of beats for each chord. Repeats follow the same timing. Editing the chart text resets these overrides.')+
-        '<div class="holds">'+c.lines.map(l=>{
-          const controls=l.chords.filter(e=>e.id>=0&&!ids.has(e.id)).map(e=>{
-            ids.add(e.id);
-            return '<label class="hold">'+esc(pretty(e.label))+'<input type="number" min="1" max="64" inputmode="numeric" aria-label="'+
-              esc(pretty(e.label))+' beats, chord '+(e.id+1)+'" data-duration="'+e.id+'" value="'+(e.end-e.start)+'"></label>';
-          }).join('');
-          return controls?'<div><small>'+esc(l.section)+'</small><span>'+esc(l.text)+'</span><div>'+controls+'</div></div>':'';
-        }).join('')+'</div>'+btn('reset-time',null,'Reset timing','Reset timing');
-    }
-    body+='<div class="warnings" role="status"></div>';
-    const count=r.songs.length;
-    modalView(name,body,'<div class="review-stats"></div>'+btn('cancel',null,'Cancel','Cancel')+
-      btn('apply','check','Save '+(importing?'songs':'song'),importing?'Save '+count+' song'+(count===1?'':'s'):'Save song','mint'),'review');
-    all('.scenes canvas').forEach((c,i)=>drawLandscape(c,themes[i]));
-    const selected=q('.review-tabs [aria-pressed=true]');
-    if(selected)selected.parentElement.scrollLeft=selected.offsetLeft-selected.parentElement.offsetLeft-18;
-    summarize();
-  }
-  function summarize() {
-    if(!modal.open || !q('.review-stats'))return;
-    const s=review.songs[review.index],score=safeCompile(s);
-    q('.review-stats').textContent=score.events.length+' changes · '+clock(length(s,score));
-    q('.warnings').innerHTML=score.warnings.map(t=>'<p>'+esc(t)+'</p>').join('')+
-      (review.mode!=='edit'?'Timing is estimated. Check the beat lengths before performing.':'');
-  }
-  function reviewField(el) {
-    const r=review,s=r.songs[r.index];
-    if(el.id==='append'){r.append=el.checked;showReview();return;}
-    if(el.id==='bookname'){r.name=el.value;return;}
-    if(el.id==='source' && s.source!==el.value){s.source=el.value;s.durations={};}
-    if(el.id==='title') {
-      s.title=el.value;
-      const tab=q('.review-tabs [aria-pressed=true]');
-      if(tab)tab.textContent=two(r.index+1)+' '+s.title;
-    }
-    if(el.type==='number'&&el.value && el.validity.valid){
-      if(el.dataset.duration!==undefined)s.durations[el.dataset.duration]=+el.value;
-      else if(Object.hasOwn(s,el.id))s[el.id]=+el.value;
-    }
-    clearTimeout(reviewTimer);
-    reviewTimer=setTimeout(summarize,140);
-  }
-  function validFields(){
-    for(const el of all('dialog input[type=number]')){
-      el.required=true;
-      if(!el.reportValidity())return false;
-    }
-    return true;
-  }
-  function splitRow(){
-    const r=review,s=r.songs[r.index],pos=q('#source').selectionStart;
-    const a=s.source.slice(0,pos).trimEnd(),b=s.source.slice(pos).replace(/^\s*\n/,'');
-    if(!a.trim() || !b.trim()){q('.warnings').textContent='Place the cursor at the start of the second song.';return;}
-    const addition=Charts.split([b]);
-    if(!addition.length || addition.length+r.songs.length>100){
-      q('.warnings').textContent='Choose a split with a chart on each side. Each setlist can hold 100 songs.';
-      return;
-    }
-    s.source=a;
-    s.durations={};
-    r.songs.splice(++r.index,0,...addition.map(makeSong));
-    showReview();
-  }
-  function applyReview(){
-    if(!validFields())return;
-    const {songs,name,mode,append}=review;
-    const cleaned=songs.map(makeSong);
-    const empty=cleaned.findIndex(s=>!s.source.trim());
-    if(empty>=0) {
-      review.index=empty;review.page='chart';showReview();
-      q('.warnings').textContent='Add some chords or lyrics before saving.';
-      q('#source').focus();
-      return;
-    }
-    const target=mode==='edit'?list.selected:append?list.songs.length:0;
-    if(mode==='edit')list.songs[target]=cleaned[0];
-    else if(append) {
-      if(list.songs.length+cleaned.length>100){
-        q('.warnings').textContent='A setlist holds up to 100 songs. Create another setlist.';return;
-      }
-      list.songs.push(...cleaned);
-    } else {
-      list=makeSet({name,songs:cleaned});
-      db.index=db.lists.push(list)-1;
-    }
-    list.selected=target;
-    const needs=cleaned.filter(s=>!playable(safeCompile(s))).length;
-    modal.close();review=null;
-    openSet();
-    if(!issues)notify(needs?'Check chords in '+needs+' song'+(needs===1?'':'s'):mode==='edit'?'Song updated':'Added '+cleaned.length+' song'+(cleaned.length===1?'':'s'));
-  }
-  async function importFile(f,append=false){
-    if(!f)return;
-    if(engine.playing)togglePlay();
-    const request=++loading;
-    modalView('Reading songbook','<div class="reading">Reading on this device…</div>');
-    const current=()=>request===loading&&modal.open&&!!q('.reading');
-    try {
-      if(f.size>24*1024*1024)throw Error('Choose a file under 24 MB.');
-      if(/\.json$/i.test(f.name)){
-        const set=restore(await f.text());
-        if(!current())return;
-        db.index=db.lists.push(set)-1;
-        modal.close();openSet();
-        if(!issues)notify('Setlist restored as a new copy.');
-        return;
-      }
-      const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
-      if(!pdf && f.size>2*1024*1024)throw Error('Choose a smaller text file.');
-      const pages=pdf?await readSongPDF(f,(i,n)=>{
-        if(current())q('.reading').textContent=i?'Read '+i+' of '+n+' pages…':'Opening '+n+' pages…';
-      }):[await f.text()];
-      if(!current())return;
-      beginReview(Charts.split(pages),'import',f.name.replace(/\.[^.]+$/,''),pages.warnings,append);
-    } catch(error) {
-      if(current()) options('Check songbook',error instanceof SyntaxError?'Choose a Music & Beats setlist backup.':error.message,
-        [['import','upload','Try another file'],['paste','lyrics','Paste a chart']]);
-    }
-  }
-  function pickFile(backupOnly=false){
-    const input=q('#files');
-    const append=modal.open && !!q('dialog [data-act=blank]');
-    if(modal.open)modal.close();
-    input.onchange=e=>importFile(e.target.files[0],append);
-    input.accept=backupOnly?'.json,application/json':'.pdf,.txt,.cho,.chopro,.chordpro,.pro,.json,application/pdf,text/plain';
-    input.value='';
-    input.click();
-  }
+  const editor=createEditor({
+    modal, modalView, btn, ico, esc, two, pretty, tip, clock, field, number, choice, language,
+    makeSet, restore, themes, meters, safeCompile, playable, length,
+    current:()=>list,
+    pause:()=>{if(engine.playing)togglePlay();drawer(false);},
+    commit:(set,fresh)=>{
+      if(fresh)db.index=db.lists.push(set)-1;
+      else db.lists[db.index]=set;
+      openSet();
+      if(!issues)notify(set.name+' · '+set.songs.length+(set.songs.length===1?' song':' songs')+' saved');
+    },
+    removeList
+  });
   function exportSet(){
     options('Export', 'Save a portable setlist with the charts, timing and backing settings for every song.',
       [['backup','save','Download setlist'],...(playable(chart)?[['wav','music','Current song · WAV']]:[])]);
@@ -721,15 +561,9 @@ export async function mount() {
   const act={
     disconnect:()=>disconnectInputs(),
     studio:()=>{location.hash='';},
-    drawer:()=>drawer(!deck.classList.contains('drawer')), focus,library:lib,new:newList,manage,applyOrder,
+    drawer:()=>drawer(!deck.classList.contains('drawer')), focus,library:lib,
+    new:()=>editor.start('new'),manage:()=>editor.start('manage'),
     list:b=>{modal.close();openSet(+b.dataset.id);},
-    create:()=>{const value=q('#name').value;db.index=db.lists.push(makeSet({name:value,songs:[]}))-1;modal.close();openSet();},
-    up:b=>{const row=b.parentNode;row.previousElementSibling.before(row);orderButtons();},
-    down:b=>{const row=b.parentNode;row.nextElementSibling.after(row);orderButtons();},
-    remove:b=>{b.parentNode.remove();orderButtons();},
-    delete:()=>modalView('Delete this setlist?',tip('This will remove “'+list.name+'” and its '+list.songs.length+' songs from this browser.'),
-      btn('close',null,'Cancel','Cancel')+btn('confirm-delete','trash','Confirm deletion','Delete setlist','danger')),
-    'confirm-delete':removeList,
     song:b=>{selectSong(+b.dataset.id);},
     prev:()=>selectSong(list.selected-1), next:()=>selectSong(list.selected+1),
     play:togglePlay,stop,
@@ -748,27 +582,15 @@ export async function mount() {
     saved:()=>options(issues?'Back up your edits':'Saved on this device',issues||'Your setlists save automatically in this browser. Download a backup before clearing its data or changing devices.',
       [['library','list','My setlists'],['backup','save','Download setlist']]),
     close:()=>modal.close(),cancel:()=>modal.close(),
-    import:()=>pickFile(), restore:()=>pickFile(true),paste,
-    add:()=>{options('Add songs','Choose a PDF with selectable text. Charts stay on this device.',
-      [['import','upload','Import PDF or text'],['paste','lyrics','Paste a songbook'],['blank','plus','Write a song']]);
-      q('.dialog-body').insertAdjacentHTML('beforeend','<a class="sample" download="Acoustic Set.pdf" href="./setlist/sample.pdf">Download the four-song sample PDF</a>');
+    import:()=>editor.start('import'),restore:()=>editor.start('restore'),
+    paste:()=>editor.start('paste'),add:()=>editor.start('add'),
+    edit:()=>editor.start('chart'),genre:()=>editor.start('genre'),
+    harmony:()=>editor.start('harmony'),
+    language:()=>{
+      if(!item?.alternateSource)return;
+      item.alternateActive=!item.alternateActive;
+      openSet();
     },
-    blank:()=>beginReview([{title:'New song',source:''}],'add'),
-    parse:()=>{
-      try{beginReview(Charts.split([q('#paste').value]),'import','New setlist',[],true);}
-      catch(e){q('.error').textContent=e.message;}
-    },
-    edit:()=>{if(engine.playing)togglePlay();beginReview([item],'edit');},
-    'review-song':b=>{if(validFields()){review.index=+b.dataset.id;showReview();}},
-    split:splitRow,
-    merge:()=>{
-      const r=review, a=r.songs[r.index-1];
-      if(a.source.length+r.songs[r.index].source.length>99997){q('.warnings').textContent='These two songs are too long to join.';return;}
-      a.source+='\n\n'+r.songs.splice(r.index,1)[0].source;
-      a.durations={};r.index--;showReview();
-    },
-    omit:()=>{review.songs.splice(review.index,1);review.index=Math.min(review.index,review.songs.length-1);showReview();},
-    'reset-time':()=>{review.songs[review.index].durations={};showReview();},apply:applyReview,
     export:exportSet,
     backup:()=>{download(fileName(list.name)+'.setlist.json',backup(list),'application/json');modal.close();},
     wav:exportAudio
@@ -778,13 +600,8 @@ export async function mount() {
     if(!el)return;
     const {act:k,prop,value}=el.dataset;
     if(prop) {
-      if(modal.classList.contains('review')) {
-        review.songs[review.index][prop]=value;
-        summarize();
-      } else update(prop,value);
+      update(prop,value);
       for(const peer of el.parentElement.querySelectorAll('[data-prop]'))on(peer,peer===el);
-    } else if(k.startsWith('view-')){
-      if(validFields()){review.page=k.slice(5);showReview();}
     } else if(k.startsWith('choose-')) choose(k.slice(7));
     else if(k.startsWith('mute-')){
       const p=k.slice(5);
@@ -812,16 +629,16 @@ export async function mount() {
         engine.update({[p]:+el.value});
       }
       save();
-    }else if(modal.classList.contains('review'))reviewField(el);
+    }
   };
-  modal.onclose=()=>{if(!modal.open){clearTimeout(reviewTimer);review=null;}};
+
   function manual(){if(engine.playing && follow)toggleFollow();}
   sheet.addEventListener('wheel',manual,{passive:true});
   sheet.addEventListener('touchmove',manual,{passive:true});
   host.addEventListener('dragover',e=>{if(!modal.open)e.preventDefault();});
   host.addEventListener('drop',e=>{
     e.preventDefault();
-    if(!modal.open)importFile(e.dataTransfer.files[0]);
+    if(!modal.open && e.dataTransfer.files[0])editor.start('import',e.dataTransfer.files[0]);
   });
   document.addEventListener('keydown',e=>{
     if(host.hidden||modal.open||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
@@ -844,12 +661,13 @@ export async function mount() {
   window.addEventListener('pagehide',()=>{if(!host.hidden){engine.pause();drawTransport();}});
   document.addEventListener('visibilitychange',()=>{
     if(host.hidden)return;
+    if(document.hidden)editor.silence();
     if(document.hidden && engine.playing)engine.pause();
     drawTransport();
   });
   let first=true;
   return {
-    show(){
+    show(startNew=false){
       host.hidden=false;
       showInput();
       document.body.style.overflow='hidden';
@@ -857,8 +675,10 @@ export async function mount() {
       else {paint();paintCovers();drawTransport();}
       cancelAnimationFrame(raf);
       raf=requestAnimationFrame(frame);
+      if(startNew)editor.start('new');
     },
     hide(){
+      editor.silence();
       modal.close();
       engine.pause();
       screenLock();

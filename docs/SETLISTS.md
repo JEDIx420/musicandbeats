@@ -1,14 +1,47 @@
 # Setlists · From a lyric book to a live show
 
-[Open the player](https://jedix420.github.io/musicandbeats/#setlists) · [Download the example book](https://jedix420.github.io/musicandbeats/setlist/sample.pdf)
+[Create a setlist](https://jedix420.github.io/musicandbeats/#setlists/new) · [Open the player](https://jedix420.github.io/musicandbeats/#setlists) · [Download the example PDF](https://jedix420.github.io/musicandbeats/setlist/sample.pdf)
 
-## Build the set
+## Try a first set
 
-Start with a text-based PDF. Give every song a heading and place chords over their words. One song per page works well. For several songs on one page, use numbered headings, explicit titles or a line of three hyphens between songs. If the text cannot be selected in a PDF reader, run OCR first or paste the chart. Lyrics alone cannot determine the harmony.
+1. Open **New setlist** and choose **Import PDF or chart**. Select the four-song example above. You can also drop a file on the player, choose **Paste text → Review songs**, or start with **Write a song**.
+2. Check the **Running order** and enter a setlist name. Select a song to see its title, BPM and four editing tabs. On phones, choose **Order** to return to the list.
+3. Press **Preview**. It plays up to 15 seconds, skipping the count-in and starting after the intro when possible. Try changing the **Genre** and BPM while it plays. **Stop preview** ends the audition.
+4. Choose **Save setlist**, then **Play** to hear the full arrangement. A new set opens on its first song. The player saves live changes to tempo, sounds and mix automatically.
 
-Choose **Import PDF** to start a set or **Add songs** to append to the current set. Check the detected song tabs, especially for two-column layouts, titles with credits, and songs spanning several pages. **Split at cursor** starts a new song at the insertion point. **Join previous** repairs a split. **Skip song** leaves that song out. Changes are applied when you save.
+Tap the setlist name to reopen a set under **My setlists**. On phones, open **Songs** first. Choose **Add songs** to extend the current set or **Edit setlist** to rename and reorder it. On desktop, **Edit song** opens the current chart. On phones, tap **Edit setlist**, pick a song and choose **Chart**. The genre button below the title goes straight to the backing styles. Opening the editor pauses playback. Save the draft before leaving the editor.
 
-Here is a short text chart you can paste.
+## Check the running order
+
+Drag a song by its number or use the up and down arrows. Use the bin beside a song to remove it. **Undo** restores the previous draft after a move, removal, split, join, starter chord insertion or set-wide genre change. Use it before making another edit.
+
+Review songs marked **Check chart** before performing. A number like `(4)` at the end of a lyric repeats that line four times. Check inferred chords and repeats in **Chart**. If two songs landed in one chart, put the cursor at the beginning of the second song in **Chart** and choose **Split at cursor**. If a song was split in two, select the second part and choose **Join previous**. These tools are available for single-language charts. Check the boundaries of songs spanning pages and books with multiple columns.
+
+## Choose the backing
+
+**Genre** offers 12 starting mixes. Try Ambient worship for sustained pads, Piano worship for arpeggios, Worship anthem for guitar swells or Gospel for organ accents. Acoustic, Pop, Rock, Soul, Funk, Latin, House and Lo-fi offer other combinations of drums, chord voicings, bass, playing style and mix.
+
+Imported charts start with Piano worship. The editor uses the printed BPM when recognized and otherwise starts at 76 BPM. Changing genre keeps the meter, tempo and muted parts. Choose **Use … BPM** to accept a style's suggested tempo. **Apply genre to all songs** changes the whole band's sound across the set and keeps each song's tempo.
+
+For a solo guitar part, try muting **Chords** and playing over bass and drums. In the player, tap the speaker beside a part to mute it or the part name to change its sound. Choose a playing style under **Chords** or a bassline under **Bass**. **Mix** controls levels, tone, space and swing. On a phone, the mixer icon opens **Backing band**.
+
+### Lyrics without chords
+
+**Drums only** means the player found lyrics without playable chords. The beat and lyric cues still work. Each line gets a bar by default. Use **Timing** to give longer lines more beats, or type the actual chord changes into **Chart**.
+
+For a rehearsal idea, open **Genre → Add chords**, select a guitar key and one of three repeating patterns, then choose **Use chords**. Review the inserted symbols in **Chart**. The pattern cycles through the lyrics and puts a second chord on longer lines. **Starter chords** are suggestions. The player cannot identify a song's original harmony from lyrics alone.
+
+### Two lyric versions
+
+For a non-Latin original followed by a transliteration, put a blank line before a standalone heading such as `English`, `Transliteration` or `Romanized`, then begin the alternate lyrics on the next line. When recognized, the running order shows **2 languages**. The two versions come from the supplied text. The app does not translate lyrics.
+
+Switch between **Original** and the alternate label in the editor. Check the chart and timing for each version. They share the band's sound, tempo and arrangement, but the words, chords and individual beat lengths are separate. **Use chords** inserts the pattern into each version that has no chords. In the player, the language button beside the genre switches versions and rewinds the song. Pick the version before starting.
+
+## Write and time a chart
+
+Use selectable PDF text, plain text or ChordPro. Scanned pages need text recognition first. Put a title above each song, line up chords above the words or place them inline, and use `---` on its own line between songs. One song per page also works well. PDFs can be up to 24 MB and 120 pages. A set holds up to 100 songs.
+
+Paste this example to try a slash chord, two short changes and a repeated chorus.
 
 ```text
 Title: Open Road
@@ -29,37 +62,35 @@ Open the door
 | C D | G |
 ```
 
-| What you want | What to change |
+| Control | What to check |
 | --- | --- |
-| Start with a pickup or go straight into the verse | Choose the count-in separately from the intro. Set intro or outro bars to zero to omit generated bars. Written opening and closing sections take priority. |
-| Set the pace | Enter 30–240 BPM or adjust it live. In 6/8, BPM counts two dotted-quarter pulses per bar. In 4/4 and 3/4 it counts quarter notes. |
-| Make two changes in a bar | Write `\| G D \|`, set a default beat length, or enter individual lengths in **Timing**. One chord lasts a bar by default. Repeated sections share edits. |
-| Change a single hit | Write `[Am:2]` for two beats. Use `[N.C.]` to leave space in chords and bass. Edit chart text before setting timing overrides, since text edits reset them. |
-| Adjust for guitar | **Capo** raises the band while keeping your shapes on screen. **Transpose** shifts the shapes and the sound. Slash chords such as D/F♯ change the bass. Review warnings about simplified extended chords. |
-| Leave room for your instrument | Tap a speaker icon to mute a part. Choose a sound, chord style or bassline, then set levels in **Mix**. Changes are saved per song. |
+| BPM and meter | Choose 30–240 BPM. In 4/4 and 3/4 the pulse is a quarter note. In 6/8 count two dotted-quarter beats per bar. |
+| Arrangement | Choose 0–4 count-in bars and 0–8 bars each for intro and outro. Zero omits the generated section. Written opening and closing sections take priority. |
+| Key on sheet | This is a label. **Capo fret** raises the band's pitch and keeps your guitar shapes on screen. **Transpose** shifts both the shapes and the sound. In D/F♯ the bass plays F♯. |
+| Beats per chord | Zero follows the meter. To fit two chords into one bar, write `\| G D \|`. Use `[Am:2]` to hold a chord for two beats or `[N.C.]` to leave space in the chords and bass. |
+| Timing | Set each chord or drums-only line to 1–64 beats. Repeats share the same timing. **Reset timing** clears overrides for this lyric version. Finish chart edits first because changing the text also clears its overrides. |
 
 ## Rehearse and perform
 
-Start with **Play**. The orange beat lights show the pulse. Read the current and upcoming chords in the bottom display. Tap a section, lyric or chord to move there. The loop button repeats the current section. Scrolling by hand pauses lyric following. Use the target icon to resume. **Aa** cycles through four text sizes.
+Use **Stage** for a larger chart. **Aa** cycles through four text sizes. The orange lights show the pulse. The bottom display shows the current and next chords, or the beat in drums-only mode. Tap a section, lyric or chord to jump there. Loop the current section to rehearse a change. Scrolling by hand pauses lyric following. Tap the target icon to resume following.
 
-Use **Stage** for a larger chart. Press Space to play or pause, the left and right arrows to jump sections, and Page Up or Page Down to select songs. Escape closes an overlay, exits Stage or stops playback. The stop button rewinds and restores the count-in. The set normally pauses between songs. Enable continuous playback in **…** to advance automatically. Keep the player visible and exit the editor before starting the show.
+Space plays or pauses. Left and right arrows jump sections. Page Up and Page Down select songs. Escape closes an overlay, exits Stage or stops playback. **Stop** rewinds and restores the count-in. Songs normally stop at the end. For a continuous set, enable **Play the next song automatically** in the editor's running order and save.
 
-If you use live effects, connect and enable monitoring in Jam Studio first. Setlists keeps active inputs connected and shows a disconnect button. The exported backing excludes live inputs. For a timing check, use wired output and your audio interface. The browser cannot remove Bluetooth or hardware delay. Test the actual setup at rehearsal volume.
+For live effects, connect and enable monitoring in Jam Studio first. Setlists keeps active inputs connected and shows a disconnect button. Check timing with wired output and your audio interface. The browser cannot remove Bluetooth or hardware delay.
 
 ## Before leaving for the venue
 
-- Open the HTTPS app online and let its service worker finish installing. Test a reload and playback with the network off. Keep the tab in front. Hiding the tab pauses playback and disconnects live input.
-- Save and verify a **setlist backup**. A backup includes charts, order, tempo, sounds, mixer settings and timing. Restore it from **My setlists** on a second device. The original PDF stays separate. Browser data is specific to the device, browser and site address. Clearing that data removes your sets.
-- For a fallback player, export each song as a stereo WAV. The file omits count-in clicks and includes one second for decay. WAV export is limited to 12 minutes per song.
-- Check the last chorus, the ending and the next song. A printed chart often omits holds, pickups and repeat counts. The player follows the written beat map and cannot infer a recording's exact phrasing.
+- Open the HTTPS app online and let installation finish. Test a reload and playback with the network off. Keep the player visible during the show. Hiding the tab pauses playback and disconnects live inputs.
+- Choose **Export → Download setlist**. The JSON backup includes both lyric versions, song order, timing, tempo, sounds and mixer settings. The PDF stays separate. Use **My setlists → Restore** or **New setlist → Restore backup**, review the draft and save. Browser data belongs to this device, browser and site address. Clearing it removes your sets.
+- For a fallback player, choose **Export → Current song · WAV** for each song. The stereo backing omits the count-in and live inputs and includes one second of decay. WAV export is limited to 12 minutes per song.
+- Check the last chorus, the ending and the transition to the next song. The player follows the beat lengths you give it. A lyric sheet can leave out pickups, holds or repeats.
 
-## Design and implementation
+## How it works
 
-The reading surface occupies the largest part of the screen. The charcoal chassis and animated landscape carry over from Jam Studio. White lyrics and mint chord symbols remain on a dark, low-glare sheet. The current line has a left rule, the sounding chord has a solid highlight, and the orange transport stays visible. A phone moves the set and band into a drawer. Reduced motion disables the moving backdrop and smooth lyric scroll.
+The `#setlists` route loads the player on demand. The `#setlists/new` shortcut opens the new-set editor and returns the address to `#setlists`. The [local PDF.js distribution](../setlist/vendor/LICENSE-PDFJS.txt) and worker extract positioned text on the device. No upload, AI service or account is required.
 
-1. **Read.** The `#setlists` route loads the player on demand. The local [PDF.js distribution](../setlist/vendor/LICENSE-PDFJS.txt) and worker extract positioned text. The importer groups baselines and columns and maps chord positions onto lyric text. No uploads, AI services or account are involved. PDF limits are 24 MB and 120 pages. A set holds up to 100 songs.
-2. **Arrange.** The chart parser builds timed sections, lines and chord events in beats. It handles written repeats and creates missing intros and endings. The band softens the intro, lifts the chorus and resolves the final bar. The player and the WAV renderer use the same arrangement and Studio sound bank.
-3. **Play.** An interactive Web Audio context schedules the band ahead against its audio clock. The chart uses the output timestamp when available and falls back to browser latency estimates. Tempo changes affect future scheduled notes. Device, operating system and output buffering still matter.
-4. **Keep.** The browser stores normalized charts and settings separately from the four-bar jam. The application cache includes the player, PDF reader and sounds. The library checks for storage errors and conflicting changes from other tabs. If saving fails, export before closing.
+The parser maps chord positions to lyric text and builds a timeline in beats. The live player and WAV renderer use the same arrangement and Studio sounds. Web Audio schedules the band ahead on its audio clock. Lyric cues use the output timestamp when available, with browser latency estimates as a fallback. Actual latency depends on the device and output route.
 
-Run the test commands in the [README](../README.md). Before release, import the four-page sample and check for 118 chord events across all four songs. Verify capo, tempo, a short chord, an instrumental ending, a loop, automatic advance, a reload, backup restore, and a WAV on the target device.
+The browser stores charts and settings separately from the four-bar jam. The application cache includes the editor, player, PDF reader, example book and sounds. The library checks for storage failures and conflicting writes from another tab. If saving fails, export a backup before closing.
+
+Run the [README test commands](../README.md#development). The four-page example yields 118 chord events including the default intros and outros. Also rehearse a drums-only chart, a language switch, section looping, automatic advance, offline reload, backup restore and WAV export on the target device.

@@ -2,6 +2,7 @@
 // PDF generator dependency, browser permissions, or real song sheets.
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
+import { deflateSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import './setlist/charts.js';
 
@@ -15,25 +16,28 @@ try {
 
 // Minimal valid text PDF with a standard Courier font. Contents use ASCII so
 // character offsets correspond to the byte offsets in the cross-reference.
-function pdf(streams, rotation = 0) {
+function pdf(streams, rotation = 0, cmap = '') {
   const children = streams.map((_, i) => (4 + i*2) + ' 0 R').join(' ');
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [' + children + '] /Count ' + streams.length + ' >>',
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>'
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Courier ' +
+      (cmap ? '/ToUnicode ' + (4+streams.length*2) + ' 0 R' : '') + ' >>'
   ];
   for (const data of streams) {
     objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Rotate ' + rotation +
       ' /Resources << /Font << /F 3 0 R >> >> /Contents ' + (objects.length+2) + ' 0 R >>');
-    objects.push('<< /Length ' + data.length + ' >>\nstream\n' + data + '\nendstream');
+    const stream = cmap ? deflateSync(data).toString('latin1') : data;
+    objects.push('<< ' + (cmap ? '/Filter /FlateDecode ' : '') + '/Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream');
   }
+  if (cmap) objects.push('<< /Length ' + cmap.length + ' >>\nstream\n' + cmap + '\nendstream');
   let source = '%PDF-1.4\n';
   let refs = 'xref\n0 ' + (objects.length+1) + '\n0000000000 65535 f \n';
   objects.forEach((obj,i) => {
     refs += String(source.length).padStart(10,'0') + ' 00000 n \n';
     source += (i+1) + ' 0 obj\n' + obj + '\nendobj\n';
   });
-  return new Blob([source, refs, 'trailer\n<< /Size ' + (objects.length+1) +
+  return new Blob([Buffer.from(source,'latin1'), refs, 'trailer\n<< /Size ' + (objects.length+1) +
     ' /Root 1 0 R >>\nstartxref\n' + source.length + '\n%%EOF\n'], { type:'application/pdf' });
 }
 
@@ -116,4 +120,45 @@ test('The printable example book produces four complete, playable songs', async 
     assert.equal(s.sections.at(-1).name, 'Outro');
     assert(s.lines.some(l => l.text && l.chords.length >= 2));
   }
+});
+
+test('a page break between chord symbols and lyrics preserves their column offsets across a title', async () => {
+  const line = (x,y,t) => 'BT /F 10 Tf ' + x + ' ' + y + ' Td (' + t + ') Tj ET\n';
+  const pages = await readSongPDF(pdf([
+    line(36,740,'Winter concert 10/2/2025') + line(36,680,'Evening Set - Am Capo 4') +
+    line(36,650,'Am') + line(36,635,'Evening whispers') + line(102,54,'G') + line(174,54,'F'),
+    line(36,740,'Over Every Field And Every Road') + line(36,725,'C') + line(36,708,'Another winter night') +
+    line(84,52,'Em'),
+    line(36,740,'Tonight We Sing') + line(36,690,'Morning Wind - D No Capo') +
+    line(36,672,'D') + line(36,655,'Softly now'),
+  ]));
+  assert.deepEqual(pages.continuations,[1,2]);
+  assert.equal(pages.bookTitle,'Winter concert 10/2/2025');
+  const songs = Charts.split(pages);
+  assert.deepEqual(songs.map(s=>s.title),['Evening Set','Morning Wind']);
+  const first = Charts.compile(songs[0].source);
+  assert.deepEqual(first.lines[1].chords.map(c=>c.at),[11,23]);
+  assert.equal(first.lines.at(-1).text,'Tonight We Sing');
+  assert.equal(first.lines.at(-1).chords[0].at,8);
+});
+
+test('compressed PDF accessibility spans recover Indic syllables missing from a subset font', async () => {
+  const cmap = 'begincmap\n1 begincodespacerange\n<00> <FF>\nendcodespacerange\n' +
+    '2 beginbfchar\n<41> <0D15>\n<42> <0000>\nendbfchar\nendcmap';
+  const stream = 'BT /F 12 Tf 36 730 Td\n' +
+    '/Span << /ActualText <FEFF0D150D47> >> BDC (A) Tj EMC\n' +
+    '/Span << /ActualText <FEFF0D1F0D4D0D1F0D41> >> BDC (B) Tj EMC ET';
+  const pages = await readSongPDF(pdf([stream],0,cmap));
+  assert.equal(pages[0],'കേട്ടു');
+  assert.deepEqual(pages.warnings,[]);
+});
+
+test('a raised vowel glyph followed by a return to baseline does not split an Indic word', async () => {
+  const cmap = 'begincmap\n1 begincodespacerange\n<00> <FF>\nendcodespacerange\n' +
+    '3 beginbfchar\n<41> <0D15>\n<42> <0D47>\n<43> <0D30>\nendbfchar\nendcmap';
+  const stream = 'BT /F 12 Tf 36 730 Td\n' +
+    '/Span << /ActualText <FEFF0D150D47> >> BDC <41> Tj 7.2 -.2 Td <42> Tj EMC\n' +
+    '10.6 .2 Td <43> Tj 11 0 Td <43> Tj ET';
+  const [text] = await readSongPDF(pdf([stream],0,cmap));
+  assert.equal(text,'കേര ര');
 });

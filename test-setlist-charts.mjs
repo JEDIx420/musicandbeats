@@ -104,3 +104,61 @@ test('spacious PDFs preserve syllables and each untitled chart page stays playab
   assert.equal(s.bpm,74);
   assert.equal(compile(s.source).lines[0].text, 'Weather vane');
 });
+
+test('book heading, typed keys and capos, bilingual lyric sheets and numbered verses', () => {
+  const sheets = [
+    'Garden Concert 2026-01-28\n\nKites — D Capo 3\n[Verse]\nD/F#    G\nBy the river',
+    'Lanterns - B♭ Capo 1\n[Dm]A lantern on a wire',
+    'Along the path -\n1. പൂവുകൾ\nമഞ്ഞു\n\n2. മരങ്ങൾ\nതണൽ',
+    'English\n\nPoovukal\nManju\n\nMarangal\nThanal',
+    'The sea - F#m No Capo\nകടൽ\nതിരകൾ',
+  ];
+  const songs = split(sheets);
+  assert.equal(songs.bookTitle, 'Garden Concert 2026-01-28');
+  assert.deepEqual(songs.map(s => [s.title,s.key,s.capo]), [
+    ['Kites','D',3], ['Lanterns','Bb',1], ['Along the path',undefined,undefined], ['The sea','F#m',0],
+  ]);
+  assert.deepEqual(sounds(compile(songs[0].source,songs[0])), ['F/A','A#']);
+  assert.equal(songs[2].source,'[Verse 1]\nപൂവുകൾ\nമഞ്ഞു\n\n[Verse 2]\nമരങ്ങൾ\nതണൽ');
+  assert.equal(songs[2].alternateLabel,'English');
+  assert.equal(songs[2].alternateSource,'[Verse 1]\nPoovukal\nManju\n\n[Verse 2]\nMarangal\nThanal');
+  assert.equal(songs[3].source,'കടൽ\nതിരകൾ');
+});
+
+test('drum rehearsal is opt-in, preserves sections, repeats, hold overrides and silent harmony', () => {
+  const source = '[Verse 1]\nTwilight falls\nOver the fields\n[Chorus x2]\nGuide us home';
+  const settings = {rhythmOnly:true, meter:'6/8', intro:2, outro:1, durations:{1:5,2:3}};
+  assert.equal(compile(source).beats,0);
+  assert.equal(compile('[Verse]',settings).beats,0);
+  const score = compile(source,settings);
+  assert.equal(score.rhythmOnly,true);
+  assert.deepEqual(score.sections.map(s => s.name),['Intro','Verse 1','Chorus','Chorus','Outro']);
+  assert.deepEqual(lengths(score),[2,2,2,5,3,3,2]);
+  assert.deepEqual(score.events.map(e => e.id),[-1,-1,0,1,2,2,-1]);
+  assert(score.events.every(e => e.chord===null && e.label===''));
+  assert.deepEqual(lengths(compile(source,{rhythmOnly:true,beatsPerChord:6})),[6,6,6,6]);
+  const withNotes = compile('[G]Twilight falls\nOver the fields',{rhythmOnly:true});
+  assert.equal(withNotes.rhythmOnly,false);
+  assert.deepEqual(sounds(withNotes),['G','G']);
+});
+
+test('a repeat count after a lyric preserves editable holds with and without chords', () => {
+  const drums = compile('Say it again (4)\nSing softly x2',{rhythmOnly:true,durations:{0:3}});
+  assert.deepEqual(lengths(drums),[3,3,3,3,4,4]);
+  assert.deepEqual(drums.events.map(e => e.id),[0,0,0,0,1,1]);
+  assert.equal(drums.lines[3].text,'Say it again');
+  assert.match(drums.warnings.join(' '),/line repeat/);
+  const band = compile('[D]Say it again (4)\nG\nHarmony (2)');
+  assert.deepEqual(sounds(band),['D','D','D','D','G','G']);
+});
+
+test('infer an omitted opening chord only from independent unanimous copies of the lyric', () => {
+  const opening = 'Quiet roads\n[C]Carry us\n[G]Quiet roads';
+  const agree = compile(opening+'\n[G]Quiet roads',{capo:2, intro:1});
+  assert.deepEqual(sounds(agree),['A','A','D','A','A']);
+  assert.deepEqual(agree.events.map(e => e.id),[-1,-1,0,1,2]);
+  assert.match(agree.warnings[0],/Inferred G/);
+  assert.equal(sounds(compile(opening+'\n[D]Quiet roads'))[0], 'C');
+  assert.equal(sounds(compile(opening+' x2'))[0], 'C');
+  assert.equal(sounds(compile(opening+'\n[G]Quiet [Em]roads'))[0], 'C');
+});

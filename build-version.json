@@ -1,5 +1,5 @@
 {
-  "build": "v43.0",
-  "contains": "Import PDF songbooks, save setlists and play backing tracks with synchronized lyrics and chords offline",
-  "publishedAt": "2026-12-14T13:59:00+05:30"
+  "build": "v44.0",
+  "contains": "Setlist editor, multi-song PDF onboarding, backing genres and bilingual lyric support",
+  "publishedAt": "2026-12-14T15:06:53+05:30"
 }

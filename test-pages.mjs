@@ -20,7 +20,8 @@ test('Jam Studio and Setlists share a page and old bookmarks return to it', () =
   assert.match(studio, /<title>Music &amp; Beats · Jam Studio<\/title>/);
   assert.doesNotMatch(studio, /classic\.html|Open Classic/i);
   assert.match(studio, /serviceWorker\.register\('\.\/sw.js'/);
-  assert.match(studio, /#setlists/);
+  assert.match(studio, /#setlists\/new/);
+  assert.match(file('setlist/stage.mjs'), /from '\.\/editor\.mjs'/);
   assert.match(studio, /import\('\.\/setlist\/stage\.mjs'\)/);
   assert.equal(bytes('setlist/sample.pdf').toString('ascii',0,5),'%PDF-');
   assert.doesNotMatch(classic, /mb-booting|<script|<iframe/);

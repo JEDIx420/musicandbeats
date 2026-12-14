@@ -150,11 +150,26 @@
         (minor && /^m(?:in(?:or)?)?$/i.test(minor.trim()) ? 'm' : ''); return ''; });
     s = s.replace(/\b(?:tempo|bpm)\s*[:=\-]?\s*(\d{2,3})(?:\s*bpm)?\b|\b(\d{2,3})\s*bpm\b/gi,
       (_,a,b) => { result.bpm = +(a || b); return ''; });
+    s = s.replace(/\bno\s+capo\b/gi, () => { result.capo = 0; return ''; });
     s = s.replace(/\bcapo\s*[:=\-]?\s*(?:on\s+)?(\d{1,2})(?:st|nd|rd|th)?(?:\s+fret)?\b/gi,
       (_,n) => { result.capo = +n; return ''; });
     s = s.replace(/(?:\b(?:time(?:\s+signature)?|meter)\s*[:=\-]?\s*)?\b(3\/4|4\/4|6\/8)\b/gi,
       (_,meter) => { result.meter = meter; return ''; });
     return Object.keys(result).length && /^[\s;,()\[\]|/·–—-]*$/.test(s) ? result : null;
+  }
+  // Guitar books often use “Title — G Capo 2” rather than a separate key
+  // directive. The key is descriptive. Only the capo affects playback.
+  function guitarTitle(line) {
+    const m = line.length <= 200 && line.match(/^(.+?)\s+[-–—|]\s*([A-G][#b♯♭]?m?)\s+((?:no\s+)?capo\b.*)$/i);
+    if (!m) return null;
+    const tags = metadata('Key: ' + m[2] + ' ' + m[3]);
+    return tags && Object.hasOwn(tags,'capo') ? { title:m[1].trim(), tags } : null;
+  }
+  function bookHeading(pages) {
+    const top = pages[0]?.trimStart().split('\n',4).map(s => s.trim()).filter(Boolean) || [];
+    if (top.length < 2 || top[0].length > 160) return '';
+    const dated = /\b\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4}\b/.test(top[0]);
+    return dated && (guitarTitle(top[1]) || info(top[1]).title) ? top[0] : '';
   }
   function info(line) {
     const s = line.trim();
@@ -185,20 +200,44 @@
   function split(pages) {
     const books = (Array.isArray(pages) ? pages : [pages]).flatMap(p => normalize(p).split('\f'));
     const songs = [];
-    let current = {}, lines = [], hasNotes = false;
+    const bookTitle = pages?.bookTitle || bookHeading(books);
+    if (bookTitle) Object.defineProperty(songs, 'bookTitle', {value:bookTitle});
+    let current = {}, lines = [], hasNotes = false, alternate, continued = false;
+    function translated() {
+      // Keep headings in sync only for a line-for-line transliteration.
+      // Translations with a different layout remain editable as supplied.
+      const headings = new Map();
+      let n = 0;
+      for (const line of lines) {
+        if (/^\[Verse \d+\]$/.test(line)) headings.set(n,line);
+        else if (line.trim()) n++;
+      }
+      const paired = n === alternate.filter(s => s.trim()).length;
+      n = 0;
+      return alternate.flatMap(line => {
+        if (!paired || !line.trim()) return [line];
+        const heading = headings.get(n++);
+        return heading ? [heading,line] : [line];
+      }).join('\n').trimEnd().replace(/^\n+/,'');
+    }
     function flush() {
       const source = lines.join('\n').trimEnd().replace(/^\n+/,'');
+      if (alternate?.some(line => line.trim())) current.alternateSource = translated();
+      else delete current.alternateLabel;
       if (source) songs.push({ title:'Song ' + (songs.length + 1), ...current, source });
       current = {};
       lines = [];
       hasNotes = false;
+      alternate = null;
+      continued = false;
     }
-    for (const page of books) {
+    for (const [pageIndex,page] of books.entries()) {
       const rows = page.split('\n').map(raw => ({ raw, ...info(raw) }));
       let atTop = true, gap = 0;
       for (let i=0; i<rows.length; i++) {
         const r = rows[i];
-        if (r.blank) { lines.push(''); gap++; continue; }
+        if (r.blank) { (alternate || lines).push(''); gap++; continue; }
+        if (atTop && r.raw.trim() === bookTitle) continue;
         if (r.separator) { flush(); atTop = true; gap = 0; continue; }
         if (atTop && !current.title && hasNotes && (r.row || r.inline ||
             r.meta || /^(?:Intro|Verse(?: 1)?)$/.test(r.section?.name))) flush();
@@ -207,7 +246,17 @@
           continue;
         }
         if (current.title && !hasNotes && /^[Bb]y\s+[A-Z]/.test(r.text || '')) continue;
-        let title = r.title;
+        const guitar = guitarTitle(r.title || r.text || '');
+        let title = guitar?.title || r.title;
+        if (r.title && !guitar && current.title) {
+          const verse = /^\s*(\d{1,2})[.)]\s*(.+?)\s*$/.exec(r.raw);
+          if (verse && rows[i+1]?.text && !guitarTitle(rows[i+1].text)) {
+            (alternate || lines).push('[Verse ' + verse[1] + ']',verse[2]);
+            atTop = continued = false;
+            gap = 0;
+            continue;
+          }
+        }
         if (r.text && r.text.length <= 128 && !/^\{/.test(r.text)) {
           let j = i+1;
           while (rows[j]?.blank) j++;
@@ -216,8 +265,20 @@
             !r.text.split(/\s+/).some(word => /^[a-z]/.test(word) && !/^(the|in|at|on|a|and|to|for|my|of|or|with|from|by)$/.test(word));
           const followed = next && (next.meta || next.section || next.inline || next.row ||
             /^[Bb]y\s+[A-Z]/.test(next.text || ''));
-          if ((atTop && followed) || (hasNotes && followed && (gap || next.meta) &&
-              (titleCase || next.meta || gap > 1))) title = r.text;
+          if ((atTop || gap) && !alternate && current.title && next?.text &&
+              /^(?:english(?: transliteration)?|transliteration|romanized|romanised)$/i.test(r.text) &&
+              lines.some(l => /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(l))) {
+            alternate = [];
+            current.alternateLabel = r.text;
+            atTop = continued = false;
+            gap = 0;
+            continue;
+          }
+          const boundary = atTop && continued && (pages?.continuations?.includes(pageIndex) ||
+            (current.title && !titleCase && next?.row));
+          if (atTop && /\s[-–—]$/.test(r.text) && (next?.title || next?.text)) title = r.text.slice(0,-1).trim();
+          else if (!title && !boundary && ((atTop && followed) || (hasNotes && followed &&
+              (gap || next.meta) && (titleCase || next.meta || gap > 1)))) title = r.text;
         }
         if (title) {
           if (!(atTop && current.title === title)) {
@@ -225,12 +286,14 @@
             const tagged = title.length <= 200 && title.match(/^(.+?)\s*(?:\(|\[|\s[-–—|]\s)\s*((?:key|tempo|capo|bpm|\d{2,3}\s*bpm)\b.*?)[)\]]?$/i);
             const tags = tagged && metadata(tagged[2]);
             if (tags) Object.assign(current, tags);
+            if (guitar) Object.assign(current, guitar.tags);
             current.title = tags ? tagged[1].trim() : title;
           }
         } else {
           hasNotes ||= !!(r.row || r.inline || r.rest);
-          lines.push(r.raw.trimEnd());
+          (alternate || lines).push(r.raw.trimEnd());
         }
+        continued = !!r.row;
         atTop = false;
         gap = 0;
       }
@@ -244,7 +307,7 @@
   function compile(source, options = {}) {
     const warnings = new Set(), meta = {};
     const lines = [], sections = [], events = [];
-    let beats = 0, ordinal = 0;
+    let beats = 0, ordinal = 0, rhythmOnly = false;
     const rows = [];
     for (const line of normalize(source).split('\n')) {
       const item = info(line);
@@ -261,7 +324,7 @@
     const defaultLength = bounded(options.beatsPerChord, 1, 64, measure);
     const durations = options.durations || {};
     function result() {
-      return { events, lines, sections, beats, warnings:[...warnings], meter, measure };
+      return { events, lines, sections, beats, warnings:[...warnings], meter, measure, rhythmOnly };
     }
     function voiced(c) {
       let length = defaultLength;
@@ -308,21 +371,62 @@
           block.times = repeated(item.text).times;
           continue;
         }
-        line = { text:item.text, chords:[] };
+        const lyric = repeated(item.text);
+        line = { text:lyric.body.trimEnd(), chords:[] };
+        times = lyric.times;
       } else continue;
+      // A bare repeat count is common after sung lines in worship sheets.
+      // Only infer it after words, never inside an extended chord symbol.
+      const count = line.text.match(/\s+\(([2-8])\)\s*$/);
+      if (count && /\p{L}/u.test(line.text.slice(0,count.index))) {
+        line.text = line.text.slice(0,count.index);
+        times = Math.max(times, Number(count[1]));
+        warnings.add('Treated ('+count[1]+') as a line repeat. Check the repeat in Chart.');
+      }
       for (let r=0; r<times; r++) block.rows.push(line);
     }
     if (block.rows.length || block.name !== 'Song') blocks.push(block);
 
-    const all = blocks.flatMap(b => b.rows).flatMap(r => r.chords);
+    const phrases = blocks.flatMap(b => b.rows);
+    const all = phrases.flatMap(r => r.chords);
     const playable = all.filter(c => c.chord);
-    if (!playable.length) {
+    rhythmOnly = !!options.rhythmOnly && !playable.length && phrases.some(r => r.text.trim());
+    if (rhythmOnly) {
+      // Silent harmony events still have a clock, editable holds, lyric cues
+      // and a stable source id across section repeats.
+      const silence = { at:0, label:'', chord:null };
+      playable.push(silence);
+      for (const phrase of phrases) {
+        if (phrase.chords.length) {
+          for (const c of phrase.chords) c.label = '';
+        } else {
+          const id = ordinal++;
+          phrase.chords.push({ ...silence, id, length:bounded(durations[id],1,64,defaultLength) });
+        }
+      }
+    } else if (!playable.length) {
       warnings.add('No playable chords found. Add a chord row or use [G] before a lyric.');
       return result();
     }
     if (all.length > 4096 || blocks.length > 512) {
       warnings.add('This chart is too long. Split it into shorter songs.');
       return result();
+    }
+
+    // A cropped first chord row is recoverable when independent printed
+    // copies of the exact opening lyric all agree. Never alter the source,
+    // consume a timing id or count generated repeats as extra evidence.
+    const opening = phrases[0];
+    if (opening.text && !opening.chords.length) {
+      const matches = [...new Set(phrases)].filter(line => line.text === opening.text && line.chords.length);
+      const shape = matches[0]?.chords[0];
+      if (matches.length >= 2 && shape?.chord &&
+          matches.every(line => line.chords.length === 1 && line.chords[0].chord === shape.chord)) {
+        const inferred = { ...shape, id:-1, length:defaultLength };
+        opening.chords.push(inferred);
+        playable.unshift(inferred);
+        warnings.add('The opening chord is missing. Inferred ' + shape.label + ' from matching lines. Check before playing.');
+      }
     }
 
     function addLine(section, row) {
@@ -376,11 +480,11 @@
     }
     const outro = bounded(options.outro, 0, 16, 0);
     if (outro && !/^(Outro|Ending|Coda)\b/.test(blocks.at(-1).name)) {
-      const last = [...events].reverse().find(e => e.chord);
+      const last = rhythmOnly ? playable[0] : [...events].reverse().find(e => e.chord);
       if (last) automatic('Outro', outro, [last]);
     }
     return result();
   }
 
-  globalThis.Charts = Object.freeze({ split, compile, chordRow:line => !!row(line) });
+  globalThis.Charts = Object.freeze({ split, compile, info, bookHeading, chordRow:line => !!row(line) });
 })();
