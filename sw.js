@@ -2,9 +2,17 @@ const base = new URL(self.registration.scope);
 const studio = new URL('index.html', base).href;
 const classic = new URL('classic.html', base).href;
 const prefix = 'musicandbeats:' + base.pathname + ':';
-const cacheName = prefix + 'v42.1';
-const shell = ['index.html', 'studio-icon.svg', 'manifest.webmanifest',
-  'studio-180.png', 'studio-192.png', 'studio-512.png'].map(file => new URL(file, base).href);
+const cacheName = prefix + 'v43.0';
+// Include the lazy-loaded setlist player and PDF worker on first install.
+// A performer can open either view offline without having visited it before.
+const shell = [
+  'index.html', 'studio-icon.svg', 'manifest.webmanifest',
+  'studio-180.png', 'studio-192.png', 'studio-512.png',
+  'setlist/charts.js', 'setlist/library.js', 'setlist/transport.js',
+  'setlist/stage.css', 'setlist/stage.mjs', 'setlist/pdf.js',
+  'setlist/vendor/pdf.min.mjs', 'setlist/vendor/pdf.worker.min.mjs',
+  'setlist/sample.pdf',
+].map(file => new URL(file, base).href);
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {

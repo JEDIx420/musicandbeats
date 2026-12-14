@@ -4387,6 +4387,31 @@ dialog:has(.chord-box) .end-row {
   .chord-box .pick-group {gap:4px}
   .chord-box .pick-group h3 {margin:1px 0}
 }
+
+#studio #setlists {color:var(--mint);white-space:nowrap;margin-left:5px}
+#studio #setlists[aria-busy=true] {opacity:.65;cursor:progress}
+@media(max-width:960px){
+  #studio #setlists {margin-left:0;padding-inline:9px;font-size:12px;gap:4px}
+  #studio .grill {margin-inline:0}
+}
+@media(max-width:745px){
+  #studio #setlists span {display:none}
+  #studio #setlists {padding:0;min-width:32px}
+}
+@media(max-width:560px) {
+  #studio header {gap:4px}
+  #studio .tempo {gap:1px}
+  #studio header h1 {font-size:clamp(14px,4.25vw,21px)}
+  #studio .tempo button {width:20px}
+}
+@media(max-width:370px) {
+  #studio header {gap:3px}
+  #studio .tempo input {font-size:14px}
+  #studio #setlists {min-width:28px}
+  #studio .tempo button {width:16px}
+  #studio .tempo button svg {width:15px}
+  #studio header h1 {font-size:13px}
+}
     </style>
   </head>
   <body>
@@ -4561,6 +4586,11 @@ dialog:has(.chord-box) .end-row {
           <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span
           >music<span>&amp;</span>beats
         </h1>
+        <button class="switch" id="setlists" aria-label="Setlists" title="Setlists and PDF songbooks">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 5h17M3 11h9M3 17h7"/><path fill="currentColor" d="M16 12v9l6-4.5Z"/>
+          </svg><span>Setlists</span>
+        </button>
         <div class="grill" aria-hidden="true"></div>
         <div class="tempo" aria-label="Tempo">
           <button aria-label="Slower" data-bpm="-1">
@@ -11146,7 +11176,7 @@ function paintScreen(seconds) {
 }
 let lastFrame = 0;
 function animateScreen(ms) {
-  if (!document.hidden && !reduceMotion.matches && ms - lastFrame >= 80) {
+  if (!main.hidden && !document.hidden && !reduceMotion.matches && ms - lastFrame >= 80) {
     lastFrame = ms;
     if (!dialog.open) paintScreen(ms / 1000);
   }
@@ -11271,6 +11301,7 @@ function connectMidi(button) {
       if (input.state === 'disconnected') continue;
       names.push(input.name);
       input.onmidimessage = (e) => {
+        if (main.hidden) return;
         const [command, pitch, velocity] = e.data;
         const source = 'midi-' + input.id + '-' + (command & 15) + '-' + pitch;
         const event = command & 240;
@@ -11302,6 +11333,7 @@ function settings() {
   content.innerHTML =
     '<div class="row"><b>Lead MIDI input</b><button class="small" id="midi-connect"></button></div>' +
     '<p id="midi-status"></p>' +
+    '<button class="switch" id="manage-setlists">Setlists &amp; PDF songbooks</button>' +
     '<details class="install-guide"><summary>Guitar &amp; vocals</summary>' +
     '<p>Plug in your interface and headphones, then choose Guitar or Vocals. Tap Connect and allow microphone access. Use Input to pick the device and channel. Swipe to change sounds or open Gallery to compare effects. Star your favorites for quick access.</p>' +
     '<p>Monitor plays live effects. Leave it off when using direct monitoring on your interface. Bluetooth can delay what you hear.</p>' +
@@ -11339,6 +11371,7 @@ function settings() {
   button.textContent = midi ? 'Disconnect' : 'Connect';
   button.hidden = !navigator.requestMIDIAccess;
   button.onclick = () => connectMidi(button);
+  $('#manage-setlists').onclick = () => { dialog.close(); $('#setlists').click(); };
   if (!navigator.requestMIDIAccess)
     $('#midi-status').textContent =
       'Web MIDI is unavailable here. Try Chrome with your keyboard connected.';
@@ -11395,6 +11428,7 @@ dialog.onclick = (e) => {
     dialog.close();
 };
 document.addEventListener('keydown', (e) => {
+  if (main.hidden) return;
   if (dialog.open || e.target.matches('input[type=number],input[type=range]')) return;
   if (e.target.closest('.patch-reel') && ['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
   if (expressionKey(e, true)) return;
@@ -11431,6 +11465,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 document.addEventListener('keyup', (e) => {
+  if (main.hidden) return;
   if (joystickKeys.has(e.key)) {
     joystickKeys.delete(e.key);
     if (!expressionKey(e, false)) clearExpression();
@@ -11449,6 +11484,63 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { player.stop(); disconnectInputs(); }
 });
 sync();
+
+// The setlist player shares the Studio sound bank. Only load the songbook UI
+// on request, keeping the Jam Studio file playable on its own.
+(() => {
+  const entry = $('#setlists');
+  let ready, stage;
+  async function loadStage() {
+    await Promise.all(['charts','transport','pdf','library'].map(name => new Promise((resolve,reject) => {
+      const script = document.createElement('script');
+      script.src = './setlist/' + name + '.js';
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.append(script);
+    })));
+    const {mount} = await import('./setlist/stage.mjs');
+    return mount();
+  }
+  async function route() {
+    if (location.hash !== '#setlists') {
+      if (stage && main.hidden) {
+        stage.hide();
+        main.hidden = false;
+        document.title = 'Music & Beats · Jam Studio';
+        paintScreen(performance.now() / 1000);
+        entry.focus({preventScroll:true});
+      }
+      return;
+    }
+    if (busyTaking()) {
+      notify('Finish recording before opening Setlists.');
+      history.replaceState(null,'',location.pathname + location.search);
+      return;
+    }
+    entry.setAttribute('aria-busy','true');
+    try {
+      stage = await (ready ||= loadStage());
+      if (location.hash !== '#setlists') return;
+      if (dialog.open) dialog.close();
+      player.stop();
+      clearExpression();
+      main.hidden = true;
+      document.title = 'Music & Beats · Setlists';
+      stage.show();
+    } catch (error) {
+      ready = null;
+      main.hidden = false;
+      console.error(error);
+      history.replaceState(null,'',location.pathname + location.search);
+      notify('Open the online studio once to load Setlists.');
+    } finally {
+      entry.removeAttribute('aria-busy');
+    }
+  }
+  entry.onclick = () => { location.hash = 'setlists'; };
+  window.addEventListener('hashchange', route);
+  route();
+})();
 
 // Keep installed copies up to date without interrupting a performance.
 if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
@@ -11543,7 +11635,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
           match &&
           !player.running &&
           !dialog.open &&
-          !draft &&
+          !main.hidden && !draft &&
           !historyStack.length && !hasTakes() &&
           !load.dataset.received
         )

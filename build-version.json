@@ -1,5 +1,5 @@
 {
-  "build": "v42.1",
-  "contains": "Edit chords and pads in Write and Chords, with four-bar selection and draft undo",
-  "publishedAt": "2026-12-14T12:39:32+05:30"
+  "build": "v43.0",
+  "contains": "Import PDF songbooks, save setlists and play backing tracks with synchronized lyrics and chords offline",
+  "publishedAt": "2026-12-14T13:59:00+05:30"
 }

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,11 +8,21 @@ const file = path => bytes(path).toString('utf8');
 const worker = file('sw.js');
 const studio = file('index.html');
 const classic = file('classic.html');
+// Discover all required modules independently of the worker. A new lazy
+// dependency must be included in the installed app before a release passes.
+const setlist = readdirSync(new URL('./setlist/', import.meta.url), {recursive:true})
+  .filter(name => /\.(?:m?js|css)$/.test(name))
+  .map(name => 'setlist/' + name.replaceAll('\\','/'));
+setlist.push('setlist/sample.pdf');
+const icons = ['studio-icon.svg','studio-180.png','studio-192.png','studio-512.png'];
 
-test('Jam Studio is the only playable page and old bookmarks return to it', () => {
+test('Jam Studio and Setlists share a page and old bookmarks return to it', () => {
   assert.match(studio, /<title>Music &amp; Beats · Jam Studio<\/title>/);
   assert.doesNotMatch(studio, /classic\.html|Open Classic/i);
   assert.match(studio, /serviceWorker\.register\('\.\/sw.js'/);
+  assert.match(studio, /#setlists/);
+  assert.match(studio, /import\('\.\/setlist\/stage\.mjs'\)/);
+  assert.equal(bytes('setlist/sample.pdf').toString('ascii',0,5),'%PDF-');
   assert.doesNotMatch(classic, /mb-booting|<script|<iframe/);
   assert.match(classic, /http-equiv="refresh" content="0; url=\.\/"/);
   assert.match(classic, /<a href="\.\/">Open Jam Studio<\/a>/);
@@ -38,7 +48,7 @@ test('The installation manifest and mobile icons work at either hosting path', (
 });
 
 for (const scope of ['https://jedix420.github.io/musicandbeats/', 'https://example.com/']) {
-  test('Only Jam Studio is cached and old bookmarks redirect at ' + scope, async () => {
+  test('Jam Studio, Setlists and PDF import work offline at ' + scope, async () => {
     const handlers = {};
     const store = new Map();
     const cache = {
@@ -78,7 +88,8 @@ for (const scope of ['https://jedix420.github.io/musicandbeats/', 'https://examp
     await emit('install');
     await emit('activate');
     assert.deepEqual(deleted,['musicandbeats:' + new URL(scope).pathname + ':old']);
-    assert.equal(store.size,6);
+    const assets = ['manifest.webmanifest', ...icons, ...setlist];
+    assert.deepEqual([...store.keys()].sort(), ['index.html', ...assets].map(path=>scope+path).sort());
     assert.equal(await (await emit('fetch','?ref=music')).text(), studio);
     for (const network of [false,true]) {
       online = network;
@@ -89,8 +100,10 @@ for (const scope of ['https://jedix420.github.io/musicandbeats/', 'https://examp
       assert.equal(await (await emit('fetch','')).text(),studio);
       assert.equal(await emit('fetch','other.html'),undefined);
       assert.equal(await emit('fetch','v39.js'),undefined);
-      for (const icon of ['studio-icon.svg','studio-180.png','studio-192.png','studio-512.png']) {
-        assert.deepEqual(Buffer.from(await (await emit('fetch',icon)).arrayBuffer()),bytes(icon));
+      assert.equal(await emit('fetch','setlist/private.pdf'),undefined);
+      for (const file of assets) {
+        const result = await emit('fetch', file + '?v=43');
+        assert.deepEqual(Buffer.from(await result.arrayBuffer()), bytes(file), file);
       }
     }
     assert.equal(store.has(scope + 'classic.html'),false);

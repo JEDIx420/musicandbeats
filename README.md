@@ -8,6 +8,8 @@
   <p>
     <a href="https://jedix420.github.io/musicandbeats/"><strong>🎵 Play Jam Studio</strong></a>
     &nbsp;•&nbsp;
+    <a href="https://jedix420.github.io/musicandbeats/#setlists"><strong>Play Setlists</strong></a>
+    &nbsp;•&nbsp;
     <a href="https://github.com/JEDIx420/musicandbeats"><strong>GitHub repo</strong></a>
     &nbsp;•&nbsp;
     <a href="#jam-studio">Quick start</a>
@@ -23,9 +25,21 @@
   </p>
 </div>
 
+## Setlists for live backing tracks
+
+[Open Setlists](https://jedix420.github.io/musicandbeats/#setlists) and press **Play** to try the four-song acoustic set. Use **Studio** to return to your jam.
+
+1. Choose **Import PDF** or drop a songbook on the player. Try the [four-song PDF](https://jedix420.github.io/musicandbeats/setlist/sample.pdf). Use a PDF with selectable text, a text file or a ChordPro chart. Scans need text recognition first. The book stays on your device.
+2. Check the song tabs. Give the set a name. Use **Split at cursor**, **Join previous** and **Skip song** to correct boundaries before saving. **Add songs** also lets you paste a chart or type a song.
+3. Set each tempo. In **Arrangement**, choose the meter, count-in, intro, outro, capo or transposition. In **Timing**, check how many beats each chord lasts. A chord sheet rarely tells you the exact timing, so rehearse the changes.
+4. Choose sounds under **Drums**, **Chords** and **Bass**. Use **Mix** to set levels, tone, space and swing. **Stage** gives the words more room. Tap a line, chord or section to jump there, or loop a section to practice.
+5. Open the setlist name to switch sets. Use **…** to rename or reorder a set and turn on automatic advance. On phones, open **Songs** first. **Export** saves a portable setlist or a stereo backing WAV for the current song.
+
+Setlists save in this browser on this device. Back them up before changing devices, browsers or domains. Open the app online once and let installation finish before using it offline. [See the performance guide and technical design](./docs/SETLISTS.md).
+
 ## Jam Studio
 
-[Open Jam Studio](https://jedix420.github.io/musicandbeats/) and press **Play**. On desktop, iPad or phone, the same link opens the instrument. For offline playback, download [index.html](./index.html) and open it in a browser. All sounds and typefaces are embedded.
+[Open Jam Studio](https://jedix420.github.io/musicandbeats/) and press **Play**. On desktop, iPad or phone, the same link opens the instrument. For Jam Studio alone, download [index.html](./index.html) and open it in a browser. All sounds and typefaces are embedded.
 
 - **Drums** opens a 16-step editor with four tracks. Tap **Kick**, **Snare**, **Hi-hat** or **Rim** to hear each sound. Drag across steps to paint or erase hits. **Style** offers 21 rhythms. Set **Energy** from 1 to 5 and tap **Variation** to change the beat while keeping your rim steps.
 - Choose **1–4** above the piano to show up to 49 keys. **− / +** moves the keyboard one octave. **Stack** puts higher notes on top. Use the expand icon for larger keys. On tall phones, combining Stack and Expand gives each octave a separate row. Play nearer the front of the keys on touchscreens for a stronger attack. The browser remembers your preferred span and stack setting.
@@ -60,6 +74,6 @@ Launch it once while online to cache the studio and its sounds. Your last backin
 
 ## Development
 
-The playable studio lives in `index.html`. The web manifest, icons and service worker use relative paths so the same files work under a GitHub Pages project or at the root of a domain.
+Jam Studio lives in `index.html`. Serve the repository over HTTP to test the separate `setlist/` modules. The web manifest, icons and service worker use relative paths so the same files work under a GitHub Pages project or at the root of a domain.
 
-Run `node test-studio.mjs` and `node --test test-pages.mjs test-live-*.mjs` with Node 22 to check recording, project round trips, playback, exports, installation assets and offline routes. The tests use generated signals and require no microphone access.
+Run `node test-studio.mjs` and `node --test test-pages.mjs test-live-*.mjs test-setlist-*.mjs` with Node 22 to check recording, project round trips, playback, exports, installation assets and offline routes. The tests use generated signals and require no microphone access.
