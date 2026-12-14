@@ -1,6 +1,6 @@
 import {draftTracks, spliceSong, progression, starter} from './arranger.mjs';
 import {createExchange} from './exchange.mjs';
-import {feelPanel,sectionMap,setSectionValue} from './feel.mjs';
+import {bandControls,feelPanel,sectionMap,setSectionValue} from './feel.mjs';
 import {validateSongFeel} from './format.mjs';
 
 // One draft covers import, review, arrangement and edits to existing sets.
@@ -230,12 +230,14 @@ export function createEditor({
       '<details><summary>How to write a chart</summary>'+tip('Use chords above the words or inline in brackets. [Chorus x2] repeats the section. [Em:2] holds for two beats. Editing the text resets timing overrides for this version.')+
       '<pre>[Verse]\nG            D/F#\nTake the long way home\n[Em:2]We can [C:2]go tonight</pre></details>';
   }
-  function arrangement(s){
+  function arrangement(s,c){
     return '<div class="fields">'+choice('Meter','meter',meters,s.meter)+
       field('Key on sheet','key',s.key,'maxlength="10" placeholder="e.g. G"')+
       number('Capo fret','capo',s.capo,0,11)+number('Transpose ±','transpose',s.transpose,-12,12)+
       number('Intro bars','intro',s.intro,0,8)+number('Outro bars','outro',s.outro,0,8)+
       number('Count-in bars','countIn',s.countIn,0,4)+number('Beats per chord','beatsPerChord',s.beatsPerChord,0,32)+'</div>'+
+      bandControls(s,c.rhythmOnly,esc)+
+      (s.feel?.length?tip('Section settings in Feel take priority over the song mix.'):'')+
       tip('The printed key is a label. Capo raises the sound and keeps the guitar shapes. Transpose changes both. Check against your guitar before playing.')+
       tip('0 beats per chord follows the meter. In 6/8, count two dotted beats. Written intros and outros take priority.')+
       '<em>Backdrop</em><div class="scenes">'+themes.map((v,i)=>'<button data-prop="theme" data-value="'+v+'" aria-label="'+
@@ -272,7 +274,7 @@ export function createEditor({
       '<div class="warnings" role="status">'+esc(alerts(c))+'</div>'+
       (page==='feel'&&c.rhythmOnly?'<div class="no-chords"><div><b>Drums only</b><p>This chart has lyrics without chords.</p></div>'+
         btn('harmony','plus','Add chords','Add chords')+'</div>':'')+
-      (page==='genre'?soundChoices(s,c):page==='chart'?chartPage(s):page==='settings'?arrangement(s):
+      (page==='genre'?soundChoices(s,c):page==='chart'?chartPage(s):page==='settings'?arrangement(s,c):
         page==='feel'?feelPanel(s,c,cueIndex,{btn,esc,clock}):timing(c))+'</section>';
   }
   function render(keep=false){
@@ -425,7 +427,7 @@ export function createEditor({
     if(k==='audition'){audition();return;}
     const hear=!!preview?.playing;
     if(['blank','language','style','suggest','reset-time'].includes(k))forgetUndo();
-    if(k!=='style')silence();
+    if(k!=='style' && k!=='feel-change')silence();
     switch(k){
       case 'prompt':case 'json':openExchange(k);break;
       case 'onboard': onboarding();break;
@@ -465,6 +467,7 @@ export function createEditor({
         const field=el.dataset.field;
         remember('section change');
         setSectionValue(s,cue,field,el.dataset.v);
+        if(hear)preview.update({feel:s.feel});
         dirty=true;render(true);break;
       }
       case 'reset-feel':
@@ -497,7 +500,15 @@ export function createEditor({
     try{
       if(el.dataset.prop){
         if(!validate())return;
-        silence();forgetUndo();song()[el.dataset.prop]=el.dataset.value;dirty=true;render(true);
+        const prop=el.dataset.prop;
+        const band=['style','line','groove'].includes(prop);
+        if(!band)silence();
+        forgetUndo();song()[prop]=el.dataset.value;
+        if(band){
+          song().genre='';
+          if(preview?.playing)preview.update({[prop]:song()[prop]});
+        }
+        dirty=true;render(true);
       }else act(el.dataset.act,+el.dataset.i,el);
     }catch(error){setError(error);}
   });

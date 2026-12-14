@@ -4,7 +4,7 @@ export function draftTracks(rows, offset = 0) {
   if (rows.length + offset > 100) throw Error('A set holds up to 100 songs. Split this book into smaller sets.');
   return rows.map((r,i) => {
     const song=SongLibrary.makeSong(r,offset+i);
-    const style=r.genre || 'worship-piano';
+    const style=r.genre || 'worship-band';
     return SongLibrary.applyGenre(song,style,{tempo:!Number.isInteger(r.bpm)});
   });
 }

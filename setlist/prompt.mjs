@@ -13,7 +13,7 @@ function sectionOrder(song) {
 // The generic prompt must never reach into the user's song library. Only an
 // explicitly supplied draft contributes chart data, including both languages.
 export function formattingPrompt({set = null, notes = '',suggest = true} = {}) {
-  const {choices} = SongLibrary;
+  const {choices,feelChoices} = SongLibrary;
   const existing = set?.songs?.length > 0;
   const instructions = [
     'Arrange a Music & Beats backing track for each song in ' +
@@ -44,7 +44,9 @@ export function formattingPrompt({set = null, notes = '',suggest = true} = {}) {
     '- Set feel on each song to an array of rules, each with section and at least one musical change. Use exact chart section names including verse numbers, without brackets or x2. Use "Song" for unheaded lines, "Intro" and "Outro" for generated parts. Skip absent sections.',
     '- Each section starts with song settings. A rule without occurrence applies to every pass of that name. An occurrence integer starting at 1 overrides it for one pass. Use at most one rule per target. For [Chorus x2], target section "Chorus" with occurrence 2 to change the second pass.',
     '- In feel choose energy 1–100 and optionally ramp to endEnergy 1–100. Vary groove, style, line, chords, bass, swing 0–100 or fill (true or false). Set drums to "Off", "Light" or "Full". Only in feel, chords and bass may also be "Off". Keep drums audible for songs without chords.',
-    '- For a distinctive beat use pattern in feel. Supply exactly four binary strings in kick, snare, hi-hat, rim order. One bar loops. A 1 plays a hit. Each string needs 16 steps in 4/4 or 12 in 3/4 and 6/8. Otherwise use groove.',
+    '- For worship, keep a pulse through long changes. Try "grand" with style "Flow" for held chords with gentle piano movement. Use line "Walk" for melodic approaches to the next chord or "Drive" to follow the kick. Try groove "Gather" for a warm acoustic half-time verse, "Anthem" for a big syncopated chorus or "Praise" for an upbeat song. Vary the choices to suit the song and leave space for singing.',
+    '- Only inside a feel rule, choose optional riff = '+JSON.stringify(feelChoices.riff)+'. "Answer" adds a gentle piano reply every two bars. "Climb" rises and "Cascade" descends. Use these sparingly in introductions and instrumental breaks. Riffs follow the chords and share their mixer channel. Use "Off" to cancel an inherited riff on one repeat.',
+    '- For a distinctive beat use pattern in feel. Supply exactly four binary strings in kick, snare, hi-hat, rim order. One bar loops. A 1 plays a hit. Each string needs 16 steps in 4/4 or 12 in 3/4 and 6/8. Otherwise use groove. A custom pattern takes priority over groove. Preserve existing patterns unless asked to change them.',
     '',
     'Before answering, expand the actual section order of each chart, including repeated sections. Copy every feel.section from that order, without brackets or repeat counts. Verify every occurrence exists, each target is unique, both languages follow the same form and pattern lengths match the meter.',
   ];

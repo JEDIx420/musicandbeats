@@ -252,14 +252,14 @@ export function writeArrangement(input) {
 export function exampleArrangement() {
   return JSON.stringify({
     format, version:1, name:'Sunday rehearsal', songs:[{
-      title:'Morning Light', genre:'worship-piano', key:'G', bpm:78, meter:'4/4', intro:2, outro:4,
+      title:'Morning Light', genre:'worship-band', key:'G', bpm:78, meter:'4/4', intro:2, outro:4,
       source:'[Verse]\n[G]Blue on the windows, [D/F#]gold on the floor\n[Em]One little candle, [C]one open door\n\n[Chorus]\n[C]Morning light, come [G]through\n[Em]Paint the rafters [D]new\n\n[Bridge]\n[Am:2]Every [G/B:2]voice, [C]every room\n[D]Wake and sing\n\n[Chorus]',
       feel:[
-        {section:'Intro',energy:32,endEnergy:55,drums:'Off',bass:'Off',chords:'pad',style:'Sustain'},
+        {section:'Intro',energy:32,endEnergy:55,drums:'Off',bass:'Off',chords:'pad',style:'Sustain',riff:'Cascade'},
         {section:'Verse',energy:58,endEnergy:75,drums:'Light',fill:true},
-        {section:'Chorus',energy:85,drums:'Full',line:'Pulse',style:'Strum'},
-        {section:'Bridge',energy:50,endEnergy:90,drums:'Light',fill:true,style:'Arp'},
-        {section:'Chorus',occurrence:2,energy:100,groove:'Rock',chords:'swell'},
+        {section:'Chorus',energy:85,drums:'Full',groove:'Anthem',line:'Drive',style:'Flow',riff:'Answer'},
+        {section:'Bridge',energy:50,endEnergy:90,drums:'Light',fill:true,style:'Flow',riff:'Climb'},
+        {section:'Chorus',occurrence:2,energy:100,groove:'Praise',chords:'swell',style:'Sustain'},
         {section:'Outro',energy:74,endEnergy:24,drums:'Off',style:'Sustain',bass:'Off'}
       ]
     }]

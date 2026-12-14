@@ -4,13 +4,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createContext, runInContext } from 'node:vm';
+import { bandControls } from './setlist/feel.mjs';
 
 const read = file => readFileSync(new URL(file, import.meta.url), 'utf8');
 const world = createContext({TextEncoder});
 for (const [,script] of read('index.html').matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
   if (!script.includes('document.')) runInContext(script, world);
 }
-for (const file of ['setlist/charts.js','setlist/library.js']) runInContext(read(file), world);
+for (const file of ['setlist/charts.js','setlist/library.js','setlist/transport.js']) runInContext(read(file), world);
 const { openLibrary, makeSet, makeSong, backup, restore, voices, lows,
   genres, applyGenre, starterChart } = world.SongLibrary;
 const { split, compile } = world.Charts;
@@ -24,6 +25,40 @@ function storage() {
     data,
   };
 }
+
+test('expanded choices are local to Setlists and retain the previous defaults',()=>{
+  const {choices}=world.SongLibrary;
+  const legacy=makeSong({source:'[C]Home'});
+  assert.deepEqual([legacy.style,legacy.groove,legacy.line,legacy.feel],['Sustain','Worship','Roots',undefined]);
+  const studio=runInContext('({style:styles,groove:Object.keys(grooves),line:Object.keys(lines)})',world);
+  for(const [field,extra] of Object.entries({style:['Flow'],groove:['Gather','Anthem','Praise'],line:['Walk','Drive']})){
+    assert.ok(extra.every(v=>!studio[field].includes(v)));
+    assert.deepEqual(Array.from(choices[field]),[...studio[field],...extra]);
+  }
+});
+
+test('song and section controls respect custom hits, explicit silence and drums-only charts',()=>{
+  const old=globalThis.SongLibrary;
+  globalThis.SongLibrary=world.SongLibrary;
+  try {
+    const song=makeSong({source:'[C]Home',style:'Flow',line:'Walk',groove:'Gather'});
+    const controls=bandControls(song,false,String);
+    assert.match(controls,/data-prop="style" data-value="Flow" aria-pressed="true"/);
+    assert.match(controls,/data-prop="groove" data-value="Gather" aria-pressed="true"/);
+    assert.doesNotMatch(controls,/data-field=|Piano riff/);
+    const feel=bandControls(song,false,String,{line:'Drive',riff:'Cascade',pattern:['1'.repeat(16)]});
+    assert.match(feel,/data-field="line" data-v="Drive" aria-pressed="true"/);
+    assert.match(feel,/data-field="riff" data-v="Cascade" aria-pressed="true"/);
+    assert.doesNotMatch(feel,/data-field="groove"|data-prop=/);
+    assert.doesNotMatch(bandControls(song,false,String,{chords:'Off',bass:'Off'}),/Piano riff|data-field="(style|line)"/);
+    const drums=bandControls(song,true,String,{});
+    assert.match(drums,/data-field="groove" data-v="Anthem"/);
+    assert.doesNotMatch(drums,/Piano riff|data-field="(style|line)"/);
+  } finally {
+    if(old===undefined)delete globalThis.SongLibrary;
+    else globalThis.SongLibrary=old;
+  }
+});
 
 test('the example set opens offline with playable instruments and timed lyrics', () => {
   const { lists, index } = openLibrary(storage()).state;
@@ -106,7 +141,8 @@ test('Each genre applies a distinct, playable mix without rewriting a chart or i
   for (const g of genres) {
     assert.ok(g.id && g.name && g.description);
     assert.ok(voices.some(v=>v.id === g.chords) && lows.some(v=>v.id === g.bass));
-    assert.ok(Object.hasOwn(grooves,g.groove));
+    assert.ok(world.SongLibrary.choices.groove.includes(g.groove));
+    assert.equal(world.StageTransport.grooveSteps(g.groove,'4/4').length,4);
     const mix = applyGenre(song,g.id);
     assert.equal(mix.genre,g.id);
     for (const key of ['chords','bass','groove','style','line','tone','space','swing','levels'])

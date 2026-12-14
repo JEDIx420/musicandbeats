@@ -20,6 +20,12 @@ The self-contained `index.html` bundles 43 selected GeneralUser GS sample zones 
 
 See the [GeneralUser GS license and sample provenance notes](https://github.com/mrbumpy409/GeneralUser-GS/blob/main/documentation/LICENSE.txt). Jam Studio embeds the audio data, and does not run the upstream preset scripts.
 
+### Setlist worship band
+
+The setlist player includes ten recordings from [GeneralUser GS 2.0.3 BETA](https://github.com/mrbumpy409/GeneralUser-GS/blob/main/GeneralUser-GS.sf2) by S. Christian Collins under the [GeneralUser GS License 2.0](https://github.com/mrbumpy409/GeneralUser-GS/blob/main/documentation/LICENSE.txt). The upstream documentation describes the origins and limitations of the historical samples.
+
+The four drum lanes use Standard Kick 1, Standard Snare 1 (v1 and v3), Hi-Hat Closed (Soft and Hard) and Rim Shot. The bass layer uses Pick Bass E0, A0, D1 and G1. These samples were trimmed, faded, levelled and resampled to mono 24 kHz signed 16-bit PCM in `setlist/session-samples.js`. The browser mixes the picked attack with the existing bass voice. The setlist player loads these recordings locally, including in offline mode.
+
 ### V39 Western instrument catalog
 
 V39 deliberately focuses the performance Lead catalog on Western General MIDI instruments and hides the earlier Indian-specific Lead entries from the current UI. The complete program mapping lives in `v39-core.js` and uses the corresponding `sound/NNN0_GeneralUserGS_sf2_file.js` presets.

@@ -12,6 +12,10 @@
   // Each entry is a starting mix for this song, never a rule for reloading
   // it. The saved arrangement can diverge from the preset as the band changes.
   const genres = [
+    {id:'worship-band', name:'Worship band', bpm:76,
+      description:'Flowing grand piano with a half-time beat and walking bass',
+      chords:'grand', style:'Flow', bass:'pick', line:'Walk', groove:'Gather',
+      tone:73, space:35, swing:4, levels:{drums:69,chords:80,bass:66}},
     {id:'worship', name:'Ambient worship', bpm:68,
       description:'Slow pad swells with a soft backbeat and sustained bass',
       chords:'pad', style:'Sustain', bass:'sub', line:'Roots', groove:'Ballad',
@@ -63,12 +67,15 @@
   ];
   // The editor, import validator and formatting prompt use the same vocabulary.
   const choices = {
-    genre:genres.map(g=>g.id), meter:meters, theme:themes, groove:Object.keys(grooves),
-    style:styles, line:Object.keys(lines), chords:voices.map(v=>v.id), bass:lows.map(v=>v.id)
+    genre:genres.map(g=>g.id), meter:meters, theme:themes,
+    groove:[...Object.keys(grooves),'Gather','Anthem','Praise'],
+    style:[...styles,'Flow'], line:[...Object.keys(lines),'Walk','Drive'],
+    chords:voices.map(v=>v.id), bass:lows.map(v=>v.id)
   };
   const feelChoices = {
     drums:['Off','Light','Full'], chords:[...choices.chords,'Off'], bass:[...choices.bass,'Off'],
-    groove:choices.groove, style:choices.style, line:choices.line
+    groove:choices.groove, style:choices.style, line:choices.line,
+    riff:['Off','Answer','Climb','Cascade']
   };
   const feelRanges = {energy:[1,100],endEnergy:[1,100],swing:[0,100],occurrence:[1,2048]};
   // Validate and deep-copy section instructions on every path into a song.
@@ -301,6 +308,6 @@
   }
   globalThis.SongLibrary = {
     openLibrary,makeSong,makeSet,backup,restore,voices,lows,themes,meters,genres,applyGenre,starterChart,
-    choices,feelRules
+    choices,feelChoices,feelRules
   };
 })();

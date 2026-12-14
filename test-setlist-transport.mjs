@@ -347,3 +347,84 @@ test('Live energy changes leave held notes ringing and a loop keeps its chorus n
   assert.ok(!notes.at(-1).stopped);
   assert.equal(notes.at(-1).id,'pick');
 });
+
+test('A live tempo drop holds the original piano and bass through the new change time', () => {
+  const {player,notes,advance,endCount} = setup();
+  player.load(chart(8,'Verse',['Am','C']), {bpm:120,countIn:0,chords:'grand'});
+  player.play();
+  advance(.39);
+  const held = notes.slice();
+  assert.equal(held.length,4);
+  player.update({bpm:60});
+  advance(2.8);
+  assert.equal(notes.length,4);
+  assert.ok(held.every(n=>!n.stopped));
+  advance(1);
+  const change = notes[4].time;
+  assert.ok(change - held[0].time > 3.3);
+  for (const n of held) {
+    assert.equal(n.stopTime, change);
+    assert.ok(n.time + n.length > change);
+  }
+  advance(4);
+  assert.equal(endCount(),1);
+  assert.ok(notes.every(n=>n.stopped));
+});
+
+for (const [meter, bar, div] of [['4/4',4,4],['3/4',3,4],['6/8',2,6]]) {
+  test(meter+' worship grooves match their previews, preserve slash bass and leave rests clear', () => {
+    for (const groove of ['Gather','Anthem','Praise']) {
+      const {player,notes,hits,advance} = setup();
+      const line = groove === 'Gather' ? 'Walk' : 'Drive';
+      player.load(chart(3*bar,'Verse',['D/F#','G',null]), {
+        bpm:120, countIn:0, style:'Flow', chords:'pad', meter, groove, line,
+        feel:[{section:'Verse', riff:'Answer'}]
+      });
+      player.play();
+      advance(3*bar*.5+.2);
+      const start=notes[0].time, duration=bar*.5;
+      const steps=player.constructor.grooveSteps(groove,meter);
+      for(const [i,id] of ['kick','snare','hat','rim'].entries()){
+        const actual=hits.filter(h=>h.id===id&&h.time<start+duration-.001)
+          .map(h=>Math.round((h.time-start)*div*2));
+        assert.deepEqual(actual, Array.from(steps[i]));
+      }
+      const bass=notes.filter(n=>n.id==='pick');
+      assert.equal(bass[0].pitch%12,6);
+      assert.ok(bass.some(n=>n.pitch%12===7 && Math.abs(n.time-start-duration)<1e-5));
+      assert.ok(bass.some(n=>![6,7].includes(n.pitch%12)));
+      assert.ok(notes.some(n=>n.id==='grand' && n.pitch>=67 && n.time>start+duration));
+      assert.ok(notes.every(n=>n.time<start+2*duration-.001));
+      assert.ok(hits.some(h=>h.time>start+2*duration));
+    }
+  });
+}
+
+test('A custom pattern overrides worship drums and Off silences figures and bass', () => {
+  const {player,notes,hits,advance} = setup();
+  const empty='0'.repeat(16);
+  const pattern=['0001'+empty.slice(4),empty,empty,empty];
+  player.load(chart(4), {bpm:120,countIn:0,style:'Flow',line:'Drive',groove:'Praise',
+    feel:[{section:'Verse',riff:'Climb',chords:'Off',bass:'Off',pattern}]});
+  player.play();
+  advance(2.2);
+  assert.equal(notes.length,0);
+  assert.deepEqual(hits.map(h=>h.id),['kick']);
+});
+
+test('The live band and WAV play identical drum variations, riffs and bass pickups', async () => {
+  const options={bpm:120,countIn:0,style:'Flow',line:'Drive',groove:'Anthem',chords:'grand',
+    feel:[{section:'Chorus',riff:'Cascade',fill:true}]};
+  const song=chart(16,'Chorus',['G','C','Em','Am']);
+  const live=setup(),wav=setup();
+  live.player.load(song,options);
+  live.player.play();
+  live.advance(8.3);
+  wav.player.load(song,options);
+  await wav.player.renderWav();
+  const events=(band,part)=>band[part].map(n=>[n.id,n.pitch,n.level,Math.round((n.time-band.notes[0].time)*1000)]);
+  for(const part of ['notes','hits']) assert.deepEqual(events(live,part),events(wav,part));
+  const changes=events(live,'notes').filter(n=>n[0]==='pick');
+  assert.deepEqual(changes.filter(n=>[1750,2000].includes(n[3])).map(n=>n[1]%12),[11,0]);
+  assert.ok(new Set(live.hits.filter(h=>h.id==='snare').map(n=>n.level)).size>=3);
+});

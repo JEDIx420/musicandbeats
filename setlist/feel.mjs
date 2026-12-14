@@ -39,14 +39,42 @@ export function setSectionValue(song, cue, field, value){
   song.feel=next;
 }
 
+// The song and section controls share labels but have different scopes.
+// Leave the current beat intact when the JSON supplies a custom pattern.
+export function bandControls(song, rhythmOnly, esc, rule=null){
+  const {choices,feelChoices}=SongLibrary;
+  const button=(field,value,label,active)=>{
+    const attr=rule?'data-act="feel-change" data-field="'+field+'" data-v':'data-prop="'+field+'" data-value';
+    return '<button '+attr+'="'+esc(value)+'" aria-pressed="'+active+'">'+esc(label)+'</button>';
+  };
+  const picks=(label,field,values,selected)=>'<div class="feel-pick" role="group" aria-label="'+label+'"><em>'+label+'</em>'+
+    '<div>'+values.map(v=>button(field,v,v,v===selected)).join('')+'</div></div>';
+  const restore=part=>'<div class="feel-pick"><em>'+part+'</em><div>'+
+    button(part,song[part],'Off · Use song '+part,false)+'</div></div>';
+  let html=rule?picks('Drums','drums',feelChoices.drums,rule.drums):'';
+  if(!rule?.pattern && rule?.drums!=='Off'){
+    const groove=rule?.groove||song.groove;
+    html+='<details class="groove-list"><summary>Groove · '+esc(groove)+'</summary>'+
+      '<div role="group" aria-label="Groove">'+choices.groove.map(v=>button('groove',v,v,v===groove)).join('')+'</div></details>';
+  }
+  if(rhythmOnly)return html;
+  html+=rule?.chords==='Off'?restore('chords'):picks('Chords','style',choices.style,rule?.style||song.style);
+  html+=rule?.bass==='Off'?restore('bass'):picks('Bass','line',choices.line,rule?.line||song.line);
+  if(rule && rule.chords!=='Off'){
+    html+=picks('Piano riff','riff',feelChoices.riff,rule.riff||'Off');
+    const hints={Answer:'A gentle reply every two bars.',Climb:'A rising figure for instrumental breaks.',
+      Cascade:'A descending hook that follows the chords.'};
+    if(hints[rule.riff])html+='<p class="tip">'+hints[rule.riff]+' Use the Chords fader to mix it.</p>';
+  }
+  return html;
+}
+
 export function feelPanel(song, chart, index, {btn,esc,clock}){
   const cues=sectionMap(song,chart);
   const cue=cues[index]||cues[0];
   if(!cue)return '<p class="tip">Add lyrics or chords in Chart to start arranging.</p>';
   const {rule,initial,final}=cue;
   const bars=(cue.end-cue.start)/chart.measure;
-  const chip=(field,value,label,active)=>'<button data-act="feel-change" data-field="'+field+'" data-v="'+value+
-    '" aria-pressed="'+active+'">'+esc(label)+'</button>';
   const name=id=>instruments.find(p=>p.id===id)?.name||'Off';
   const band=chart.rhythmOnly?'Drums only':[name(rule.chords||song.chords),name(rule.bass||song.bass)].join(' · ');
   const slider=(field,label,value)=>'<label class="fader"><b>'+label+'</b><input type="range" data-feel="'+field+
@@ -62,10 +90,8 @@ export function feelPanel(song, chart, index, {btn,esc,clock}){
     '<small>'+esc(cue.rhythm)+' · '+esc(band)+'</small></div>'+
     btn('hear-section','play','Hear section','Hear section','hear')+'</div>'+
     '<div class="energy-sliders">'+slider('energy','Start',initial)+slider('endEnergy','End',final)+'</div>'+
-    '<div class="feel-pick"><em>Drums</em>'+['Off','Light','Full'].map(v=>chip('drums',v,v,rule.drums===v)).join('')+'</div>'+
     hits+
-    (chart.rhythmOnly || rule.chords==='Off'?'':'<div class="feel-pick"><em>Chords</em>'+SongLibrary.choices.style.map(v=>
-      chip('style',v,v,(rule.style||song.style)===v)).join('')+'</div>')+
+    bandControls(song,chart.rhythmOnly,esc,rule)+
     '<p class="tip">Changes here affect only this section. Preview starts here, even on a later chorus.</p>'+
     btn('reset-feel',null,'Reset song dynamics','Reset song dynamics','subtle reset-feel');
 }

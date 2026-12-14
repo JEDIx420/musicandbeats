@@ -628,9 +628,15 @@ dialog.workbench{width:min(1160px,100% - 24px);height:min(855px,100dvh - 28px)}
 .energy-sliders b{font-size:13px;min-width:36px;color:var(--ink)}
 .energy-sliders output{font-size:13px}
 .feel-pick{margin:12px 0;gap:6px}
-.feel-pick em{min-width:60px}
-.feel-pick button{flex:1;padding-inline:4px;font-size:13px}
-.beat-grid{border-radius:9px;background:#202429;padding:10px;display:grid;gap:3px}
+.feel-pick em{flex:0 0 76px}
+.feel-pick>div,.groove-list>div{flex:1;display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.feel-pick button,.groove-list button{flex:1 1 max-content;padding-inline:6px;font-size:13px}
+.groove-list{margin:10px 0;border-radius:9px;background:#22252a;padding:0 12px}
+.groove-list summary{margin:0;padding:10px 0}
+.groove-list>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));padding-bottom:14px}
+.tones .choices{flex-wrap:wrap}
+.tones .choices button{flex:1 1 max-content}
+.beat-grid{border-radius:9px;background:#202429;padding:10px;display:grid;gap:3px;margin-top:10px}
 .beat-grid div{display:flex;align-items:center;gap:3px}
 .beat-grid small{font-size:11px;min-width:44px}
 .beat-grid i{flex:1;height:12px;background:#424649;border-radius:2px}
@@ -667,8 +673,10 @@ dialog.workbench{width:min(1160px,100% - 24px);height:min(855px,100dvh - 28px)}
  .exchange textarea{font-size:16px}
  .composer .song-pane .views button{font-size:11.5px;padding-inline:0}
  .composer .song-pane .views button:nth-child(3){flex:1.9}
- .feel-pick em{font-size:10px;min-width:45px}
+ .feel-pick{display:block}
+ .feel-pick em{display:block;font-size:11px;margin-bottom:6px}
  .feel-pick button{font-size:12px}
+ .feel-pick[aria-label="Bass"]>div:has(:nth-child(6)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
  .feel-heading{font-size:14px}
  .feel-heading .hear{font-size:12px;padding-inline:8px}
  .feel-heading small{font-size:12px}

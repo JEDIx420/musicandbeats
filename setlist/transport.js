@@ -17,7 +17,7 @@
     s.bpm = clamp(Number(s.bpm) || 88, 30, 240);
     for (const key of ['tone', 'space', 'swing']) s[key] = clamp(Number(s[key]) || 0, 0, 100);
     for (const key of ['levels', 'muted']) s[key] = { ...base[key], ...s[key] };
-    if (!Object.hasOwn(grooves, s.groove)) s.groove = 'Worship';
+    if (!validGroove(s.groove)) s.groove = 'Worship';
     for (const part of ['chords', 'bass']) {
       if (!voiceFor(part, s[part])) s[part] = defaults[part];
     }
@@ -51,7 +51,7 @@
       if (!Array.isArray(rule.pattern) || rule.pattern.length !== 4 ||
           !rule.pattern.every(lane => typeof lane === 'string' && lane.length === steps && /^[01]+$/.test(lane)))
         delete rule.pattern;
-      if (!Object.hasOwn(grooves, rule.groove)) delete rule.groove;
+      if (!validGroove(rule.groove)) delete rule.groove;
       for (const part of ['chords','bass']) {
         if (rule[part] !== 'Off' && !voiceFor(part, rule[part])) delete rule[part];
       }
@@ -75,6 +75,10 @@
     for (const event of chart.events) {
       if (!event.chord || !parseChord(event.chord)) continue;
       const notes = { pitches: chordPitches(event.chord), low: bassRoot(event.chord), event };
+      notes.voicing = register(notes.pitches, 55);
+      notes.upper = register(notes.pitches, 64);
+      notes.high = register(notes.pitches, 67);
+      notes.bassTones = register(notes.pitches, notes.low + 1);
       for (let b = event.start; b < event.end && b < beats.length; b++) beats[b].notes = notes;
     }
     return { beats, bar, div, compound, meter, rules };
@@ -102,9 +106,62 @@
     return buffer;
   }
 
+  // Decode the small setlist bank once per context. No requests or async
+  // decoding in the scheduling loop. The four original lanes stay intact.
+  function sessionPlayers(ctx) {
+    const data = globalThis.sessionSamples;
+    if (!data) return null;
+    const cache = new Map();
+    const bass = createVoiceBank(ctx);
+    function sample(name, rate) {
+      if (!cache.has(name)) {
+        const pcm = atob(data[name]);
+        const audio = ctx.createBuffer(1, pcm.length / 2, 24000);
+        const floats = audio.getChannelData(0);
+        for (let i = 0; i < floats.length; i++) {
+          const word = pcm.charCodeAt(2 * i) | pcm.charCodeAt(2 * i + 1) << 8;
+          floats[i] = ((word << 16) >> 16) / 32768;
+        }
+        cache.set(name, audio);
+      }
+      const source = ctx.createBufferSource();
+      source.buffer = cache.get(name);
+      source.playbackRate.value = rate;
+      return source;
+    }
+    // Pitch of each recorded open string, including fine tuning.
+    const strings = [['E',41.72],['A',47.72],['D',51.67],['G',56.71]];
+    const trim = {kick:.49, snare:.52, ghost:.37, hat:.29, soft:.3, rim:.38};
+    return {
+      pick(pitch, t, length, velocity, bus) {
+        const [name, root] = strings[pitch < 31 ? 0 : pitch < 36 ? 1 : pitch < 41 ? 2 : 3];
+        const source = sample(name, 2 ** ((pitch - root) / 12));
+        return bass.play('pick', pitch, t, length, velocity, bus, {
+          source, gain:.25, blend:.74, cutoff:1150, attack:.011, tail:.16
+        });
+      },
+      hit(part, t, velocity, bus, soft) {
+        const name = soft && part === 'snare' ? 'ghost' : soft && part === 'hat' ? 'soft' : part;
+        const source = sample(name, .96 + .06 * velocity);
+        const envelope = ctx.createGain();
+        const level = trim[name] * Math.min(1, velocity);
+        envelope.gain.value = level;
+        source.connect(envelope).connect(bus);
+        source.start(t);
+        return (fade, when) => {
+          const end = when <= t ? when : when + fade;
+          envelope.gain.setValueAtTime(level, when);
+          envelope.gain.linearRampToValueAtTime(0, end);
+          source.stop(end);
+        };
+      }
+    };
+  }
+
   function createBand(ctx, settings) {
     const voices = layeredBank(ctx);
     const hit = createClassicDrums(ctx);
+    const session = sessionPlayers(ctx);
     const active = new Map();
     const master = ctx.createDynamicsCompressor();
     master.threshold.value = -9;
@@ -166,25 +223,31 @@
     mix(settings, true);
     return {
       mix,
-      hit(name, t, velocity, count = false) {
+      hit(name, t, velocity, count = false, kit = null) {
         if (!count && settings.muted.drums) return;
-        const release = hit(name, t, velocity, count ? master : buses.drums);
-        active.set(release, { end: t + .4, part: 'drums' });
+        const release = session && kit ? session.hit(name, t, velocity, buses.drums, kit === 'soft')
+          : hit(name, t, velocity, count ? master : buses.drums);
+        active.set(release, { end: t + (kit ? .85 : .4), part: 'drums' });
       },
-      note(part, pitch, t, length, velocity, patch = settings[part]) {
+      note(part, pitch, t, length, velocity, patch = settings[part], held = false, picked = false) {
         if (patch === 'Off' || settings.muted[part]) return;
-        const release = voices.play(patch, pitch, t, length, velocity, buses[part]);
+        const release = session && picked && patch === 'pick'
+          ? session.pick(pitch, t, length, velocity, buses[part])
+          : voices.play(patch, pitch, t, length, velocity, buses[part], held);
         active.set(release, { end: t + length + 1.2, part });
       },
       prune(t) {
         for (const [release, voice] of active) if (voice.end < t) active.delete(release);
       },
-      // Cut sustained notes on a harmonic change even after a tempo increase.
-      change(t, part) {
+      // Damp the previous voicing on the actual audio-clock boundary.
+      // A slow-attack pad needs more overlap than an incoming piano strike.
+      change(t, part, fade = .105) {
         for (const [release, voice] of active) {
-          if (voice.part === 'drums' || voice.end <= t || (part && voice.part !== part)) continue;
-          release(voice.part === 'bass' ? .028 : .105, t);
-          voice.end = t + .11;
+          if (voice.part === 'drums' || voice.released || voice.end <= t || (part && voice.part !== part)) continue;
+          const duration = voice.part === 'bass' ? .028 : fade;
+          release(duration, t);
+          voice.released = true;
+          voice.end = t + duration;
         }
       },
       silence() {
@@ -197,7 +260,163 @@
   }
 
   const parts = ['kick', 'snare', 'hat', 'rim'];
-  function drumBeat(band, grid, groove, step, t, level, rule, {intro, ending, autoFill, lastBeat}) {
+  const crossfade = {pad:.26, choir:.29, swell:.29, bow:.16, brass:.14, Off:.035};
+  // Four bars of kick accents in 4/4, 3/4 and 6/8 respectively. Bass and drums
+  // read the same map, including after a seek or a loop back to the downbeat.
+  const worshipKicks = {
+    Gather: [
+      [[0, 10], [0, 6], [0, 10], [0, 6, 12]],
+      [[0], [0, 8], [0], [0, 10]],
+      [[0], [0, 8], [0, 4], [0, 10]],
+    ],
+    Anthem: [
+      [[0, 6, 8], [0, 6, 10, 14], [0, 3, 8, 10], [0, 6, 8]],
+      [[0, 6], [0, 8], [0, 6], [0, 6, 10]],
+      [[0, 4, 8], [0, 8, 10], [0, 4, 8], [0, 4]],
+    ],
+    Praise: [
+      [[0, 4, 8, 12], [0, 4, 8, 10, 12], [0, 4, 8, 12], [0, 4, 6, 8, 12]],
+      [[0, 4, 8], [0, 4, 8, 10], [0, 4, 8], [0, 6, 8]],
+      [[0, 4, 6, 10], [0, 6, 8], [0, 4, 6, 10], [0, 4, 6]],
+    ],
+  };
+  function worshipKick(grid, groove, step, barIndex) {
+    const meter = grid.compound ? 2 : grid.bar === 3 ? 1 : 0;
+    return worshipKicks[groove][meter][barIndex % 4].includes(step);
+  }
+
+  function worshipDrums(band, grid, groove, step, t, level, rule,
+      {intro, ending, autoFill, lastBeat, barIndex}) {
+    if (rule?.drums === 'Off') return;
+    const warm = groove === 'Gather', drive = groove === 'Praise';
+    const light = rule?.drums === 'Light' || (intro && !rule?.drums);
+    const {bar, div, compound} = grid;
+    const offset = step % div, down = offset === 0;
+    const hit = (part, velocity) => band.hit(part, t, velocity * level * (light ? .78 : 1),
+      false, light || velocity < .55 ? 'soft' : 'full');
+    if (ending) {
+      if (step === 0) hit('kick', .82);
+      return;
+    }
+    if (worshipKick(grid, groove, step, barIndex))
+      hit('kick', !step ? (warm ? .8 : .95) : down ? .78 : warm ? .55 : .68);
+
+    // A cross-stick for quiet passages. Let the second dotted quarter carry
+    // 6/8, beat two lead a waltz, and beat three anchor the half-time feel.
+    const backbeat = compound ? step === 6 : bar === 3 ? step === 4 :
+      warm ? step === 8 : step === 4 || step === 12;
+    if (backbeat) hit(light || warm ? 'rim' : 'snare', warm ? .65 : drive ? .83 : .9);
+    else if (bar === 3 && step === 8 && !light && !warm) hit('rim', drive ? .55 : .38);
+
+    // Understate the fourth bar, then open up on the eighth or a section cue.
+    const turn = step >= (bar - 1) * div && barIndex % 4 === 3;
+    const cue = lastBeat && (rule?.fill ?? autoFill);
+    const fill = cue || (turn && rule?.fill !== false && !light);
+    if (fill && !down) {
+      const strong = !light && !warm && (cue || barIndex % 8 === 7);
+      if (offset === div - 2) hit(light || warm ? 'rim' : 'snare', strong ? .5 : .34);
+      else if (strong && offset === div - 1) hit('snare', .68);
+      else if (strong && offset === (compound ? 2 : 1)) hit('snare', .24);
+      return;
+    }
+    if (!light && !warm && barIndex % 2 && step === (compound ? 5 : 7))
+      hit('snare', .19);
+    if (down || (!light && step % 2 === 0 && (!warm || compound || barIndex % 2))) {
+      const accent = drive ? (down ? .52 : .67) : down ? .67 : .39;
+      hit('hat', (warm ? .72 : 1) * (step === 0 ? .76 : accent));
+    }
+  }
+
+  // Draw the actual first bar, so previews follow meter and voicing changes.
+  function worshipSteps(groove, meter) {
+    const compound = meter === '6/8';
+    const grid = {bar: compound ? 2 : meter === '3/4' ? 3 : 4, div: compound ? 6 : 4, compound};
+    const lanes = [[], [], [], []];
+    const band = {hit: (part, step) => lanes[parts.indexOf(part)].push(step)};
+    for (let step = 0; step < grid.bar * grid.div; step++)
+      worshipDrums(band, grid, groove, step, step, 1, null, {barIndex: 0});
+    return lanes;
+  }
+
+  // Pick a close inversion from the sounding pitches. This keeps every figure
+  // in the player's register through slash chords, capo and live transposition.
+  function register(pitches, floor) {
+    return pitches.map(n => floor + (n - floor + 36) % 12).sort((a,b) => a - b);
+  }
+
+  // Eighth-note slots, with space between phrases. The response only enters
+  // on even-numbered bars, leaving the first half of a phrase to the singer.
+  const riffs = {
+    Answer: [[], [[4,0,2], [5,2,1], [6,1,2], [7,0,1]]],
+    Climb: [[[0,0,2], [2,1,1], [3,2,2], [5,3,3]], [[0,2,3], [3,1,1], [4,0,3], [7,1,1]]],
+    Cascade: [[[0,3,3], [3,2,1], [4,1,2], [6,0,2]], [[0,1,2], [2,2,2], [5,1,1], [6,0,2]]],
+  };
+  function pianoFigure(band, notes, step, barIndex, barSteps, t, dt, left, level, riff, flow, attack, patch) {
+    if (step % 2 || patch === 'Off') return;
+    const slot = step / 2, short = barSteps === 12;
+    const phrase = riffs[riff]?.[barIndex % 2];
+    if (phrase?.length) {
+      const hit = phrase.find(([pos]) => (short ? Math.floor(pos * .75) : pos) === slot);
+      if (!hit) return;
+      const [,i,duration] = hit;
+      const tones = notes.high;
+      const pitch = tones[i % tones.length] + (i >= tones.length ? 12 : 0);
+      band.note('chords', pitch, t + .011, dt * Math.min(left, duration * 2 + .48),
+        (slot % 2 ? .57 : .74) * level, 'grand');
+    } else if (flow && !attack) {
+      // A pianist's right hand picks out two inner notes above a held shape.
+      const up = barIndex % 2 === 0;
+      const first = slot === (up ? 2 : 1);
+      if (!first && slot !== (short ? 4 : up ? 5 : 6)) return;
+      const pitch = notes.upper[first === up ? 0 : 1];
+      band.note('chords', pitch, t + .014, dt * Math.min(left, 4.6), (first ? .46 : .38) * level, patch);
+    }
+  }
+
+  // One bass player, never stacked roots. Hit the written slash bass first,
+  // then move through chord tones toward the next change on a short pickup.
+  function movingBass(band, grid, notes, rule, line, groove, beat, barIndex, step, left, attack, t, dt, level) {
+    const {bar, div, compound} = grid;
+    const {low, event} = notes;
+    const drive = line === 'Drive';
+    const end = step === bar * div - 2;
+    const next = grid.beats[beat + 1]?.notes;
+    const pickup = (end || (beat + 1 === event.end && step % div === div - 2)) &&
+      next && next.low !== low && event.end - event.start >= 2;
+    let pitch = low;
+    if (!attack) {
+      const kick = rule?.pattern ? rule.pattern[0][step] === '1' :
+        Object.hasOwn(worshipKicks,groove) ? worshipKick(grid,groove,step,barIndex) : grooves[groove][0].includes(step);
+      const upper = notes.bassTones;
+      const fifthTone = upper.find(n => Math.abs(n - low - 7) <= 1) ?? upper[0];
+      const fifth = fifthTone > 46 ? fifthTone - 12 : fifthTone;
+      if (pickup) {
+        // Prefer a chord tone a step away from the destination, e.g. the
+        // B in G -> C. Resolve in the register of the incoming bass note.
+        const direction = Math.sign((next.low - low + 18) % 12 - 6);
+        const approach = [1, 2].map(n => next.low - direction * n)
+          .find(p => upper.some(n => (n - p) % 12 === 0));
+        pitch = Math.abs(next.low - low) <= 2 ? fifth : approach ?? next.low - direction * 2;
+      } else {
+        const halfway = step === (compound ? 6 : bar === 3 ? 4 : 8);
+        const upbeat = step === (compound ? 4 : 6) && barIndex % 2 === 1;
+        if (drive ? !(kick || halfway || upbeat || end) : !(halfway || upbeat)) return;
+        if (upbeat || end) pitch = upbeat && barIndex % 4 === 3 ? low + 12 : fifth;
+        else if (halfway && (!drive || barIndex % 2)) pitch = barIndex % 4 === 2 ? upper[0] : fifth;
+        else if (step % div) pitch = fifth;
+      }
+      band.change(t, 'bass');
+    }
+    const span = pickup ? 1.75 : drive ? div * .92 : div * 2.07;
+    band.note('bass', pitch, t, Math.min(left, span) * dt,
+      level * (attack ? .93 : pickup ? .62 : step % div ? .7 : .82), rule?.bass, false, true);
+  }
+
+  const validGroove = name => Object.hasOwn(grooves, name) || Object.hasOwn(worshipKicks, name);
+  function drumBeat(band, grid, groove, step, t, level, rule, flags) {
+    if (!rule?.pattern && Object.hasOwn(worshipKicks, groove))
+      return worshipDrums(band, grid, groove, step, t, level, rule, flags);
+    const {intro, ending, autoFill, lastBeat} = flags;
     if (rule?.drums === 'Off') return;
     const lanes = grooves[groove];
     const light = rule?.drums === 'Light';
@@ -206,15 +425,13 @@
     const offset = step % grid.div;
     const customFill = rule?.fill && lastBeat;
     for (let i = 0; i < 4; i++) {
-      let play = lanes[i].includes(step);
-      if (rule?.pattern) {
-        play = rule.pattern[i][step] === '1';
-      } else if (grid.compound) {
+      let play = rule?.pattern ? rule.pattern[i][step] === '1' : lanes[i].includes(step);
+      if (!rule?.pattern && grid.compound) {
         // Move the backbeat to pulse two and the hats to compound eighths.
         if (i === 1) play = step === 6 || (step === 11 && lanes[i].includes(15));
         else if (i === 2) play = step % (lanes[i].length > 9 ? 1 : 2) === 0;
         else play = lanes[i].some(n => Math.round(n * .75) === step);
-      } else if (grid.bar === 3 && i === 1 && step === 8) play = lanes[i].includes(12);
+      } else if (!rule?.pattern && grid.bar === 3 && i === 1 && step === 8) play = lanes[i].includes(12);
       // A written pattern describes actual hits, even on the final bar.
       // Light preset drums leave space with a cross-stick instead of a snare.
       let part = parts[i];
@@ -233,7 +450,8 @@
       }
       if (play) {
         const velocity = i === 2 ? (down ? .82 : .53) : step === 0 ? .98 : down ? .88 : .72;
-        band.hit(part, t, velocity * level);
+        const kit = Object.hasOwn(worshipKicks, groove) ? (light ? 'soft' : 'full') : null;
+        band.hit(part, t, velocity * level, false, kit);
       }
     }
     if (autoFill && rule?.fill == null && !rule?.pattern && !light && !ending &&
@@ -271,18 +489,29 @@
     const dt = 60 / (s.bpm * div);
     const t = time + (step % 2) * (rule?.swing ?? s.swing) * .0045 * dt;
     const lastBeat = end - beat === 1;
-    drumBeat(band, grid, rule?.groove ?? s.groove, step, t, energy, rule, {
+    const groove = rule?.groove ?? s.groove;
+    const barIndex = Math.floor((beat - first) / bar);
+    drumBeat(band, grid, groove, step, t, energy, rule, {
+      barIndex,
       intro, ending:finalBar, lastBeat,
       autoFill:lastBeat && !outro && end < beats.length && end - first >= bar * 2,
     });
     const attack = force || step === 0 || (!offset && notes !== beats[beat - 1]?.notes);
-    if (attack) band.change(t);
-    else if (revoice) for (const part of revoice) band.change(t, part);
+    const patch = rule?.chords ?? s.chords;
+    const fade = notes ? crossfade[patch] : .035;
+    if (attack) band.change(t, null, fade);
+    else if (revoice) for (const part of revoice) band.change(t, part, fade);
     if (!notes) return;
     const chordAttack = attack || revoice?.has('chords');
-    const { pitches, low, event } = notes;
+    const { low, event } = notes;
     const left = Math.min((Math.min(end, event.end) - beat) * div - offset, bar * div - step);
+    // Sustain and root notes are released by change(), not a timer based
+    // on the attack BPM. Bound their lifetime at the slowest possible
+    // tempo (30 BPM) plus the release, even if the scheduler is suspended.
+    const hold = left / div * 2 + .4;
     const style = rule?.style ?? (finalBar ? 'Sustain' : s.style);
+    const flow = style === 'Flow';
+    const pitches = flow ? notes.voicing : notes.pitches;
     const accent = (step === 0 ? 1.04 : offset ? .9 : 1) * energy;
     if (style === 'Arp') {
       if (chordAttack || step % 2 === 0) {
@@ -297,19 +526,26 @@
       const stroke = strum && (up || step === 2 * div || (grid.compound && step === div));
       if (chordAttack || stroke || (stabs && up)) {
         const steps = Math.min(left, stabs ? 1.35 : strum ? up ? 1.45 : div - 2.22 : left);
-        const length = Math.max(.035, steps * dt * .98);
-        const rolled = strum ? Math.min(.034, dt * .23) : stabs ? .003 : .007;
-        const level = (chordAttack ? .83 : stabs ? .75 : .61) * accent * Math.sqrt(3 / pitches.length);
+        const held = !stabs && !strum;
+        const length = held ? hold : Math.max(.035, steps * dt * .98);
+        const rolled = strum ? Math.min(.034, dt * .23) : stabs ? .003 : flow ? .016 : .007;
+        const level = (flow ? .71 : chordAttack ? .83 : stabs ? .75 : .61) * accent * Math.sqrt(3 / pitches.length);
         pitches.forEach((pitch, i) => {
           const spread = (strum && up ? pitches.length - i - 1 : i) * rolled;
-          band.note('chords', pitch, t + spread, Math.max(.035, length - spread), level * (1 - i * .026), rule?.chords);
+          band.note('chords', pitch, t + spread, Math.max(.035, length - spread), level * (1 - i * .026), patch, held);
         });
       }
     }
+    if ((flow || rule?.riff) && !finalBar)
+      pianoFigure(band, notes, step, barIndex, bar * div, t, dt, left, energy, rule?.riff, flow, chordAttack, patch);
     const off = offset === div - 2;
-    const line = rule?.line ?? (finalBar || intro ? 'Roots' : s.line);
+    let line = rule?.line ?? (finalBar || (intro && !['Walk','Drive'].includes(s.line)) ? 'Roots' : s.line);
+    if (finalBar && event.end >= end && ['Walk','Drive'].includes(line)) line = 'Roots';
+    if (line === 'Walk' || line === 'Drive')
+      return movingBass(band, grid, notes, rule, line, groove, beat, barIndex, step, left,
+        attack || revoice?.has('bass'), t, dt, energy);
     let interval = 0;
-    let length = left * .92;
+    let length = left;
     let play = attack || revoice?.has('bass');
     if (line === 'Octaves') {
       play ||= off;
@@ -323,7 +559,7 @@
       interval = off ? 12 : 0;
       length = off ? 1.5 : div * 1.4;
     }
-    if (play) band.note('bass', low + interval, t, dt * Math.min(length, left), (attack ? .91 : .74) * energy, rule?.bass);
+    if (play) band.note('bass', low + interval, t, line === 'Roots' ? hold : dt * Math.min(length, left), (attack ? .91 : .74) * energy, rule?.bass);
   }
 
   // Offline chunks bound the number of simultaneous Web Audio nodes even
@@ -366,6 +602,7 @@
         if (tick % grid.div === 0) band.prune(t);
         schedule(band, grid, s, tick, t, tick === from * grid.div);
       }
+      if (end === beats) band.change((end - from) * spb, null, .38);
       const rendered = await ctx.startRendering();
       for (let c = 0; c < 2; c++) {
         const samples = rendered.getChannelData(c);
@@ -385,6 +622,9 @@
   }
 
   class StageTransport {
+    static grooveSteps(name, meter) {
+      return Object.hasOwn(worshipKicks, name) ? worshipSteps(name, meter) : grooves[name];
+    }
     static sectionFeel(sections, feel) { return sectionFeel(sections, feel); }
 
     constructor(onCue = () => {}, onEnd = () => {}, onError = console.error) {
@@ -554,7 +794,10 @@
         // receives a precise AudioContext time, including compound subdivisions.
         while (this._next < now + .12) {
           if (this._tick >= boundary) {
-            if (!loop) break;
+            if (!loop) {
+              this._band.change(this._next, null, .38);
+              break;
+            }
             const length = (loop.end - loop.start) * div;
             this._tick = loop.start * div + (this._tick - boundary) % length;
             this._attack = true;

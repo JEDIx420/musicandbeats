@@ -1,3 +1,4 @@
+import './session-samples.js';
 import {createEditor} from './editor.mjs';
 import {writeArrangement,validateSongFeel} from './format.mjs';
 import {sectionMap} from './feel.mjs';
@@ -127,7 +128,7 @@ export async function mount() {
   const q=sel=>root.querySelector(sel), all=sel=>[...root.querySelectorAll(sel)];
   const control=k=>q('[data-act="'+k+'"]');
   const deck=q('.deck'), modal=q('dialog'), sheet=q('.sheet'), slider=q('.timeline input');
-  const {openLibrary,makeSet,backup,voices,lows,themes,meters}=SongLibrary;
+  const {openLibrary,makeSet,backup,voices,lows,themes,meters,choices}=SongLibrary;
   let store;
   try {store=window.localStorage;} catch {}
   const library=openLibrary(store), db=library.state;
@@ -505,14 +506,17 @@ export async function mount() {
     modalView('Backing band','<div class="band">'+q('.band').innerHTML+'</div>',btn('mix','mix','Open mixer','Mixer'));
   }
   function choose(part){
-    const keys=part==='drums'?Object.keys(grooves):part==='chords'?voices:lows;
+    const keys=part==='drums'?choices.groove:part==='chords'?voices:lows;
     const prop=part==='drums'?'groove':part;
-    const extra=part==='chords'?choice('Playing style','style',styles,item.style):
-      part==='bass'?choice('Bassline','line',Object.keys(lines),item.line):'';
-    modalView(parts[part],extra+'<div class="patches '+part+'">'+keys.map((v,i)=>{
+    const extra=part==='chords'?choice('Playing style','style',choices.style,item.style):
+      part==='bass'?choice('Bassline','line',choices.line,item.line):'';
+    const steps=item.meter==='4/4'?16:12;
+    const note=part==='drums'?'Gather is a warm half-time beat. Anthem adds syncopation. Praise brings an upbeat pulse.':
+      part==='bass'?'Walk leads into each change. Drive follows the kick drum.':'Try Flow with Studio Grand for gentle movement over held chords.';
+    modalView(parts[part],tip(note+(item.feel?.length?' Section settings in Feel take priority.':''))+extra+'<div class="patches '+part+'">'+keys.map((v,i)=>{
       const name=v.name||v;
       return '<button data-prop="'+prop+'" data-value="'+esc(v.id||v)+'" aria-pressed="'+((v.id||v)===item[prop])+'">'+
-        (part==='drums'?'<div class="pattern">'+grooves[v].map(row=>'<div>'+Array.from({length:16},(_,n)=>
+        (part==='drums'?'<div class="pattern">'+StageTransport.grooveSteps(v,item.meter).map(row=>'<div>'+Array.from({length:steps},(_,n)=>
           '<i class="'+(row.includes(n)?'hit':'')+'"></i>').join('')+'</div>').join('')+'</div>':'<canvas data-art="'+i+'"></canvas>')+
         '<b>'+esc(name)+'</b></button>';
     }).join('')+'</div>',btn('play',engine.playing?'pause':'play','Toggle playback',engine.playing?'Pause':'Play')+btn('close','check','Done','Done','mint'),'tones');

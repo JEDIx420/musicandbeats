@@ -29,7 +29,7 @@ test('the prompt example imports, including a distinct last chorus and a four-ba
   assert.deepEqual(Array.from(chart.sections,s=>s.name),['Intro','Verse','Chorus','Bridge','Chorus','Outro']);
   const end = chart.sections.at(-1);
   assert.equal(end.end-end.start,16);
-  assert.equal(first.feel.find(r=>r.occurrence===2).groove,'Rock');
+  assert.equal(first.feel.find(r=>r.occurrence===2).groove,'Praise');
   assert.deepEqual(readArrangement('\ufeff  '+json),set);
   assert.deepEqual(readArrangement('\x60\x60\x60JSON\n'+json+'\n\x60\x60\x60'),set);
   assert.deepEqual(readArrangement(writeArrangement(set)),set);
@@ -93,6 +93,27 @@ test('meter-specific custom patterns, rule scopes and one-based occurrences matc
   }
   const lyrics = readArrangement(doc({source:'Snow on the rooftop',feel:[{section:'Song',drums:'Full'}]}));
   assert.equal(Charts.compile(lyrics.songs[0].source,{rhythmOnly:true}).rhythmOnly,true);
+});
+
+test('worship arrangements round-trip with section-only riffs, per-pass overrides and custom beats',()=>{
+  for(const meter of ['4/4','3/4','6/8']) {
+    const feel=[
+      {section:'Verse 1',groove:'Gather',style:'Flow',line:'Walk',riff:'Answer'},
+      {section:'Chorus',groove:'Anthem',line:'Drive',riff:'Climb'},
+      {section:'Chorus',occurrence:2,riff:'Off',pattern:digits(meter==='4/4'?16:12)},
+      {section:'Outro',riff:'Cascade'}
+    ];
+    const set=readArrangement(doc({meter,genre:'worship-piano',groove:'Praise',style:'Flow',line:'Walk',feel}));
+    const first=set.songs[0];
+    assert.equal(first.groove,'Praise');
+    assert.equal(first.style,'Flow');
+    assert.equal(first.line,'Walk');
+    assert.deepEqual(structuredClone(first.feel),feel);
+    assert.deepEqual(readArrangement(writeArrangement(set)),set);
+    assert.equal(backup(readArrangement(backup(set))),backup(set));
+  }
+  assert.throws(()=>readArrangement(doc({riff:'Answer'})),/songs\[0\]\.riff/);
+  assert.throws(()=>readArrangement(doc({feel:[{section:'Chorus',riff:'Slide'}]})),/songs\[0\]\.feel\[0\]\.riff/);
 });
 
 test('invalid section controls fail with the precise song and rule path',()=>{

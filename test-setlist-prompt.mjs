@@ -29,6 +29,9 @@ test('The reusable formatting prompt contains a playable example and the current
   for (const field of ['genre','groove','style','line','chords','bass']) {
     assert.ok(prompt.includes(field+' = '+JSON.stringify(SongLibrary.choices[field])), field);
   }
+  assert.ok(prompt.includes('Only inside a feel rule, choose optional riff = '+JSON.stringify(SongLibrary.feelChoices.riff)));
+  assert.match(prompt,/Flow.*Walk.*Drive.*Gather.*Anthem.*Praise/);
+  assert.match(prompt,/custom pattern takes priority over groove/);
   assert.equal(formattingPrompt({set:{name:'Private draft',songs:[]}}),prompt);
 });
 

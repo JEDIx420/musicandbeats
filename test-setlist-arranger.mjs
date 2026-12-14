@@ -16,11 +16,12 @@ for (const path of ['setlist/charts.js','setlist/library.js']) runInContext(read
 globalThis.SongLibrary = world.SongLibrary;
 after(() => { delete globalThis.SongLibrary; });
 
-test('Import defaults to piano worship and respects the written tempo, meter and key', () => {
+test('Import defaults to the worship band and respects the written tempo, meter and key', () => {
   const rows = world.Charts.split('Title: Sail\nRaise the sail\n---\nTitle: River\nKey: Dm | 6/8 | 103 BPM\n[Dm]Down the river');
   const original = JSON.stringify(rows);
   const [first,second] = draftTracks(rows);
-  const piano = SongLibrary.genres.find(g=>g.id==='worship-piano');
+  const piano = SongLibrary.genres.find(g=>g.id==='worship-band');
+  assert.deepEqual([first.style,first.line,first.groove],['Flow','Walk','Gather']);
   assert.equal(first.genre,piano.id);
   assert.equal(first.bpm,piano.bpm);
   assert.equal(first.chords,piano.chords);

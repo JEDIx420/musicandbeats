@@ -4925,7 +4925,7 @@ function createVoiceBank(context) {
     return { bus, add, filter, noise, release };
   }
 
-  function play(id, midi, time, duration, velocity, destination, recording = null) {
+  function play(id, midi, time, duration, velocity, destination, recording = null, held = false) {
     const start = Math.max(context.currentTime, time);
     const frequency = 440 * Math.pow(2, (midi - 69) / 12);
     const length = Math.max(0.01, duration);
@@ -4941,6 +4941,10 @@ function createVoiceBank(context) {
       const amp = context.createGain();
       amp.gain.setValueAtTime(0, start);
       amp.gain.linearRampToValueAtTime(gain, start + Math.min(length * 0.5, attack));
+      // Only the piano's steady body loops. Keep the strike and first decay
+      // intact, then let the strings die away gradually under the pedal.
+      if (recording.pedal && length > .9)
+        amp.gain.setTargetAtTime(gain * .22, start + .9, 2.55);
       amp.gain.setTargetAtTime(0, start + length, tail / 8);
       releaseEnd = start + length + tail;
       source.connect(tone).connect(amp).connect(note.bus);
@@ -5141,7 +5145,7 @@ function createVoiceBank(context) {
         });
         break;
       case 'glass':
-        layer('sine', 0.106, { attack: 0.004, decay: 0.62, sustain: 0.026, tail: 0.62 });
+        layer('sine', 0.106, { attack: 0.004, decay: 0.62, sustain: held ? .23 : .026, tail: 0.62 });
         layer('sine', 0.034, { ratio: 2.012, decay: 0.29, sustain: 0, tail: 0.57, limit: 1.6 });
         layer('sine', 0.011, { ratio: 4.91, decay: 0.11, sustain: 0, tail: 0.33, limit: 0.75 });
         break;
@@ -5163,7 +5167,7 @@ function createVoiceBank(context) {
         layer('nylon', 0.141, {
           attack: 0.008,
           decay: 0.79,
-          sustain: 0.011,
+          sustain: held ? .26 : .011,
           tail: 0.29,
           slide: 1.003,
           sweep: [1600 + velocity * 2300, Math.max(600, frequency * 1.45), 0.37, -2.1],
@@ -5297,7 +5301,7 @@ function createVoiceBank(context) {
         layer('sine', 0.124, { slide: 1.52, sustain: 0.54, tail: 0.13 });
         break;
       default:
-        layer('tine', 0.125, { attack: 0.005, decay: 1.21, sustain: 0.19, tail: 0.43 });
+        layer('tine', 0.125, { attack: 0.005, decay: 1.21, sustain: held ? .31 : .19, tail: .43 });
         layer('sine', 0.034 * velocity * Math.min(1, 690 / frequency), {
           ratio: 4.012,
           attack: 0.004,
@@ -5343,22 +5347,39 @@ function layeredBank(ctx) {
     52: [-6, 0, 8, -5, 1, 0, 10],
     73: [-4, -6, -5, -7, -8],
   };
+  // Phase-matched loop points in 24 kHz frames, in program 0 zone order.
+  // Keep the unmodified one-shots for short articulations and lead keys.
+  const pianoLoops = [
+    [20179,36444], [20058,36012], [21974,45630], [28542,45630], [21086,45594],
+    [23253,36049], [23919,43728], [28444,45570], [21366,33365], [10622,21649],
+  ];
   const cache = new Map();
-  function decode(zone) {
-    if (cache.has(zone)) return cache.get(zone);
+  function decode(zone, loop) {
+    const key = loop || zone;
+    if (cache.has(key)) return cache.get(key);
     const data = atob(zone[2]);
-    const audio = ctx.createBuffer(1, data.length / 2, 24000);
+    const audio = ctx.createBuffer(1, loop ? loop[1] : data.length / 2, 24000);
     const floats = audio.getChannelData(0);
     for (let i = 0; i < floats.length; i++) {
       const word = data.charCodeAt(2 * i) | (data.charCodeAt(2 * i + 1) << 8);
       floats[i] = ((word << 16) >> 16) / 32768;
     }
-    cache.set(zone, audio);
+    if (loop) {
+      // Blend into the 200 ms leading up to the loop entrance. The final
+      // frame then continues into the very next sample, including its slope.
+      const [start, end] = loop;
+      const fade = 4800;
+      for (let i = 1; i <= fade; i++) {
+        const mix = .5 + .5 * Math.cos(Math.PI * i / fade);
+        floats[end - i] += (floats[start - i] - floats[end - i]) * mix;
+      }
+    }
+    cache.set(key, audio);
     return audio;
   }
-  function play(id, midi, time, length, velocity, destination) {
+  function play(id, midi, time, length, velocity, destination, held = false) {
     const spec = sources[id];
-    if (!spec) return synth.play(id, midi, time, length, velocity, destination);
+    if (!spec) return synth.play(id, midi, time, length, velocity, destination, null, held);
     const { program, gain, blend, cutoff, attack, tail } = spec;
     const zone = recordedZones[program].reduce((a, b) =>
       Math.abs(b[0] - midi) < Math.abs(a[0] - midi) ? b : a,
@@ -5368,12 +5389,14 @@ function layeredBank(ctx) {
     const weight = Math.min(1, (15 - Math.abs(zone[0] - midi)) / 5);
     if (weight <= 0) return synth.play(id, midi, time, length, velocity, destination);
     const source = ctx.createBufferSource();
-    source.buffer = decode(zone);
-    const cents = tuning[program][recordedZones[program].indexOf(zone)] || 0;
+    const index = recordedZones[program].indexOf(zone);
+    const loop = held && program === 0 && pianoLoops[index];
+    source.buffer = decode(zone, loop);
+    const cents = tuning[program][index] || 0;
     source.playbackRate.value = 2 ** ((midi - zone[0] + cents / 100) / 12);
-    if (zone[1] > 0) {
+    if (loop || zone[1] > 0) {
       source.loop = true;
-      source.loopStart = zone[1] / 24000;
+      source.loopStart = (loop ? loop[0] : zone[1]) / 24000;
       source.loopEnd = source.buffer.duration;
     }
     // Above C5 the sampled piano loses most of its energy within 300 ms.
@@ -5388,10 +5411,11 @@ function layeredBank(ctx) {
       attack,
       tail,
       treble,
+      pedal: !!loop,
       gain: gain * weight * (1 + 0.12 * treble),
       blend: 1 - (1 - blend - 0.35 * treble - support) * weight,
       cutoff: Math.max(fundamental * 1.45, cutoff * brightness),
-    });
+    }, held);
   }
   return { ...synth, play };
 }
@@ -6614,7 +6638,7 @@ let song = readSession();
 // Chord events are shared by live playback, the offline render and the MIDI file.
 function chordEvents(n, step) {
   const dt = 15 / song.bpm;
-  let length = 14.9,
+  let length = 16,
     stagger = 0.008,
     level = 0.78;
   if (song.style === 'Arp') {
@@ -8299,7 +8323,8 @@ function createPlayer(onStep, onError) {
     }
   }
   function note(track, midi, time, length, level, group = track) {
-    return keep(group, bank.play(song[track], midi, time, length, level, buses[track]), time + length);
+    const held = track === 'chords' && song.style === 'Sustain';
+    return keep(group, bank.play(song[track], midi, time, length, level, buses[track], held), time + length);
   }
   function hit(part, time, velocity = 0.82, group = 'drums') {
     const release = classicHit(part, time, velocity, buses.drums);

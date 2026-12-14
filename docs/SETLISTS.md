@@ -26,6 +26,19 @@ The format is `musicandbeats.arrangement`, version 1. Each song has a title and 
 
 Rules can change energy, end energy, groove, swing, instruments, chord style, bass line, drum intensity and fills. A custom `pattern` uses four binary strings in kick, snare, hi-hat and rim order. Each string covers one bar of 16 steps in 4/4 or 12 steps in 3/4 or 6/8. Set the generated intro or outro to 0–8 bars. A written section takes priority. For a longer ending or chord changes, write the bars in `[Outro]`. A chart can support different arrangements, so treat a generated one as a starting point for rehearsal.
 
+### Build a worship backing
+
+Choose **Arrangement** to set the song's groove, chord style and bass line. In **Feel**, tap a section and press **Hear section** to try changes for that pass. Existing section rules take priority over the song settings. A custom drum grid replaces the groove picker for that section so experimenting with the other parts keeps the written hits.
+
+| Part | Ideas for rehearsal |
+| --- | --- |
+| **Chords** (`style`) | Try **Flow** with Studio Grand. The chords ring while upper notes move gently. Use **Sustain** to leave more room for the vocal. |
+| **Bass** (`line`) | **Walk** leads into the next change with melodic approach notes. **Drive** follows the kick for a stronger chorus. |
+| **Groove** (`groove`) | Try **Gather** for a warm half-time verse, **Anthem** for a syncopated chorus or **Praise** for an upbeat song. Each works in 4/4, 3/4 and 6/8. |
+| **Piano riff** (`riff`, section only) | **Answer** replies every two bars. **Climb** rises and **Cascade** descends. Try one in a turnaround or instrumental break. The riff follows the chords and shares their mixer fader and mute. |
+
+For example, add `{"section":"Chorus","occurrence":2,"groove":"Anthem","line":"Drive","riff":"Off"}` to a song's `feel` array to give its second chorus more drive while dropping an inherited riff. Put `riff` only in a section rule. A song without a riff setting plays without a piano hook.
+
 ## Check the running order
 
 Drag a song by its number or use the up and down arrows. Use the bin beside a song to remove it. **Undo** restores the previous draft after a move, removal, split, join, starter chord insertion or set-wide genre change. Use it before making another edit.
@@ -34,9 +47,9 @@ Review songs marked **Check chart** before performing. A number like `(4)` at th
 
 ## Choose the backing
 
-**Genre** offers 12 starting mixes. Try Ambient worship for sustained pads, Piano worship for arpeggios, Worship anthem for guitar swells or Gospel for organ accents. Acoustic, Pop, Rock, Soul, Funk, Latin, House and Lo-fi offer other combinations of drums, chord voicings, bass, playing style and mix.
+**Genre** offers 13 starting mixes. Try Ambient worship for sustained pads, Piano worship for arpeggios, Worship anthem for guitar swells or Gospel for organ accents. Acoustic, Pop, Rock, Soul, Funk, Latin, House and Lo-fi offer other combinations of drums, chord voicings, bass, playing style and mix.
 
-Imported charts start with Piano worship. The editor uses the printed BPM when recognized and otherwise starts at 76 BPM. Changing genre keeps the meter, tempo and muted parts. Choose **Use … BPM** to accept a style's suggested tempo. **Apply genre to all songs** changes the whole band's sound across the set and keeps each song's tempo.
+New PDF and text charts start with **Worship band**, a flowing grand piano with walking bass and half-time drums. Saved songs keep their own mix. The editor uses the printed BPM when recognized and otherwise starts at 76 BPM. Changing genre keeps the meter, tempo and muted parts. Choose **Use … BPM** to accept a style's suggested tempo. **Apply genre to all songs** changes the whole band's sound across the set and keeps each song's tempo.
 
 For a solo guitar part, try muting **Chords** and playing over bass and drums. In the player, tap the speaker beside a part to mute it or the part name to change its sound. Choose a playing style under **Chords** or a bassline under **Bass**. **Mix** controls levels, tone, space and swing. On a phone, the mixer icon opens **Backing band**.
 

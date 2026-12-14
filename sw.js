@@ -2,13 +2,13 @@ const base = new URL(self.registration.scope);
 const studio = new URL('index.html', base).href;
 const classic = new URL('classic.html', base).href;
 const prefix = 'musicandbeats:' + base.pathname + ':';
-const cacheName = prefix + 'v45.1';
+const cacheName = prefix + 'v46.0';
 // Include the lazy-loaded setlist player and PDF worker on first install.
 // A performer can open either view offline without having visited it before.
 const shell = [
   'index.html', 'studio-icon.svg', 'manifest.webmanifest',
   'studio-180.png', 'studio-192.png', 'studio-512.png',
-  'setlist/charts.js', 'setlist/library.js', 'setlist/transport.js',
+  'setlist/charts.js', 'setlist/library.js', 'setlist/transport.js', 'setlist/session-samples.js',
   'setlist/format.mjs', 'setlist/exchange.mjs', 'setlist/prompt.mjs', 'setlist/feel.mjs',
   'setlist/editor.mjs', 'setlist/arranger.mjs', 'setlist/stage.css', 'setlist/stage.mjs', 'setlist/pdf.js',
   'setlist/vendor/pdf.min.mjs', 'setlist/vendor/pdf.worker.min.mjs',

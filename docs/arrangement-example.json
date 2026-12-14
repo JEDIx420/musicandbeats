@@ -5,7 +5,7 @@
   "songs": [
     {
       "title": "Morning Light",
-      "genre": "worship-piano",
+      "genre": "worship-band",
       "key": "G",
       "bpm": 78,
       "meter": "4/4",
@@ -20,7 +20,8 @@
           "drums": "Off",
           "bass": "Off",
           "chords": "pad",
-          "style": "Sustain"
+          "style": "Sustain",
+          "riff": "Cascade"
         },
         {
           "section": "Verse",
@@ -33,8 +34,10 @@
           "section": "Chorus",
           "energy": 85,
           "drums": "Full",
-          "line": "Pulse",
-          "style": "Strum"
+          "groove": "Anthem",
+          "line": "Drive",
+          "style": "Flow",
+          "riff": "Answer"
         },
         {
           "section": "Bridge",
@@ -42,14 +45,16 @@
           "endEnergy": 90,
           "drums": "Light",
           "fill": true,
-          "style": "Arp"
+          "style": "Flow",
+          "riff": "Climb"
         },
         {
           "section": "Chorus",
           "occurrence": 2,
           "energy": 100,
-          "groove": "Rock",
-          "chords": "swell"
+          "groove": "Praise",
+          "chords": "swell",
+          "style": "Sustain"
         },
         {
           "section": "Outro",

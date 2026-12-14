@@ -33,7 +33,7 @@
 
 1. Choose **Import PDF or chart**, **Paste text** or **Write a song**. Try the [sample PDF](https://jedix420.github.io/musicandbeats/setlist/sample.pdf). Files stay on your device. Scans need text recognition first.
 2. Name the set and review the **Running order**. Drag a song number or use the arrows to move it. On phones, tap a title to edit it and **Order** to return.
-3. Press **Preview** and try the 12 backing styles under **Genre**. Switching genres keeps the tempo. Change BPM directly or accept the suggested tempo. Lyrics without chords play with **Drums only**. Use **Add chords** to try a repeating pattern, then edit it in **Chart**.
+3. Press **Preview** and try the 13 backing styles under **Genre**. New charts start with **Worship band**. Try **Feel** for drum dynamics, piano riffs and bass lines in each section. Switching genres keeps the tempo. Change BPM directly or accept the suggested tempo. Lyrics without chords play with **Drums only**. Use **Add chords** to try a repeating pattern, then edit it in **Chart**.
 4. Choose the meter, capo, count-in, intro and outro in **Arrangement**. Use **Timing** to set beats per chord or lyric line. When two lyric versions are detected, check each language separately.
 5. Choose **Save setlist**, then **Play**. Tap a lyric, chord or section to jump there. **Stage** enlarges the chart. Adjust **Drums**, **Chords**, **Bass** and **Mix** while rehearsing. Open **Edit setlist** to reorder songs or turn on automatic advance.
 
