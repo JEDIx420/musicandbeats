@@ -2,7 +2,7 @@ const base = new URL(self.registration.scope);
 const studio = new URL('index.html', base).href;
 const classic = new URL('classic.html', base).href;
 const prefix = 'musicandbeats:' + base.pathname + ':';
-const cacheName = prefix + 'v41.0';
+const cacheName = prefix + 'v42.0';
 const shell = ['index.html', 'studio-icon.svg', 'manifest.webmanifest',
   'studio-180.png', 'studio-192.png', 'studio-512.png'].map(file => new URL(file, base).href);
 

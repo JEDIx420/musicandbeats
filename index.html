@@ -106,7 +106,7 @@ svg {
 }
 #studio {
   --gap: clamp(14px, 2.15vw, 24px);
-  width: min(100%, 1100px);
+  width: min(100%, clamp(1640px, 181svh, 2360px));
   min-width: 0;
   position: relative;
   margin-top: max(0px, calc((100svh - var(--panel-height)) / 2 - 18px));
@@ -3900,6 +3900,381 @@ dialog::backdrop {
   #studio .track:not(.live-track) strong:after {content:attr(data-short);font-size:12px;letter-spacing:-.025em}
 }
 #modal-content .install-guide + .install-guide {margin-top:0;border-top:none}
+
+/* Let the instrument use the viewport. Only the playable surfaces stretch into
+   remaining height, so short windows can still scroll without clipping controls. */
+@media (min-width: 721px) and (min-height: 521px) and (orientation: landscape),
+       (min-width: 721px) and (min-height: 920px) and (orientation: portrait) {
+  body {
+    --rim: clamp(10px, 1.9svh, 32px);
+    padding: var(--rim) max(2vw, env(safe-area-inset-right))
+      calc(var(--rim) + 6px) max(2vw, env(safe-area-inset-left));
+    align-items: center;
+  }
+  body #studio:has(#keyboard[data-rows]) {
+    --gap: clamp(12px, 1.95svh, 28px);
+    --pad: clamp(32px, 4.75svh, 54px);
+    --target: min(1320px, calc(100svh - 2 * var(--rim) - 6px));
+    min-height: var(--target);
+    margin-top: 0;
+    padding-inline: clamp(14px, 1.5vw, 32px);
+    display: flex;
+    flex-direction: column;
+  }
+  #studio > * { flex-shrink: 0 }
+  #studio .keyboard-section {flex-grow:1;grid-template-rows:auto minmax(0,1fr);margin-top:var(--gap)}
+  #studio > .keyboard-section[aria-label] #keyboard[data-rows] {
+    align-self:stretch;
+    height:auto;
+    min-height:clamp(92px, 13.75svh, 185px);
+  }
+  #studio > .keyboard-section[aria-label] #keyboard[data-rows='2'] {
+    min-height:clamp(137px, 17.5svh, 250px);
+  }
+  #studio #edit:is([data-editor='chords'],[data-editor='bass']) + #performance,
+  #studio #edit:is([data-editor='chords'],[data-editor='bass']) + #performance .pads {
+    display:grid;flex-grow:1
+  }
+  #studio #edit:not([hidden]) + #performance .pads button {height:auto;min-height:clamp(63px,10svh,110px)}
+  /* Give every drum row an equal share of the available space. */
+  #edit[data-editor='drums'],#edit[data-editor='drums'] #editor-body,#edit[data-editor='drums'] #steps,
+  .live-panel,.live-panel #editor-body {display:flex;flex-direction:column;flex:1 0 auto}
+  #studio .step-row + .step-row {flex:1 0 auto}
+  #studio #edit[data-editor='drums'] #steps .step-row button[data-step] {height:auto;min-height:30px;border-radius:7px}
+  .live-layout {flex-grow:1}
+}
+@media (min-width: 931px) and (min-height: 521px) and (orientation: landscape) {
+  #studio header { height: clamp(51px, 7.6svh, 88px) }
+  #studio h1 { font-size: clamp(25px, min(2.4vw, 3.8svh), 40px) }
+  #studio header .switch, #studio .small { min-height: var(--pad) }
+  #studio .upper { grid-template-columns: minmax(0, 1fr) 31%; gap: 1.45vw }
+  #studio .control-bank { gap: clamp(7px, 1.3svh, 16px) }
+  #studio .dial > span { width: clamp(58px, min(8vw, 10.65svh), 144px) }
+  #studio .transport button { min-height: clamp(42px, 6.4svh, 84px); font-size: clamp(16px, 2.25svh, 24px) }
+  #studio .screen {
+    min-height: clamp(148px, 22svh, 324px);
+    padding: clamp(10px, 1.62svh, 23px) clamp(14px, 1.4vw, 30px);
+    gap: 8px;
+  }
+  #studio #screen-chord { font-size: clamp(26px, 4.25svh, 60px) }
+  #studio .eyebrow, #studio .track small, #studio .dial em {font-size:clamp(11px,1.38svh,15px)}
+  #studio #readout {font-size:clamp(12px,1.6svh,18px)}
+  #studio #bars { gap: clamp(6px, .56vw, 12px) }
+  #studio #bars button {font-size:clamp(14px,1.9svh,21px);padding-block:clamp(6px,1svh,13px)}
+  #studio .track {min-height: clamp(53px, 7.25svh, 88px); padding-block:6px}
+  #studio .track strong {font-size:clamp(13px,min(1.25vw,2.1svh),22px)}
+  #studio .track > svg:first-child {width:clamp(18px,1.55vw,30px);height:clamp(18px,1.55vw,30px)}
+  #studio .track > svg:last-child {width:clamp(13px,1.15vw,21px)}
+  #studio #edit {margin-top:var(--gap)}
+  #studio .editor-top {margin-bottom:clamp(9px, 1.5svh, 19px)}
+  #editor-title {font-size:clamp(20px,2.55svh,30px)}
+  #studio .small,#studio header .switch,.part,.fx-actions button,.effect-dial b,.gain-row {
+    font-size:clamp(13px,1.7svh,18px)
+  }
+  #studio .pad-controls {margin:var(--gap) 0}
+  #studio .pad-controls .switch {min-height:var(--pad)}
+  #studio .key-tools, #studio .groove-tools {--size:clamp(30px,4.5svh,51px)}
+  #studio .pads button {height:clamp(68px,12.75svh,168px)}
+  #studio .pads button strong {font-size:clamp(25px,3.75svh,48px)}
+  #studio .pads button[data-long='yes'] strong {font-size:clamp(18px,2.5svh,33px)}
+  #studio .pads #fill strong {font-size:clamp(15px,2.2svh,26px)}
+  #studio .bend-unit {width:clamp(75px,8.1vw,162px)}
+  #studio #stick {width:clamp(64px, min(7.2vw,11.5svh),135px)}
+  #studio.expanded #stick {width:94%}
+  #studio.expanded .keyboard-section {min-height:32svh}
+  #edit[data-editor='mix'] #editor-body {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 3vw
+  }
+  .mix-channel:nth-child(2) {border-top:none}
+  .mix-channel {padding:clamp(5px,1svh,12px) 0}
+  #studio #steps {padding:clamp(6px,1svh,15px) 1vw 1.45svh;margin-top:var(--gap)}
+  #studio .step-row {grid-template-columns:clamp(82px,6.7vw,126px) repeat(4,minmax(0,1fr));gap:clamp(8px,.8vw,18px)}
+  #studio .step-row + .step-row {margin-top:clamp(4px,.7svh,10px)}
+  #studio .step-row .group {gap:clamp(4px,.38vw,9px)}
+  .group span {font-size:clamp(11px,1.45svh,16px)}
+  #studio .groove-tools .sound-choice {min-height:clamp(45px,6.4svh,74px)}
+  .live-layout {gap:var(--gap)}
+  .live-strip {padding:clamp(13px,1.85svh,24px) clamp(15px,1.45vw,28px)}
+  .live-strip .input-actions button,.record-take {min-height:clamp(39px,5.5svh,70px)}
+  .input-hint,.device-name,.live-strip output,.effect-dial output {font-size:clamp(12px,1.55svh,17px)}
+  .fx-actions button {min-height:clamp(36px,5.15svh,60px)}
+  .effect-dial span {width:clamp(50px,7.9svh,102px)}
+  .patch {min-height:clamp(90px,14svh,208px)}
+  .patch canvas {width:clamp(78px,min(14cqi,14.5svh),190px)}
+  .patch b {font-size:clamp(16px,min(2.6cqi,2.35svh),26px)}
+  .patch small {font-size:clamp(10px,1.35svh,15px)}
+  .patch em {font-size:clamp(12px,1.55svh,16px)}
+  .patch-reel .reel-arrow {height:clamp(46px,6svh,84px)}
+  .rig .patch-reel,.patch-reel {grid-template-columns:clamp(34px,3vw,60px) minmax(0,1fr) clamp(34px,3vw,60px)}
+  .rig {padding:var(--gap) var(--gap) 0}
+  .rig .patch-strip {grid-template-columns:1fr 1.65fr 1fr}
+  .rig .patch[aria-pressed=false] span {display:none}
+  .rig .patch[aria-pressed=false] canvas {width:min(84%,12svh)}
+  #studio:has(.take-timeline) .rig {padding-block-start:9px}
+  #studio:has(.take-timeline) .rig .patch {min-height:86px}
+  #studio:has(.take-timeline) .rig .patch canvas {max-width:88px}
+  #studio:has(.take-timeline) .effect-dial span {width:clamp(42px,6svh,79px)}
+  #studio:has(.take-timeline) .live-strip {gap:6px;padding-block:10px}
+}
+@media(min-width:931px) and (max-height:865px) and (min-height:521px) {
+  #studio:has(.take-timeline) :is(.screen,.control-bank) {min-height:0;gap:5px}
+  #studio:has(.take-timeline) .dial > span {width:63px}
+  #studio:has(.take-timeline) .transport button {min-height:38px}
+  #studio:has(.take-timeline) .screen {padding-block:7px}
+  #studio:has(.take-timeline) #screen-chord {font-size:26px;margin-block:2px}
+  #studio:has(.take-timeline) #readout {display:none}
+  #studio:has(.take-timeline) :is(#edit,.tracks,.take-timeline,#live-notice) {margin-top:9px}
+}
+
+/* In portrait, put the rig above the input strip when there's room for both. */
+@media (min-width:721px) and (orientation:portrait) and (min-height:920px) {
+  #studio .screen {min-height:clamp(190px,20.5svh,302px)}
+  #studio .transport button {min-height:clamp(48px,5.5svh,69px)}
+  #studio .dial > span {width:clamp(62px,8.5vw,100px)}
+  #studio .track {min-height:clamp(58px,6.2svh,83px)}
+  #studio .small {min-height:42px;font-size:15px}
+  #studio #performance .pads {grid-template-columns:repeat(4,minmax(0,1fr));row-gap:12px}
+  #studio #performance .pads button {height:clamp(80px,10svh,154px)}
+  #studio #edit:not([hidden]) + #performance .pads button {height:auto}
+  #studio #steps {margin-top:16px;padding:9px 13px 14px}
+  #studio .step-row + .step-row {margin-top:8px}
+  #studio .patch {min-height:clamp(107px,11.5svh,164px)}
+  #studio .patch canvas {width:clamp(82px,13vw,149px)}
+  #studio .patch b {font-size:19px}
+  #studio .patch em {font-size:14px}
+  .live-layout {gap:14px}
+  .live-panel:not(:has(.take-timeline)) .live-layout {grid-template-columns:minmax(0,1fr)}
+  .live-panel:not(:has(.take-timeline)) .live-strip {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:10px 22px;
+    padding:16px 20px;
+    align-items:center;
+  }
+  .live-strip .input-heading,.live-strip .signal-row {grid-column:1/-1}
+  .live-strip .input-actions {grid-column:2;grid-row:3}
+  .live-strip .input-hint {font-size:14px;min-height:0}
+  .live-strip .device-name,.live-strip .legend,.live-strip output,.effect-dial output {font-size:14px}
+  .live-strip .record-take,.live-strip .input-actions button {min-height:48px;font-size:16px}
+  .live-strip #live-meter {height:21px}
+  .rig {padding:16px 16px 0}
+  .live-panel:not(:has(.take-timeline)) .effect-dial span {width:clamp(60px,7.25svh,100px)}
+  .live-panel .effect-dial b,.fx-actions button {font-size:15px}
+  .fx-actions button {min-height:47px}
+  .live-panel .effect-controls {padding-block:6px 14px}
+  .rig .patch-reel {grid-template-columns:48px minmax(0,1fr) 48px;gap:0 9px}
+  .patch-dots {height:36px}
+  #studio .rig .patch[aria-pressed=false] canvas {max-width:90%}
+  #studio .live-panel:has(.take-timeline) .patch canvas {width:32%}
+  #studio .live-panel:has(.take-timeline) .live-strip {padding-inline:12px}
+  #studio .live-panel:has(.take-timeline) .live-strip .small {font-size:13px}
+  #studio .take-lane button {min-height:45px}
+}
+@media (min-width:721px) and (max-width:930px) and (min-height:521px) and (orientation:landscape) {
+  #edit[data-editor=mix] #editor-body {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 2vw}
+}
+@media (min-width:931px) and (min-height:760px) and (orientation:landscape) {
+  .live-panel:not(:has(.take-timeline)) .effect-dial span {width:clamp(62px,9svh,126px)}
+  .live-panel:not(:has(.take-timeline)) .rig .patch {min-height:clamp(106px,16svh,235px)}
+  .live-panel:not(:has(.take-timeline)) .input-hint {font-size:clamp(13px,1.65svh,18px)}
+}
+@media(min-width:931px) and (max-width:1120px) and (orientation:landscape) {
+  .rig .patch-strip {grid-template-columns:minmax(0,1fr) minmax(222px,2fr) minmax(0,1fr)}
+  .rig .patch[aria-pressed=true] canvas {max-width:35%}
+  #studio .track > svg:last-child {display:none}
+  #studio .track {grid-template-columns:auto minmax(0,1fr)}
+}
+
+
+/* Use the speaker grille for input status on laptops, keeping the transport fixed. */
+#studio header #live-notice {margin:0 auto;flex:1;max-width:570px;min-width:0}
+header .grill:has(+ #live-notice:not([hidden])) {display:none}
+@media (min-width: 931px) and (max-height: 770px) and (min-height: 521px) {
+  #studio:has(.take-timeline) .take-lane {padding-block:1px}
+  #studio:has(.take-timeline) .wave {height:30px}
+  #studio:has(.take-timeline) .take-timeline {padding-block:3px}
+  #studio:has(.take-timeline) .take-footer button {min-height:27px}
+  #studio:has(.take-timeline) .live-strip .input-hint {min-height:0}
+  #studio:has(.take-timeline) .live-strip .input-actions button {min-height:36px}
+}
+@media (min-width:721px) and (max-height:1100px) and (min-height:920px) and (orientation:portrait) {
+  #studio:has(.live-panel) {--gap:14px}
+  #studio:has(.live-panel) header {height:58px}
+  #studio:has(.live-panel) .screen {min-height:171px;padding:10px 13px;gap:7px}
+  #studio:has(.live-panel) #screen-chord {font-size:30px}
+  #studio:has(.live-panel) .transport button {min-height:46px}
+  #studio:has(.live-panel) .track {min-height:55px}
+  #studio:has(.live-panel) .rig {padding:9px 10px 0}
+  #studio:has(.live-panel) .rig .patch {min-height:100px}
+  #studio:has(.live-panel) .effect-dial span {width:60px}
+  #studio:has(.live-panel) .patch-dots {height:29px}
+  #studio:has(.live-panel) .live-strip {padding:10px 13px;gap:8px 14px}
+  #studio:has(.live-panel) .live-strip .input-hint {font-size:13px}
+  #studio:has(.live-panel) .fx-actions button {min-height:41px}
+}
+
+/* The gallery and the swipe strip are two views of the same bank. */
+#editor-tools .show-gallery {color:#f6e7cf;gap:7px}
+.show-gallery svg {color:#ffaf78}
+.patch-dots button {width:min(23px, calc(98% / var(--count)))}
+.patch-dots [aria-pressed=true]:after {width:min(14px,86%)}
+.patch-dots button:focus-visible {outline-offset:-3px}
+dialog.sound-gallery {
+  --edge:clamp(12px,1.6vw,26px);
+  --accent:#99e9d4;
+  width:min(1150px,94vw);
+  max-width:none;
+  max-height:min(94dvh,calc(100dvh - 24px));
+  border-color:#606267;
+  padding:0;
+  overflow:hidden;
+  background:linear-gradient(142deg,#393c40,#2d3034 65%,#272a2e);
+}
+dialog.sound-gallery[open] {display:flex;flex-direction:column}
+dialog.sound-gallery[data-bank="guitar"] {--accent:#ffae77}
+dialog.sound-gallery[data-bank="vocal"] {--accent:#95ddff}
+dialog.sound-gallery[data-bank="lead"] {--accent:#c1b7ff}
+dialog.sound-gallery[data-bank="bass"] {--accent:#ffc777;width:min(790px,94vw)}
+.sound-gallery .dialog-head {margin:0;padding:14px var(--edge) 8px;flex:none}
+.sound-gallery .dialog-head h2 {font-size:clamp(22px,2.5vw,29px)}
+.sound-gallery #modal-content {display:flex;flex-direction:column;min-height:0}
+.gallery-filters {display:flex;align-items:center;gap:6px;padding:4px var(--edge) 15px;flex:none;overflow-x:auto;scrollbar-width:none}
+.gallery-filters button {flex:none;min-height:36px;padding:0 16px;gap:6px;font-size:14px;font-weight:720;border:1px solid #191b1f;background:linear-gradient(#44474b,#383b3e);box-shadow:inset 0 1px #fff2,0 2px #191a1c}
+.gallery-filters small {font:500 11px var(--mono);opacity:.82}
+.gallery-filters button:last-child {margin-left:auto}
+.gallery-filters svg,.gallery-star svg {width:16px;height:16px}
+.gallery-filters [aria-pressed=true] {background:var(--accent);border-color:#0003;color:#15191c}
+.gallery-filters [aria-pressed=true] svg {fill:currentColor}
+.gallery-grid {
+  flex:auto;
+  position:relative;
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  align-content:start;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-color:#606368 #202226;
+  gap:clamp(8px,1vw,13px);
+  border-block:1px solid #151619;
+  background:#202226;
+  box-shadow:inset 0 3px 9px #101215aa;
+  padding:16px var(--edge) 18px;
+  scroll-padding-block:14px;
+  min-height:0;
+}
+.sound-gallery[data-bank=bass] .gallery-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+.gallery-tile {position:relative;min-width:0}
+.gallery-pick {
+  width:100%;
+  height:100%;
+  flex-direction:column;
+  position:relative;
+  isolation:isolate;
+  padding:12px 4px 11px;
+  gap:4px;
+  border:1px solid #505357;
+  border-radius:12px;
+  box-shadow:inset 0 1px #ffffff18,0 3px #0f1012;
+  background:radial-gradient(ellipse at 50% 25%,color-mix(in srgb,var(--tint) 17%,transparent),transparent 68%),linear-gradient(155deg,#33363a,#23262a);
+}
+.gallery-pick canvas {
+  display:block;
+  width:min(68%,clamp(82px,12.2svh,136px));
+  height:auto;
+  aspect-ratio:5/4;
+  filter:drop-shadow(0 4px 4px #0007);
+  margin-bottom:5px;
+}
+.gallery-pick small {position:absolute;left:10px;top:10px;font:500 11px var(--mono);color:#c4c6cc}
+.gallery-pick b {font-size:clamp(14px,1.3vw,17px);line-height:1.1;letter-spacing:-.035em}
+.gallery-pick span {font:500 10px var(--mono);text-transform:uppercase;color:var(--tint);letter-spacing:.12em}
+.gallery-pick[aria-pressed=true] {
+  border-color:var(--tint);
+  box-shadow:inset 0 0 0 1px var(--tint),inset 0 0 28px color-mix(in srgb,var(--tint) 19%,transparent),0 2px #121315;
+  background:linear-gradient(color-mix(in srgb,var(--tint) 23%,#2c2f32),#24272a);
+}
+.gallery-pick>svg {display:none}
+.gallery-pick[aria-pressed=true] small {display:none}
+.gallery-pick[aria-pressed=true]>svg {
+  display:block;position:absolute;left:9px;top:9px;width:18px;height:18px;background:var(--tint);color:#121515;border-radius:50%;padding:3px;stroke-width:3
+}
+.gallery-star {position:absolute;top:1px;right:1px;min-height:38px;width:38px;color:#c3c6ca}
+.gallery-star[aria-pressed=true] {color:#ffd173}
+.gallery-star[aria-pressed=true] svg {fill:currentColor}
+.gallery-bar {display:flex;align-items:center;gap:10px;padding:13px var(--edge) 16px;box-shadow:inset 0 1px #fff2;min-width:0}
+.gallery-bar>div {margin-right:auto}
+.gallery-bar b,.gallery-bar span {display:block}
+.gallery-bar b {color:var(--tint);font-size:17px;letter-spacing:-.03em}
+.gallery-bar span {font-weight:500;color:#d6d7da;font-size:13px;margin-top:2px}
+.gallery-bar .small {min-height:42px;padding-inline:18px;font-size:15px}
+.gallery-bar .gallery-done {background:var(--mint);color:#132e2a;box-shadow:0 2px 0 #28534a}
+.empty-bank {grid-column:1/-1;display:grid;justify-items:center;gap:8px;padding:clamp(15px,6svh,70px) 10px;text-align:center}
+.empty-bank svg {color:#f4c26a;width:28px;height:28px}
+.empty-bank span {font-size:14px;color:#c5c8cb}
+@media(hover:hover) {
+  .gallery-pick:hover {border-color:var(--tint);filter:brightness(1.12)}
+  .gallery-star:hover {color:#ffe29d}
+  .gallery-filters button:hover {filter:brightness(1.12)}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .gallery-pick {transition:border-color .14s,filter .14s,transform .1s}
+  .gallery-pick:active {transform:translateY(2px)}
+}
+@media(max-width:1000px) {
+  .gallery-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .gallery-filters button {padding:0 12px}
+}
+@media(max-width:720px) {
+  .sound-gallery .dialog-head {padding-top:8px}
+  .gallery-filters {gap:5px;padding-bottom:11px}
+  .gallery-filters button {padding:0 10px;font-size:13px}
+  .gallery-filters [data-family=Favorites] span {display:none}
+  .gallery-grid {grid-template-columns:repeat(3,minmax(0,1fr));padding-block:12px}
+  .gallery-bar {padding-block:9px 11px;gap:7px}
+  .gallery-bar .small {font-size:13px;padding-inline:11px}
+  .gallery-star {min-height:42px;width:42px}
+  .gallery-pick canvas {margin-top:5px}
+}
+@media(max-width:560px) {
+  dialog.sound-gallery {width:calc(100vw - 16px);max-height:calc(100dvh - 18px);--edge:10px}
+  .sound-gallery .dialog-head {padding-left:15px}
+  .sound-gallery .gallery-grid,.sound-gallery[data-bank=bass] .gallery-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .gallery-pick {padding:9px 3px}
+  .gallery-pick b {font-size:15px}
+  .gallery-pick canvas {width:min(64%,96px);margin-top:9px}
+  .gallery-filters button {font-size:12px;padding:0 8px;gap:4px;min-height:38px}
+  .gallery-filters [data-family=Favorites] small {display:none}
+  .gallery-filters button:last-child {min-width:36px}
+  .gallery-bar b {font-size:15px}
+  .gallery-bar span {font-size:12px;line-height:1.2}
+  .gallery-bar .small {padding-inline:10px}
+  #studio #edit:has(.show-gallery) #editor-tools {gap:5px}
+  #editor-tools .show-gallery {gap:4px}
+}
+@media(max-width:430px) {
+  .gallery-bar .small svg {display:none}
+  .gallery-filters button {padding-inline:6px}
+  .gallery-filters button:first-child small {display:none}
+}
+@media(max-width:366px) {
+  .gallery-filters {flex-wrap:wrap}
+  .gallery-filters button {padding-inline:5px;font-size:11px}
+  .gallery-bar .small {padding-inline:7px}
+  #edit:has(.show-gallery) .editor-top {gap:4px}
+  #edit:has(.show-gallery) .editor-top .small {padding-inline:5px}
+}
+@media(max-height:520px) and (min-width:561px) {
+  .sound-gallery .dialog-head {padding-block:4px}
+  .gallery-filters {padding-block:3px 8px}
+  .gallery-filters button {min-height:30px}
+  .gallery-grid {grid-template-columns:repeat(5,minmax(0,1fr));padding-block:9px}
+  .gallery-pick canvas {width:70px;margin:6px 0 0}
+  .gallery-pick {padding:6px 4px}
+  .gallery-pick b {font-size:13px}
+  .gallery-bar {padding-block:6px 9px}
+  .gallery-bar .small {min-height:34px}
+}
+
     </style>
   </head>
   <body>
@@ -4055,6 +4430,13 @@ dialog::backdrop {
         <symbol id="icon-prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
         <symbol id="icon-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
         <symbol id="icon-jack" viewBox="0 0 24 24"><path d="m6 15 3 3m-4-2-3 3m6-9 6 6-4 4-6-6zm2 2 9-9 2 2-9 9M16 6l2 2"/></symbol>
+        <symbol id="icon-gallery" viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+        </symbol>
+        <symbol id="icon-star" viewBox="0 0 24 24">
+          <path d="m12 2 3.1 6.45 7.1 1.07-5.1 5 1.2 7.05L12 18.25l-6.3 3.32 1.2-7.05-5.1-5 7.1-1.07Z"/>
+        </symbol>
       </defs>
     </svg>
     <main id="studio" aria-label="Music and Beats">
@@ -6130,31 +6512,79 @@ const liveBanks = (() => {
   return {
     guitar: [
       amp('glass', 'Glass Clean', 'Bright combo · stereo chorus', '#75dfd1', 'Chorus', [18, 60, 21, 22],
-        { low: 66, high: 6450, drive: 1, boost: 6, pre: [800, -1.5], mids: [480, -2], cab: 112, room: 1.1 }),
+        { family: 'Clean', low: 66, high: 6450, drive: 1, boost: 6, pre: [800, -1.5], mids: [480, -2], cab: 112, room: 1.1 }),
       amp('brit', 'Brit Edge', 'Chiming open back · light breakup', '#efa560', 'Echo', [39, 54, 9, 18],
-        { low: 92, high: 5550, drive: 2, boost: 8, pre: [1360, 2.4], mids: [970, 1.3], cab: 135, echo: .136, room: 1.1 }),
+        { family: 'Drive', low: 92, high: 5550, drive: 2, boost: 8, pre: [1360, 2.4], mids: [970, 1.3], cab: 135, echo: .136, room: 1.1 }),
       amp('gold', 'Gold Crunch', 'Pushed mids · vintage 4×12', '#f5c354', 'Echo', [54, 48, 12, 17],
-        { low: 112, high: 5050, drive: 3.6, boost: 11, pre: [940, 3], mids: [780, 2], cab: 106, echo: .235, room: 1.1 }),
+        { family: 'Drive', low: 112, high: 5050, drive: 3.6, boost: 11, pre: [940, 3], mids: [780, 2], cab: 106, echo: .235, room: 1.1 }),
       amp('iron', 'Iron Stack', 'Tight bass · saturated lead', '#ff785e', 'Echo', [69, 52, 6, 11],
-        { low: 153, high: 4530, drive: 6, boost: 18, pre: [1450, 3.8], mids: [520, -3.7], cab: 93, echo: .295, room: 1.1 }),
+        { family: 'Drive', low: 153, high: 4530, drive: 6, boost: 18, pre: [1450, 3.8], mids: [520, -3.7], cab: 93, echo: .295, room: 1.1 }),
       amp('cathedral', 'Cathedral', 'Clean swells · wide repeats', '#af9efb', 'Echo', [22, 56, 56, 71],
-        { low: 76, high: 5720, drive: 1.05, boost: 7, pre: [1360, .6], mids: [620, -1.4], cab: 121, echo: .375, room: 2.9 }),
+        { family: 'Space', low: 76, high: 5720, drive: 1.05, boost: 7, pre: [1360, .6], mids: [620, -1.4], cab: 121, echo: .375, room: 2.9 }),
       amp('jazz', 'Velvet Jazz', 'Dark combo · rounded attack', '#79b9ff', 'Chorus', [23, 32, 11, 19],
-        { low: 58, high: 3720, drive: .9, boost: 6, pre: [410, 2.3], mids: [1280, -1.2], cab: 138, room: 1.1 }),
+        { family: 'Clean', low: 58, high: 3720, drive: .9, boost: 6, pre: [410, 2.3], mids: [1280, -1.2], cab: 138, room: 1.1 }),
+      amp('blues', 'Tweed Blues', 'Small combo · touch-sensitive grit', '#e7aa54', 'Slap', [35, 46, 27, 22],
+        { family: 'Drive', low: 72, high: 4240, drive: 1.75, boost: 10, pre: [650, 2], mids: [1230, 1.3], cab: 144, echo: .092, feedback: 0, room: 1.1 }),
+      amp('fuzz', 'Copper Fuzz', 'Diode fuzz · dense sustain', '#fd8152', 'Echo', [56, 43, 14, 16],
+        { family: 'Drive', low: 107, high: 3910, drive: 5, boost: 15, pre: [790, 2.5], mids: [470, -2.7], cab: 94, echo: .245, fuzz: true, room: 1.1 }),
+      amp('surf', 'Surf Tank', 'Bright offset · spring splash', '#54d4bb', 'Spring', [20, 67, 57, 41],
+        { family: 'Space', low: 90, high: 6170, drive: 1.1, boost: 5, pre: [930, -2], mids: [1920, 1.3], cab: 129, mode: 'spring', room: 1.1 }),
+      amp('snap', 'Country Snap', 'Lean lows · rockabilly slapback', '#ffcd84', 'Slap', [29, 66, 43, 15],
+        { family: 'Clean', low: 98, high: 6780, drive: 1, boost: 7.2, pre: [970, -.6], mids: [2210, 1.8], cab: 115, echo: .114, feedback: 0, room: 1.1 }),
+      amp('acoustic', 'Acoustic Air', 'Open top · soft body resonance', '#bada87', 'Double', [12, 54, 18, 29],
+        { family: 'Clean', low: 69, high: 12400, drive: .95, boost: 2.9, pre: [275, -1.5], mids: [1470, -2.1], cab: 119, room: 1.1 }),
+      amp('phase', 'Slow Phase', 'Four stages · rolling notches', '#bb92fa', 'Phaser', [32, 47, 69, 23],
+        { family: 'Motion', low: 87, high: 5890, drive: 1.6, boost: 7, pre: [1040, 1.5], mids: [435, -.9], cab: 116, mode: 'phase', rate: .26, room: 1.1 }),
+      amp('flange', 'Jet Flange', 'Electric sweep · comb filter', '#66b7ff', 'Flange', [41, 56, 65, 20],
+        { family: 'Motion', low: 91, high: 5760, drive: 2.1, boost: 9.5, pre: [1580, 2.5], mids: [640, -1.2], cab: 124, mode: 'flange', rate: .21, room: 1.1 }),
+      amp('trem', 'Black Trem', 'Pulsing combo · vintage bias', '#ec9eb6', 'Tremolo', [30, 52, 72, 31],
+        { family: 'Motion', low: 72, high: 4980, drive: 1.35, boost: 6.5, pre: [580, .7], mids: [1210, 1.4], cab: 118, mode: 'trem', rate: 4.35, room: 1.1 }),
+      amp('wah', 'Funk Wah', 'Pick-sensitive envelope sweep', '#9adb76', 'Wah', [26, 57, 76, 12],
+        { family: 'Motion', low: 94, high: 6030, drive: 1.35, boost: 6.5, pre: [1150, 1.7], mids: [570, -1.7], cab: 122, mode: 'wah', room: 1.1 }),
+      amp('bloom', 'Stereo Bloom', 'Wide chorus · ambient wash', '#f299cc', 'Chorus', [15, 49, 57, 79],
+        { family: 'Space', low: 79, high: 6220, drive: 1.1, boost: 6.1, pre: [1010, .3], mids: [365, -1.6], cab: 116, diffuse: true, room: 2.9 }),
+      amp('horizon', 'Horizon', 'Worship lead · drifting echoes', '#818ffc', 'Echo', [36, 58, 57, 59],
+        { family: 'Space', low: 99, high: 5140, drive: 2.15, boost: 8, pre: [1350, 1.4], mids: [570, -.8], cab: 102, echo: .332, feedback: .53, diffuse: true, room: 2.9 }),
+      amp('wide', 'Crystal Wide', 'Clean stereo · twin voices', '#94eee9', 'Double', [15, 63, 65, 26],
+        { family: 'Motion', low: 82, high: 7410, drive: 1.05, boost: 5.6, pre: [1150, -.8], mids: [420, -2.9], cab: 113, room: 1.1 }),
     ],
     vocal: [
       mic('clean', 'Studio Clean', 'Natural presence · light room', '#84dcfe', 'Echo', [40, 53, 0, 12],
-        { low: 76, high: 18300, mids: [2800, 1.5], echo: .175, room: 1.1 }),
+        { family: 'Studio', low: 76, high: 18300, mids: [2800, 1.5], echo: .175, room: 1.1 }),
       mic('warm', 'Warm Tape', 'Soft saturation · short slap', '#ffae71', 'Echo', [55, 39, 29, 24],
-        { low: 91, high: 10700, mids: [320, 1.6], tape: 1.65, echo: .098, room: 1.1 }),
+        { family: 'Studio', low: 91, high: 10700, mids: [320, 1.6], tape: 1.65, echo: .098, room: 1.1 }),
       mic('double', 'Double Track', 'Wide doubles · gentle detune', '#a59bf9', 'Double', [48, 55, 61, 18],
-        { low: 105, high: 14500, mids: [420, -1.6], room: 1.1 }),
+        { family: 'Motion', low: 105, high: 14500, mids: [420, -1.6], room: 1.1 }),
       mic('air', 'Air Plate', 'Silky highs · long, diffuse tail', '#8dedce', 'Double', [51, 64, 18, 62],
-        { low: 110, high: 17000, mids: [365, -2.2], room: 2.9 }),
+        { family: 'Space', low: 110, high: 17000, mids: [365, -2.2], room: 2.9 }),
       mic('echo', 'Tape Echo', 'Dark repeats · spacious lead', '#f2cb73', 'Echo', [47, 52, 62, 39],
-        { low: 96, high: 13700, mids: [2160, 1.1], tape: 1.25, echo: .348, room: 2.9 }),
+        { family: 'Space', low: 96, high: 13700, mids: [2160, 1.1], tape: 1.25, echo: .348, room: 2.9 }),
       mic('radio', 'AM Radio', 'Narrow band · gritty broadcast', '#f48da4', 'Echo', [65, 60, 13, 8],
-        { low: 345, high: 3370, mids: [1600, 3.6], tape: 3.2, echo: .122, room: 1.1 }),
+        { family: 'Texture', low: 345, high: 3370, mids: [1600, 3.6], tape: 3.2, echo: .122, room: 1.1 }),
+      mic('velvet', 'Velvet Lead', 'Rich low mids · soft harmonics', '#f188b5', 'Double', [62, 43, 12, 27],
+        { family: 'Studio', low: 61, high: 12600, mids: [355, 1.5], tape: 1.3, room: 1.1 }),
+      mic('lift', 'Air Lift', 'Bright presence · breath detail', '#88e9f0', 'Chorus', [49, 71, 12, 22],
+        { family: 'Studio', low: 124, high: 19200, mids: [460, -2.7], room: 1.1 }),
+      mic('stage', 'Live Stage', 'Forward mids · close, dry vocal', '#ffc36b', 'Slap', [72, 52, 0, 0],
+        { family: 'Studio', low: 125, high: 11850, mids: [1930, 2.5], echo: .078, feedback: 0, room: 1.1 }),
+      mic('swirl', 'Slow Swirl', 'Sweeping phase · stereo motion', '#b496f5', 'Phaser', [49, 53, 68, 31],
+        { family: 'Motion', low: 95, high: 13600, mids: [730, -1.3], mode: 'phase', rate: .17, room: 1.1 }),
+      mic('jet', 'Silver Jet', 'Tight flange · metallic sheen', '#a3cffd', 'Flange', [52, 55, 59, 17],
+        { family: 'Motion', low: 99, high: 12300, mids: [1820, 1.2], mode: 'flange', rate: .32, room: 1.1 }),
+      mic('pulse', 'Stereo Pulse', 'Rhythmic left-right movement', '#fa877b', 'Pulse', [47, 50, 78, 20],
+        { family: 'Motion', low: 87, high: 15600, mids: [360, -1.4], mode: 'pan', rate: 1.65, room: 1.1 }),
+      mic('choir', 'Choir Hall', 'Choral width · spacious worship', '#88d9b1', 'Chorus', [43, 54, 67, 72],
+        { family: 'Space', low: 89, high: 14500, mids: [760, -.8], diffuse: true, room: 2.9 }),
+      mic('slap', 'Slap Room', 'Single repeat · vintage studio', '#e6ad77', 'Slap', [52, 48, 53, 28],
+        { family: 'Space', low: 96, high: 9400, mids: [1200, 1.5], tape: 1.37, echo: .126, feedback: 0, room: 1.1 }),
+      mic('sky', 'Sky Trail', 'Long repeats · drifting hall', '#ada1fb', 'Echo', [53, 61, 58, 71],
+        { family: 'Space', low: 114, high: 16200, mids: [550, -1.3], echo: .372, feedback: .55, diffuse: true, room: 2.9 }),
+      mic('cassette', 'Cassette', 'Tape flutter · worn top end', '#d3b18c', 'Flutter', [63, 39, 82, 18],
+        { family: 'Texture', low: 151, high: 4790, mids: [1540, 1.2], tape: 2.25, mode: 'flutter', room: 1.1 }),
+      mic('crush', 'Bit Crush', 'Stepped waveform · digital grit', '#cfec66', 'Crush', [64, 58, 72, 20],
+        { family: 'Texture', low: 175, high: 7060, mids: [1280, 1.8], mode: 'crush', room: 1.1 }),
+      mic('robot', 'Robot Ring', 'Ring modulation · metallic voice', '#79c6e6', 'Ring', [58, 53, 74, 19],
+        { family: 'Texture', low: 138, high: 8120, mids: [1100, 1.8], mode: 'ring', room: 1.1 }),
     ],
   };
 })();
@@ -6227,7 +6657,10 @@ function createLiveFX(ctx, kind, index, values = liveBanks[kind][index].controls
   input.channelCountMode = 'explicit';
   // Match the useful ranges of clean and saturated amps, then catch only
   // the hottest sums of direct sound and repeats before they hit a recorder.
-  const levelTrim = { brit: .88, gold: .78, iron: 1.19, jazz: .88, cathedral: .85 };
+  const levelTrim = {
+    brit: .88, gold: .78, iron: 1.19, jazz: .88, cathedral: .85,
+    blues: .83, snap: .93, surf: .9, horizon: .78, pulse: 1.05, bloom: .91,
+  };
   const sum = gain(null, .42 * (levelTrim[patch.id] ?? 1));
   const output = gain(curve(sum, x => {
     const a = Math.abs(2 * x);
@@ -6240,7 +6673,13 @@ function createLiveFX(ctx, kind, index, values = liveBanks[kind][index].controls
     // the cabinet separately so its colour stays consistent across gains.
     signal = filter(signal, 'peaking', ...patch.pre);
     drive = gain(signal);
-    signal = curve(drive, x => Math.tanh(6 * x * (1 + .12 * Math.tanh(5 * x))), '2x');
+    signal = patch.fuzz
+      ? curve(drive, x => {
+          // Unequal diode thresholds give the fuzz stage an asymmetric knee.
+          const u = Math.max(-1, Math.min(1, x * (x < 0 ? 10 : 6.7)));
+          return u * (1.5 - .5 * u * u);
+        }, '2x')
+      : curve(drive, x => Math.tanh(6 * x * (1 + .12 * Math.tanh(5 * x))), '2x');
     signal = filter(signal, 'highpass', 49);
     trim = gain(signal);
     signal = filter(trim, 'peaking', patch.cab, 2.5, 1.3);
@@ -6267,33 +6706,112 @@ function createLiveFX(ctx, kind, index, values = liveBanks[kind][index].controls
   const body = filter(signal, 'lowshelf', guitar ? 310 : 280);
   const bite = filter(body, 'highshelf', guitar ? 1800 : patch.id === 'radio' ? 1400 : 3900);
   const direct = filter(bite, 'lowpass', patch.high);
-  direct.connect(sum);
+  const dry = gain(direct);
+  dry.connect(sum);
 
-  // Wet-only stereo pair. Echo feedback is band-limited and always below
-  // unity. Short modulated taps never enter the feedback path.
-  const send = filter(filter(direct, 'highpass', 157), 'lowpass', patch.echo ? 3900 : 7650);
+  // Each patch creates only its own parallel effect. Keep the unmodulated
+  // instrument available at every setting, including the widest sweeps.
+  function oscillator(rate) {
+    const source = use(ctx.createOscillator());
+    source.frequency.value = rate;
+    source.start();
+    oscillators.push(source);
+    return source;
+  }
   const pair = use(ctx.createChannelMerger(2));
   const fx = gain(pair, 0);
   fx.connect(sum);
-  const chorus = patch.controls[2].label === 'Chorus';
-  for (let ch = 0; ch < 2; ch++) {
-    const tap = use(ctx.createDelay(.5), send);
-    tap.delayTime.value = patch.echo
-      ? patch.echo * (ch && patch.echo > .18 ? 4 / 3 : 1 - ch * .048)
-      : (chorus ? .013 : .023) + ch * .009;
-    tap.connect(pair, 0, ch);
-    if (patch.echo) {
-      const feedback = gain(filter(tap, 'lowpass', 3050), patch.echo > .18 ? .38 : .14);
-      feedback.connect(tap);
-    } else {
-      const lfo = use(ctx.createOscillator());
-      lfo.frequency.value = (chorus ? .64 : .34) + ch * .09;
-      gain(lfo, (ch ? -1 : 1) * (chorus ? .0017 : .0039)).connect(tap.delayTime);
-      lfo.start();
-      oscillators.push(lfo);
-    }
+  let depth = patch.echo ? .78 : .61;
+  let blend = 0;
+  function stereo(makeChannel) {
+    for (let ch = 0; ch < 2; ch++) makeChannel(ch).connect(pair, 0, ch);
   }
-  const roomFeed = filter(filter(direct, 'highpass', 182), 'lowpass', 5850);
+  if (patch.mode === 'phase') {
+    depth = .59;
+    blend = .4;
+    const sweep = oscillator(patch.rate);
+    stereo(ch => {
+      const cents = gain(sweep, ch ? -1080 : 1080);
+      let shifted = direct;
+      for (const hz of [315, 485, 830, 1510]) {
+        shifted = filter(shifted, 'allpass', hz, 0, .61);
+        cents.connect(shifted.detune);
+      }
+      return shifted;
+    });
+  } else if (patch.mode === 'trem' || patch.mode === 'pan' || patch.mode === 'ring') {
+    const ring = patch.mode === 'ring', pan = patch.mode === 'pan';
+    const modulator = oscillator(ring ? 76 : patch.rate);
+    depth = ring ? 1.15 : pan ? 1.43 : 1.3;
+    blend = .88;
+    stereo(ch => {
+      const trem = gain(direct, ring ? 0 : .54);
+      gain(modulator, ring ? 1 : pan && ch ? -.46 : .46).connect(trem.gain);
+      return trem;
+    });
+  } else if (patch.mode === 'wah') {
+    // Follow the pick envelope before the amp rather than sweeping on a timer.
+    const envelope = filter(curve(input, Math.abs), 'lowpass', 17);
+    envelope.Q.value = -6;
+    const sweep = curve(envelope, x => Math.max(0, x) / (.073 + Math.max(0, x)));
+    const resonance = filter(direct, 'bandpass', 355, 0, 2.45);
+    gain(sweep, 3350).connect(resonance.detune);
+    depth = 2.1;
+    blend = .68;
+    stereo(() => resonance);
+  } else if (patch.mode === 'crush') {
+    // Quantize only the return. Its low-pass takes the edge off high aliases.
+    const stepped = curve(direct, x => Math.round(18 * x) / 18);
+    const grit = filter(stepped, 'lowpass', 5500);
+    depth = .96;
+    blend = .86;
+    stereo(() => grit);
+  } else if (patch.mode === 'spring') {
+    const tank = filter(filter(direct, 'highpass', 315), 'lowpass', 4820);
+    stereo(ch => {
+      let dispersed = tank;
+      for (const hz of [521, 1100, 1240, 2330]) {
+        dispersed = filter(dispersed, 'allpass', hz * (ch ? 1.083 : 1), 0, 2.8);
+      }
+      const tap = use(ctx.createDelay(.1), dispersed);
+      tap.delayTime.value = ch ? .041 : .032;
+      gain(filter(tap, 'lowpass', 3270), -.52).connect(tap);
+      return tap;
+    });
+  } else if (patch.mode === 'flange' || patch.mode === 'flutter') {
+    const flutter = patch.mode === 'flutter';
+    const sweep = oscillator(flutter ? .69 : patch.rate);
+    const wobble = flutter ? oscillator(5.03) : null;
+    depth = flutter ? .96 : .62;
+    blend = flutter ? .86 : .4;
+    stereo(ch => {
+      const tap = use(ctx.createDelay(.04), direct);
+      tap.delayTime.value = flutter ? .009 : .0038;
+      gain(sweep, (ch ? -1 : 1) * (flutter ? .0025 : .0032)).connect(tap.delayTime);
+      if (wobble) gain(wobble, .00027).connect(tap.delayTime);
+      return tap;
+    });
+  } else {
+    const send = filter(filter(direct, 'highpass', 157), 'lowpass', patch.echo ? 3900 : 7650);
+    const chorus = patch.controls[2].label === 'Chorus';
+    stereo(ch => {
+      const tap = use(ctx.createDelay(.5), send);
+      if (patch.echo) {
+        tap.delayTime.value = patch.echo * (ch && patch.echo > .18 ? 4 / 3 : 1 - ch * .048);
+        const repeats = patch.feedback ?? (patch.echo > .18 ? .38 : .14);
+        if (repeats) gain(filter(tap, 'lowpass', 3050), repeats).connect(tap);
+        if (patch.diffuse) gain(oscillator(.34 + ch * .1), .0016).connect(tap.delayTime);
+      } else {
+        tap.delayTime.value = (chorus ? .013 : .023) + ch * .009;
+        const lfo = oscillator((chorus ? .64 : .34) + ch * .09);
+        gain(lfo, (ch ? -1 : 1) * (chorus ? .0017 : .0039)).connect(tap.delayTime);
+      }
+      return tap;
+    });
+  }
+  const roomInput = gain(direct);
+  if (patch.diffuse) gain(fx, .67).connect(roomInput);
+  const roomFeed = filter(filter(roomInput, 'highpass', 182), 'lowpass', 5850);
   const reverb = use(ctx.createConvolver(), roomFeed);
   reverb.normalize = false;
   reverb.buffer = liveRoom(ctx, patch.room);
@@ -6314,7 +6832,8 @@ function createLiveFX(ctx, kind, index, values = liveBanks[kind][index].controls
       adjust(body.gain, (0.5 - t) * 6);
       adjust(bite.gain, (t - .5) * 15);
     } else if (i === 2) {
-      adjust(fx.gain, t * (patch.echo ? .78 : .61));
+      adjust(fx.gain, t * depth);
+      adjust(dry.gain, 1 - t * blend);
     } else if (i === 3) {
       adjust(space.gain, .84 * Math.pow(t, 1.2));
     }
@@ -7010,9 +7529,468 @@ function drawPatchArt(canvas, kind, index, color, voiceId) {
     }
   }
 
-  const i = Math.max(0, Math.min(5, index|0));
-  if (kind==='guitar') amplifier(i);
-  else if (kind==='vocal') microphone(i);
+  // Dedicated guitar and vocal effects. The shared hardware is built up in
+  // layers so every card has its own faceplate, controls and silhouette.
+  function body(x,y,w,h,c=tint,r=3) {
+    round(x+2,y+2,w+2,h+1,ink,r);
+    round(x+2,y+2,w+1,h,blend(c,-0.67),r);
+    round(x,y,w,h,ink,r);
+    round(x+1,y+1,w-2,h-2,c,r-1);
+    box(x+r,y+1,w-r*2,1,blend(c,0.52));
+    box(x+w-3,y+r,2,h-2*r,blend(c,-0.22));
+    box(x+r,y+h-3,w-r*2,2,blend(c,-0.45));
+  }
+  function knob(x,y,r=4,pointer=1,c=warm) {
+    oval(x,y+1,r+1,r+1,ink);
+    oval(x,y,r,r,steel);
+    oval(x,y,r-1,r-1,coal);
+    const p = pointer * Math.PI / 4;
+    path(c,x,y,x+Math.round(r*Math.sin(p)),y-Math.round(r*Math.cos(p)));
+  }
+  function switchCap(x,y) {
+    oval(x,y+1,5,5,ink);
+    oval(x,y,4,4,steel);
+    oval(x,y-1,3,3,silver);
+    box(x-2,y-3,4,1,white);
+    box(x-1,y-1,3,2,steel);
+  }
+  function cables(x,right,y) {
+    for(const [a,d] of [[x,-1],[right,1]]) {
+      box(a+(d<0?-5:0),y-3,6,7,ink);
+      box(a+(d<0?-4:0),y-2,5,5,silver);
+      box(a+(d<0?-4:0),y-2,5,1,white);
+      const out=a+d*10;
+      round(out-3,y-3,7,11,ink);
+      box(Math.min(a+d*4,out),y-2,7,5,ink);
+      box(out-1,y-2,2,9,steel);
+      for(let n=0;n<2;n++)
+        path(ink,out+n,y+7,out+n,y+12,out+2*d+n,y+16,out+2*d+n,y+19,out+n,y+23,a+n,y+23);
+      glint(out,y-7);
+    }
+  }
+  function star(x,y,c) {
+    for (let i=0;i<5;i++) {
+      const a=2*Math.PI*i/5;
+      path(c,x+Math.round(5*Math.sin(a)),y-Math.round(5*Math.cos(a)),
+        x+Math.round(5*Math.sin(a+2.51)),y-Math.round(5*Math.cos(a+2.51)));
+    }
+  }
+  function spiral(x,y,scale,c) {
+    let ax=x, ay=y;
+    for(let j=0;j<=58;j++) {
+      const a=j*0.23, r=(j+7)*scale/65;
+      const bx=x+Math.round(r*Math.sin(a)), by=y+Math.round(r*Math.cos(a));
+      path(c,ax,ay,bx,by);
+      ax=bx; ay=by;
+    }
+  }
+  function meter(x,y) {
+    round(x,y,19,14,ink);
+    box(x+2,y+2,15,9,'#f6b963');
+    box(x+2,y+3,15,7,white);
+    for(let n=0;n<7;n++) box(x+3+n*2,y+4+Math.round(Math.abs(3-n)/2),1,2,n>4 ? red:wood);
+    path(ink,x+9,y+10,x+12,y+4);
+    box(x+7,y+9,5,2,ink);
+  }
+  function jewel(x,y) {
+    for(let j=0;j<12;j++) {
+      const w=11-j;
+      box(x-w,y+j,w*2+1,1,mid);
+      box(x-Math.floor(w/2),y+j,w,1,warm);
+    }
+    for(let j=0;j<5;j++) box(x-7-j,y-5+j,15+2*j,1,tint);
+    path(white,x-11,y,x+11,y,x+7,y-5,x-7,y-5,x-11,y,x,y+11,x+11,y);
+    path(white,x,y+11,x-5,y,x,y-5,x+5,y,x,y+11);
+    glint(x-9,y-6);
+  }
+  function sky(x,y,w,h) {
+    box(x,y,w,h,'#252056');
+    const cx=x+(w>>1);
+    for(let i=0;i<5;i++) {
+      const d=Math.round(Math.sqrt(25-(5-i)**2));
+      box(cx-d,y+2+i,2*d+1,1,'#ffe499');
+      if(i%2===0) box(cx-d,y+11-i,2*d+1,1,'#ff9581');
+    }
+    for(let i=0;i<w;i++) {
+      const d=Math.min(Math.abs(i-6),Math.abs(w-7-i));
+      const ridge=Math.min(h-3,6+Math.floor(d*0.6));
+      box(x+i,y+ridge,1,h-ridge,mid);
+      box(x+i,y+ridge,1,1,'#f4acca');
+      box(x+i,y+h-3,1,3,d>8 ? tint : dark);
+    }
+  }
+  function petals(x,y) {
+    for(const d of [-1,1]) {
+      oval(x+d*3,y,2,2,'#f88caa');
+      oval(x,y+d*3,2,2,'#ffd5df');
+    }
+    oval(x,y,2,2,brass);
+    box(x,y-1,1,1,white);
+  }
+  function pedal(i) {
+    shadow(40,58,31);
+    if(i===7) {
+      // Round germanium fuzz with a copper face and a lightning bolt.
+      cables(18,62,31);
+      oval(40,34,26,25,ink);
+      oval(40,34,24,24,'#953832');
+      oval(40,30,25,24,ink);
+      oval(40,30,24,23,tint);
+      oval(40,30,21,20,mid);
+      oval(40,30,20,19,tint);
+      for(const x of [28,52]) knob(x,24,5,x===28?-1:2);
+      for(let k=0;k<11;k++) {
+        box(40-Math.floor(0.7*k),15+k,6,1,'#853126');
+        box(39-Math.floor(0.2*k),25+k,Math.max(1,7-Math.floor(k*0.65)),1,'#853126');
+        box(40-Math.floor(0.7*k),14+k,6,1,white);
+      }
+      box(34,24,12,2,white);
+      path(white,45,25,37,35,39,25);
+      switchCap(40,43);
+      return;
+    }
+    const wide = i===12||i===13||i===15||i===16;
+    const x=wide?13:21, y=wide?12:5, w=wide?51:35;
+    cables(x,x+w,25);
+    body(x,y,w,55-y,i===13?'#373244':i===16?'#584590':tint,4);
+    if(wide) {
+      for(let j=0;j<4;j++) knob(20+12*j,19,3,-1+j);
+      for(const a of [22,54]) switchCap(a,46);
+      box(36,45,5,3,ink);
+      box(37,45,3,2,i===13?tint:red);
+    } else {
+      knob(30,13,4,-1);
+      knob(46,13,4,1);
+      switchCap(38,45);
+      box(37,10,3,3,red);
+      box(37,10,2,1,white);
+    }
+    if(i===9) {
+      // Spring footplate with pinstriping and a brass sheriff's star.
+      round(24,19,29,17,'#813d28');
+      box(25,21,27,1,brass);
+      box(25,33,27,1,brass);
+      star(38,28,white);
+      for(const a of [26,45]) for(let j=0;j<3;j++) box(a+j,25+2*j,5-j,1,brass);
+      round(24,38,29,13,ink);
+      for(let k=0;k<8;k++) box(26+k*3,40,2,9,steel);
+    } else if(i===11) {
+      oval(38,29,13,10,dark);
+      spiral(38,29,9,warm);
+      glint(47,22);
+      glint(27,35);
+    } else if(i===12) {
+      round(16,25,44,14,dark);
+      for(let j=0;j<3;j++) box(19+j*3,28+3*j,14-j*3,1,tint);
+      path(white,33,32,54,26,47,37,41,34,38,36,38,33,33,32);
+      path(tint,38,33,54,26,41,34);
+    } else if(i===13) {
+      round(16,25,44,14,ink);
+      for(let j=0;j<40;j++) {
+        box(18+j,32,1,1,steel);
+        box(18+j,31+Math.round(4*Math.sin(j*0.45)),1,2,j>18?tint:white);
+      }
+    } else if(i===15) {
+      path('#335747',16,38,24,31,36,39,48,31,61,29);
+      for (const a of [23,37,51]) {
+        oval(a+4,34,4,2,'#39867c');
+        petals(a,a===37?35:29);
+      }
+    } else if(i===16) sky(16,25,44,15);
+    else {
+      round(24,18,29,22,dark);
+      jewel(38,26);
+    }
+  }
+  function guitarRig(i) {
+    if(i===10) {
+      strings('pluck');
+      for (const [x,y] of [[56,51],[17,21]]) {
+        path(mid,x-7,y+3,x+4,y-7);
+        oval(x-1,y-4,2,4,tint);
+        oval(x+4,y-2,4,2,mid);
+        path(warm,x-5,y+1,x+4,y-7);
+      }
+      return;
+    }
+    if(i!==6 && i!==8 && i!==14) return pedal(i);
+    shadow(39,58,34);
+    if(i===14) {
+      // Rocking wah treadle with an exposed hinge and toothed rack.
+      cables(22,57,27);
+      body(18,27,41,29,tint,5);
+      for(let j=0;j<18;j++) {
+        const a=22+j, h=j+8;
+        box(a,34-j,1,h,ink);
+        if(j%2===1) box(a,34-j,1,3,silver);
+      }
+      for(let j=0;j<44;j++) {
+        const x=31-Math.floor(j*0.28), y=4+j;
+        box(x,y,31,1,ink);
+        box(x+1,y,28,1,mid);
+        box(x+2,y,26,1,j%4===0 ? steel : ink);
+        box(x+4,y,22,1,j%4===0 ? silver : coal);
+      }
+      path(white,31,4,60,4,49,45);
+      path(warm,31,5,19,47,46,47);
+      bolt(54,35);
+      box(22,49,22,2,ink);
+      return;
+    }
+    if(i===8) {
+      // A spring tank on a coastal cab, with a surfboard and a coiled lead.
+      body(5,24,55,31,tint);
+      round(9,28,47,23,dark);
+      for(let j=0;j<3;j++) for(let k=0;k<45;k++)
+        box(10+k,32+6*j+Math.round(2*Math.sin(k/3+j)),1,2,[warm,tint,mid][j]);
+      box(14,23,37,2,ink);
+      body(9,11,46,11,'#ebe7cb');
+      for (let a=14;a<44;a+=6) bolt(a,16);
+      box(47,14,3,4,red);
+      for(let j=0;j<52;j++) {
+        const cx=69-Math.round(j/5), w=Math.round(7*Math.sin(Math.PI*(j+1)/55)**0.7);
+        box(cx-w-1,j+5,2*w+3,1,ink);
+        box(cx-w,j+5,2*w+1,1,j>=27&&j<=31?brass:white);
+        box(cx-1,j+5,2,1,tint);
+      }
+      glint(58,8);
+      return;
+    }
+    round(27,4,20,10,ink);
+    box(31,7,12,5,wood);
+    body(8,10,60,44,'#ac622d',5);
+    round(11,14,54,8,'#462933');
+    for(let a=16;a<=48;a+=7) bolt(a,18,brass);
+    box(58,17,3,3,red);
+    box(13,23,50,27,'#754338');
+    for(let j=0;j<27;j++) for(let k=0;k<50;k++) {
+      const cone = (k-24)**2+(j-14)**2<150;
+      if((j+k)%3===0 || (j-k)%6===0) box(13+k,23+j,1,1,cone?'#b77348':'#f0bc6a');
+    }
+    for(const x of [10,59]) for(const y of [11,50]) box(x,y,7,3,wood);
+    round(50,25,11,5,ink);
+    path(white,52,28,54,26,55,28,57,26,58,28);
+    glint(10,12);
+  }
+  function handMic(x,y,r,c) {
+    // Angled dynamic mic, ferrule, chrome grille and jack.
+    const p = (u,v)=>[x+Math.round(0.68*u+0.73*v),y+Math.round(-0.73*u+0.68*v)];
+    const strip = (u,v,w,h,b) => {
+      for(let j=0;j<h;j++) for(let k=0;k<w;k++) box(...p(u+k,v+j),2,2,b);
+    };
+    const length = r===10 ? 35 : 27;
+    for(let j=0;j<length;j++) {
+      const w=3+Math.floor(j*3/length);
+      strip(j-length,-w,1,w*2+1,ink);
+      strip(j-length,-w+1,1,w*2-2,c);
+      strip(j-length,-w+1,1,1,silver);
+    }
+    strip(-length,-3,4,7,ink);
+    strip(-length+1,-3,1,6,tint);
+    strip(-15,-2,5,4,ink);
+    strip(-14,-1,2,2,red);
+    oval(x,y,r+1,r+1,ink);
+    oval(x,y,r,r,silver);
+    for(let u=-r;u<=r;u++) for(let v=-r;v<=r;v++) if(u*u+v*v<(r-1)**2) {
+      box(x+u,y+v,1,1,(u+v)%2===0?u+v<0 ? white : tint : u+v<0?steel:coal);
+    }
+    strip(0,-r,3,r*2,ink);
+    strip(1,-r,1,r*2,warm);
+  }
+  function vocalRig(i) {
+    shadow(40,58,32);
+    if(i===6) {
+      // Rose-gold condenser and padded closed-back phones.
+      for(const [r,c] of [[26,ink],[24,tint],[23,mid],[20,ink]])
+        for(let k=-r;k<=r;k++) {
+          const h=Math.round(Math.sqrt(r*r-k*k)*0.85);
+          if(h>0 && (r!==20||h>1)) box(39+k,28-h,1,Math.min(3,h),c);
+        }
+      round(22,55,35,5,ink);
+      box(26,56,27,1,tint);
+      box(36,38,7,19,steel);
+      box(37,38,2,19,silver);
+      body(28,12,20,32,tint,6);
+      round(31,15,14,17,ink,4);
+      for(let j=0;j<7;j++)box(33,17+j*2,10,1,j<3?white:mid);
+      box(37,15,2,16,warm);
+      bolt(38,37);
+      for(const a of [10,53]) {
+        round(a,24,15,20,ink,5);
+        round(a+2,26,11,16,steel,4);
+        round(a+4,25,7,17,mid);
+        box(a+5,28,4,8,tint);
+      }
+      glint(56,10);
+    } else if(i===7||i===8||i===14) {
+      if(i===8) {
+        for (const cx of [10,70]) {
+          for(let j=0;j<44;j++) {
+            const x=cx+Math.round(j*(cx<40?0.5:-0.5)), w=2+Math.floor(j/4);
+            box(x-w,11+j,w*2+1,1,j<24?'#fff1ac3f':'#f99f5230');
+          }
+          round(cx-6,4,12,9,ink);
+          box(cx-4,9,8,3,brass);
+        }
+        round(8,51,64,8,ink);
+        for(let a=11;a<=68;a+=7) box(a,54,4,2,a%2?tint:silver);
+      } else if(i===7) {
+        for(const d of [-1,1]) for(let j=0;j<5;j++) {
+          const a=39+d*(16-j*2), y=20+j*4;
+          path(mid,a,y+11,a+d*12,y+2,a+d*15,y);
+          for(let k=0;k<3;k++) path(k===0 ? white:tint,a,y+8+k,a+d*13,y+k);
+        }
+      } else {
+        oval(21,18,13,13,warm);
+        oval(27,14,12,12,dark);
+        for (const [x,y] of [[11,33],[37,9],[68,25],[54,43]]) glint(x,y);
+        for (let j=0;j<3;j++) path([mid,tint,warm][j],6,47+j*3,50,40+j*3,70,33+j*3);
+      }
+      path(ink,27,44,16,51,16,55,21,59,47,59,53,55,60,55);
+      handMic(50,19,10,i===7?mid:coal);
+      glint(57,11);
+    } else if(i===9) {
+      body(12,6,52,49,'#6a4154');
+      round(16,10,44,24,ink);
+      for(const a of [18,58]) box(a,11,2,21,brass);
+      spiral(38,21,11,tint);
+      spiral(38,21,6,white);
+      for(let j=0;j<4;j++) {
+        box(17,36+j*4,42,3,ink);
+        box(17,36+j*4,42,1,'#bc7371');
+      }
+      for(const a of [15,57]) box(a,54,5,4,ink);
+      glint(61,9);
+    } else if(i===10) {
+      // Ribbon microphone with tapered chrome fins.
+      for(const d of [-1,1]) {
+        path(tint,40+d*15,33,40+d*23,42,40+d*23,49,40+d*15,43);
+        for(let j=0;j<9;j++) {
+          const left = d===-1 ? 17+j : 54-j;
+          box(left-1,41-j,9,6,ink);
+          box(left,41-j,7,4,silver);
+          box(left+(d===-1?1:5),41-j,1,4,white);
+        }
+      }
+      round(24,5,33,39,ink,14);
+      round(25,6,31,37,silver,13);
+      round(27,7,25,33,tint,11);
+      for(let j=0;j<6;j++) {
+        const w = j===0?9:12;
+        box(40-w,13+j*4,w*2,3,ink);
+        box(40-w,13+j*4,w*2,1,white);
+      }
+      box(38,6,4,34,steel);
+      box(38,6,2,34,white);
+      body(30,38,17,9,steel);
+      box(36,49,8,8,ink);
+      box(37,49,3,7,silver);
+      round(26,54,27,5,steel);
+      glint(30,9);
+    } else if(i===11) {
+      round(21,7,35,11,ink,3);
+      box(24,9,29,2,silver);
+      box(26,12,25,4,steel);
+      body(4,15,68,39,'#823b4d');
+      box(7,18,62,33,ink);
+      for (const x of [18,58]) {
+        for (const [r,c] of [[10,steel],[9,tint],[8,ink],[7,steel],[5,coal],[3,ink],[2,mid]]) oval(x,37,r,r,c);
+        knob(x,22,2,1);
+      }
+      round(30,21,17,26,steel);
+      box(31,24,15,17,ink);
+      path(tint,31,32,34,32,36,27,39,38,41,30,43,32,45,32);
+      for(let x=32;x<46;x+=4) box(x,43,2,2,x===32?red:white);
+    } else if(i===12) {
+      for(const x of [17,39,61]) {
+        const y=x===39?3:13;
+        round(x-10,y,21,50-y,ink,9);
+        round(x-9,y+1,19,47-y,tint,8);
+        round(x-7,y+3,15,43-y,dark,7);
+        oval(x,y+11,5,5,'#c598d3');
+        star(x,y+11,white);
+        for(const a of [-5,0,5]) box(x+a-1,y+19,3,27-y,a===0?brass:tint);
+      }
+      round(8,46,64,7,steel);
+      for (const x of [24,40,56]) {
+        round(x-6,27,12,18,ink,5);
+        round(x-4,29,8,11,silver,3);
+        for(let j=0;j<4;j++)box(x-3,31+j*2,6,1,coal);
+        box(x-1,44,2,11,white);
+        round(x-6,53,13,5,ink);
+      }
+      glint(48,8);
+    } else if(i===13) {
+      body(10,9,56,46,'#995943');
+      box(13,13,50,27,'#533944');
+      for(const x of [26,50]) {
+        oval(x,20,12,12,ink);
+        oval(x,20,11,11,silver);
+        oval(x,20,9,9,warm);
+        for(const [u,v] of [[0,-5],[5,3],[-5,3]]) oval(x+u,20+v,3,3,coal);
+        bolt(x,20);
+      }
+      path(tint,15,22,26,36,51,36,61,22);
+      round(30,31,17,8,ink);
+      box(32,33,13,3,silver);
+      meter(15,40);
+      for(const a of [41,51,60]) knob(a,46,3,-1);
+      glint(17,9);
+    } else if(i===15) {
+      body(7,13,62,39,tint);
+      round(10,16,56,25,ink);
+      box(12,18,52,21,white);
+      for(let j=0;j<3;j++) box(12,25+j*4,52,4,['#f0b253','#ef6551','#4793a1'][j]);
+      round(18,22,40,13,ink,6);
+      for(const a of [24,51]) {
+        oval(a,28,4,4,silver);
+        bolt(a,28);
+      }
+      box(31,25,13,7,'#855044');
+      box(33,26,8,5,wood);
+      box(39,26,1,5,warm);
+      for(let j=0;j<8;j++) box(21-j/2,43+j,34+j,1,mid);
+      for(const a of [23,29,47,53]) oval(a,47,2,2,ink);
+      for(const a of [11,65])bolt(a,47);
+    } else if(i===16) {
+      body(18,4,40,52,tint,5);
+      round(22,8,32,25,steel);
+      box(25,11,26,19,ink);
+      for(let j=0;j<6;j++) {
+        const h=[3,5,2,6,4,2][j];
+        for(let k=0;k<h;k++) box(26+j*4,27-k*2,3,1,k===5?red:tint);
+      }
+      box(24,39,12,4,ink);
+      box(28,35,4,12,ink);
+      for(const a of [43,51]) {
+        oval(a, a===43?43:39,3,3,ink);
+        oval(a,a===43?42:38,2,2,red);
+      }
+      for(const a of [33,40]) box(a,50,5,2,dark);
+      glint(21,5);
+    } else {
+      box(38,6,3,11,silver);
+      oval(39,6,4,4,ink);
+      oval(39,6,3,3,red);
+      box(38,4,2,2,white);
+      for(const a of [8,61]) body(a,23,8,18,tint);
+      body(15,14,46,34,silver,6);
+      round(19,19,38,16,ink,5);
+      for(const a of [28,47]) {
+        oval(a,26,5,5,mid);
+        oval(a,26,3,3,tint);
+        box(a-2,24,2,3,white);
+      }
+      round(26,37,24,7,ink);
+      for(let j=0;j<5;j++) box(29+j*4,38,2,5,tint);
+      for(let j=0;j<3;j++) box(30,50+j*2,17,2,j%2?silver:ink);
+      round(21,55,35,5,steel);
+    }
+  }
+
+  const i = Math.max(0, Math.min(17, index|0));
+  if (kind==='guitar') i < 6 ? amplifier(i) : guitarRig(i);
+  else if (kind==='vocal') i < 6 ? microphone(i) : vocalRig(i);
   else if (['pluck','swell','pick','bow'].includes(voiceId)) strings(voiceId);
   else if (['flute','brass'].includes(voiceId)) winds(voiceId==='flute');
   else keyboard(voiceId);
@@ -7507,6 +8485,149 @@ const liveNames = { guitar: 'Guitar', vocal: 'Vocals' };
 const pianoShortcuts = 'awsedftgyhujkolp;';
 const drumColors = ['#ff9260', '#ffbe72', '#8ee2cd', '#8acfee'];
 
+// Favorites are local to this browser. Store stable IDs so catalog additions
+// leave favorites intact and the same voice is starred in Chords and Lead.
+const favoriteKey = 'musicandbeats.favorites.1';
+const favorites = new Set();
+try {
+  const saved = JSON.parse(localStorage.getItem(favoriteKey));
+  if (Array.isArray(saved)) for (const id of saved) if (typeof id === 'string') favorites.add(id);
+} catch {}
+
+function openGallery(kind, patches, initial, colorOf, choose) {
+  const live = liveKinds.includes(kind);
+  const family = p => p.family || p.category;
+  const key = p => (live ? kind : 'voice') + '/' + p.id;
+  const starred = p => favorites.has(key(p));
+  const groups = [...new Set(patches.map(family))];
+  let current = initial, filter = 'All';
+  const label = {guitar:'Guitar FX', vocal:'Vocal FX', chords:'Chord sounds', bass:'Bass sounds', lead:'Lead sounds'}[kind];
+  $('#modal-title').textContent = label;
+  content.innerHTML =
+    '<div class="gallery-filters" role="group" aria-label="Filter sounds"></div>' +
+    '<div class="gallery-grid" role="group" aria-label="Available sounds"></div>' +
+    '<div class="gallery-bar"><div aria-live="polite"><b></b><span></span></div>' +
+    '<button class="gallery-preview small">' + icon('volume-2') + 'Preview</button>' +
+    '<button class="gallery-done small">' + icon('check') + 'Done</button></div>';
+  const grid = $('.gallery-grid'), filters = $('.gallery-filters'), bar = $('.gallery-bar');
+  const preview = bar.querySelector('.gallery-preview');
+  const empty = document.createElement('div');
+  empty.className = 'empty-bank';
+  empty.innerHTML = icon('star') + '<b>No favorites yet</b><span>Tap the star on a sound to keep it here.</span>';
+  const tiles = patches.map((p, i) => {
+    const tile = document.createElement('div');
+    tile.className = 'gallery-tile';
+    tile.style.setProperty('--tint', colorOf(p));
+    const pick = document.createElement('button');
+    pick.className = 'gallery-pick';
+    pick.setAttribute('aria-label', p.name);
+    pick.setAttribute('aria-description', family(p) + '. ' + p.description);
+    pick.title = p.description;
+    pick.innerHTML = '<small>' + String(i + 1).padStart(2,'0') + '</small><canvas aria-hidden="true"></canvas>' +
+      '<b>' + p.name + '</b><span>' + family(p) + '</span>' + icon('check');
+    drawPatchArt(pick.querySelector('canvas'), kind, i, colorOf(p), p.id);
+    pick.onclick = () => {
+      current = i;
+      choose(i);
+      showActive();
+    };
+    const star = document.createElement('button');
+    star.className = 'gallery-star';
+    star.innerHTML = icon('star');
+    star.onclick = () => {
+      if (starred(p)) favorites.delete(key(p));
+      else favorites.add(key(p));
+      try { localStorage.setItem(favoriteKey, JSON.stringify([...favorites])); }
+      catch { notify('Favorites will stay in this tab.'); }
+      updateFilter(false);
+      if (tile.hidden) filters.lastChild.focus({preventScroll:true});
+    };
+    tile.append(pick, star);
+    grid.append(tile);
+    return {tile, pick, star};
+  });
+  grid.append(empty);
+  function showActive() {
+    const p = patches[current];
+    tiles.forEach(({pick}, i) => setPressed(pick, i === current));
+    bar.style.setProperty('--tint', colorOf(p));
+    bar.querySelector('b').textContent = p.name;
+    bar.querySelector('span').textContent = p.description;
+  }
+  function updateFilter(reset) {
+    let count = 0;
+    tiles.forEach(({tile, star}, i) => {
+      const p = patches[i], saved = starred(p);
+      tile.hidden = filter === 'Favorites' ? !saved : filter !== 'All' && family(p) !== filter;
+      setPressed(star, saved);
+      star.setAttribute('aria-label', (saved ? 'Unstar ' : 'Star ') + p.name);
+      if (!tile.hidden) count++;
+    });
+    empty.hidden = count !== 0;
+    for (const button of filters.children) {
+      setPressed(button, button.dataset.family === filter);
+      if (button.dataset.family === 'Favorites')
+        button.querySelector('small').textContent = patches.filter(starred).length;
+    }
+    // Keep filters under the pointer when switching to a shorter bank.
+    if (reset) {
+      grid.scrollTop = 0;
+      if (filter === 'All') dialog.style.removeProperty('margin-top');
+    }
+  }
+  for (const name of ['All', ...(groups.length > 1 ? groups : []), 'Favorites']) {
+    const button = document.createElement('button');
+    button.dataset.family = name;
+    button.setAttribute('aria-label', name);
+    button.innerHTML = name === 'Favorites' ? icon('star') + '<span>Favorites</span><small></small>' :
+      name === 'All' ? 'All <small>' + patches.length + '</small>' : name;
+    button.onclick = () => {
+      if (filter === 'All' && name !== 'All') dialog.style.marginTop = dialog.getBoundingClientRect().top + 'px';
+      filter = name;
+      updateFilter(true);
+    };
+    filters.append(button);
+  }
+  // Selecting a tile applies it immediately. Only the explicit Preview button
+  // plays a demo into a connected rig, never into the recording tap.
+  preview.hidden = busyTaking();
+  preview.onclick = () => {
+    if (busyTaking()) return;
+    if (live) previewFX(kind);
+    else player.audition(kind, activeDegree());
+  };
+  bar.querySelector('.gallery-done').onclick = () => dialog.close();
+  grid.onkeydown = e => {
+    const target = e.target.closest('.gallery-pick');
+    if (!target || !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)) return;
+    const visible = tiles.filter(({tile}) => !tile.hidden).map(({pick}) => pick);
+    const col = visible.filter(p => p.parentElement.offsetTop === visible[0].parentElement.offsetTop).length;
+    const index = visible.indexOf(target);
+    const next = {ArrowLeft:index-1, ArrowRight:index+1, ArrowUp:index-col, ArrowDown:index+col,
+      Home:0, End:visible.length-1}[e.key];
+    e.preventDefault();
+    visible[next]?.focus();
+  };
+  showActive();
+  updateFilter(true);
+  clearExpression();
+  const recenter = () => dialog.style.removeProperty('margin-top');
+  window.addEventListener('resize', recenter);
+  dialog.classList.add('sound-gallery');
+  dialog.dataset.bank = kind;
+  dialog.addEventListener('close', () => {
+    window.removeEventListener('resize', recenter);
+    recenter();
+    dialog.classList.remove('sound-gallery');
+    delete dialog.dataset.bank;
+    if (grid.isConnected) content.replaceChildren();
+  }, {once:true});
+  dialog.showModal();
+  tiles[current].pick.focus({preventScroll:true});
+  tiles[current].pick.scrollIntoView({block:'nearest'});
+}
+
+
 // Swipe across the instrument, use the arrows or jump straight to a patch.
 function patchReel(kind, patches, initial, select) {
   let index = initial, drag, blockClick = false;
@@ -7523,6 +8644,14 @@ function patchReel(kind, patches, initial, select) {
   const rail = reel.querySelector('.patch-strip'), dots = reel.querySelector('.patch-dots');
   const palette = { Keys: '#ffc574', Synth: '#93e1ca', Winds: '#85cefa', Brass: '#ffa969',
     Strings: '#f69e80', Choir: '#b0a2ff', Bass: '#ffbd68' };
+  const colorOf = p => p.color || palette[p.category] || '#ffe3ae';
+  const gallery = document.createElement('button');
+  gallery.className = 'small show-gallery';
+  gallery.setAttribute('aria-haspopup', 'dialog');
+  gallery.innerHTML = icon('gallery') + 'Gallery';
+  gallery.onclick = () => openGallery(kind, patches, index, colorOf, choose);
+  editorTools.prepend(gallery);
+  dots.style.setProperty('--count', patches.length);
   function choose(n, focus = false) {
     index = wrap(n);
     paint();
@@ -7538,7 +8667,7 @@ function patchReel(kind, patches, initial, select) {
       card.setAttribute('aria-label', p.name);
       setPressed(card, delta === 0);
       card.tabIndex = delta ? -1 : 0;
-      const color = p.color || palette[p.category] || '#ffe3ae';
+      const color = colorOf(p);
       card.style.setProperty('--tint', color);
       card.innerHTML = '<canvas aria-hidden="true"></canvas><span><small>' +
         (p.category || (kind === 'guitar' ? 'Amp' : 'Vocal')) + ' · ' +
@@ -8082,6 +9211,13 @@ function syncInputButtons() {
     b.classList.toggle('muted', s.muted);
   }
 }
+const dockStatus = matchMedia('(min-width:1010px) and (min-height:521px)');
+function positionStatus() {
+  const anchor = $(dockStatus.matches ? 'header .grill' : '.tracks');
+  anchor.after($('#live-notice'));
+}
+dockStatus.addEventListener('change', positionStatus);
+positionStatus();
 function refreshLive() {
   syncInputButtons();
   const area = $('#live-notice');
@@ -8929,6 +10065,8 @@ $$('[data-open]').forEach(
 $('#done').onclick = () => openTrack(null);
 
 function renderEditor() {
+  // Input disconnects and recording completion can replace the reel while browsing.
+  if (dialog.open && dialog.classList.contains('sound-gallery')) dialog.close();
   editor.classList.toggle('live-panel', liveKinds.includes(track));
   editor.hidden = !track;
   editor.dataset.editor = track || '';
@@ -9932,7 +11070,7 @@ function settings() {
     '<div class="row"><b>Lead MIDI input</b><button class="small" id="midi-connect"></button></div>' +
     '<p id="midi-status"></p>' +
     '<details class="install-guide"><summary>Guitar &amp; vocals</summary>' +
-    '<p>Plug in your interface and headphones, then choose Guitar or Vocals. Tap Connect and allow microphone access. Use Input to pick the device and channel. Swipe a preset to change the sound.</p>' +
+    '<p>Plug in your interface and headphones, then choose Guitar or Vocals. Tap Connect and allow microphone access. Use Input to pick the device and channel. Swipe to change sounds or open Gallery to compare effects. Star your favorites for quick access.</p>' +
     '<p>Monitor plays live effects. Leave it off when using direct monitoring on your interface. Bluetooth can delay what you hear.</p>' +
     '<p>Record captures four bars with effects after four clicks. Record one part at a time. Changing tempo also changes the pitch of the takes. Use Save jam before closing to keep them.</p>' +
     '<p>Audio stays on this device. Hiding this tab disconnects the input.</p></details>' +
