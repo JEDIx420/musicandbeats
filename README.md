@@ -34,6 +34,18 @@
 - Drag **Bend** beside the piano left or right by up to two semitones, or up for vibrato. With no key held it plays a test note. Arrow keys and MIDI pitch bend and modulation also work.
 - **Save** downloads 1–64 bars as WAV or MIDI. The four-bar progression repeats or trims to the requested length. Use **Save jam** and **Open jam** to move the editable arrangement between browsers. Live lead notes and fills are played on top of the loop. Older six-track jams keep their kick, snare and hi-hat edits. Original kit rim steps carry over. Open hats, claps and other percussion are omitted from playback and new exports.
 
+### Guitar and vocals
+
+1. Plug your guitar into the interface’s instrument input or connect a microphone. Connect the interface before opening the [HTTPS studio](https://jedix420.github.io/musicandbeats/), especially on iPad. Use wired headphones and start with the volume low.
+2. Choose **Guitar** or **Vocals**. Swipe across the picture, drag with a mouse or use the arrows to browse six presets per track. **Preview** works without connecting a device. You can also swipe through Chords, Bass and Lead.
+3. Press **Connect** and allow microphone access. Open **Input** to choose a device and channel. Check the meter while playing and reduce gain if it turns red. Both tracks can share one interface when the browser exposes two channels. With a mono input, **Switch input** moves it to the other track.
+4. Turn on **Monitor** to hear the effects, then press **Play**. Adjust the four knobs or tap **Bypass**. For the shortest dry monitoring path, use your interface’s direct monitoring and leave **Monitor** off. Bluetooth can add an audible delay. **Input → Record offset** adjusts the timing of recorded takes only. Increase it if your performance sounds late on playback.
+5. Press **Record · 4 bars**. Four clicks lead into bar one. Record one part at a time, then layer the second over the first. Each take is mono with the effects applied. Changing tempo changes its speed and pitch. Tap the name beside a waveform to mute, or use **Mix** to set levels.
+
+**Save jam before closing the tab.** Only the backing is automatically saved. **Save jam** embeds both takes and their mix in the editable file. **Audio loop · WAV** includes the unmuted takes. Each take can also be downloaded separately at its original tempo. MIDI contains only the backing parts.
+
+The studio processes the input on your device. It releases the input when you disconnect or hide the tab. Recording needs a browser with AudioWorklet support. Available devices, channels and latency depend on your browser, system and interface.
+
 ## Install on mobile
 
 Open [Jam Studio](https://jedix420.github.io/musicandbeats/) in your browser. The menu in **Jam settings → Install on your device** includes the steps for your phone, tablet and computer.
@@ -41,10 +53,10 @@ Open [Jam Studio](https://jedix420.github.io/musicandbeats/) in your browser. Th
 - **iPhone and iPad** — In Safari, choose **Share → Add to Home Screen**. Enable **Open as Web App** if shown, then tap **Add**.
 - **Android** — In Chrome, open **⋮** and choose **Install and create shortcut** or **Add to Home screen**, then **Install**.
 
-Launch it once while online to cache the studio and its sounds. Your last jam is saved locally. Use **Save jam** to keep an editable backup before switching devices, browsers or domains. Use **Open jam** to load it again.
+Launch it once while online to cache the studio and its sounds. Your last backing is saved locally. Use **Save jam** to keep an editable backup including audio before switching devices, browsers or domains. Use **Open jam** to load it again.
 
 ## Development
 
 The playable studio lives in `index.html`. The web manifest, icons and service worker use relative paths so the same files work under a GitHub Pages project or at the root of a domain.
 
-Run `node test-studio.mjs` and `node --test test-pages.mjs` with Node 22 to check the audio and export logic, installation assets and offline routes.
+Run `node test-studio.mjs` and `node --test test-pages.mjs test-live-*.mjs` with Node 22 to check recording, project round trips, playback, exports, installation assets and offline routes. The tests use generated signals and require no microphone access.

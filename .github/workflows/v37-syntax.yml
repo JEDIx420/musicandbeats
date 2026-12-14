@@ -29,4 +29,4 @@ jobs:
       - name: Check Jam Studio and Pages routing
         run: |
           node test-studio.mjs
-          node --test test-pages.mjs
+          node --test test-pages.mjs test-live-*.mjs

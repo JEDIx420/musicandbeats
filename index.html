@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#17181a" />
     <title>Music &amp; Beats · Jam Studio</title>
-    <meta name="description" content="Play chords, build a backing track and improvise on a synth keyboard. Make music in your browser and save your loop as WAV or MIDI." />
+    <meta name="description" content="Play chords, record guitar and vocals, and improvise on a synth keyboard. Save your mix as WAV or MIDI." />
     <meta name="apple-mobile-web-app-title" content="Music &amp; Beats" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -3695,6 +3695,211 @@ dialog::backdrop {
   }
 }
 
+/* Two hardware inputs sit beside the four backing and keyboard tracks. */
+#stick .knuckle {
+  background: radial-gradient(circle at 48% 54%, #ce3f0c, #fc601d 48%, #ff9554 63%, #bd380c 76%);
+  box-shadow: 0 4px 0 1px #792807,0 7px 9px #000b,inset 0 2px 2px #fff7,0 0 0 1px #160e07;
+}
+#stick .knuckle:before {background:radial-gradient(#8e3009a0 24%,transparent 36%) 0 0/4px 4px}
+#stick .knuckle:after {background:#ffdf9d;box-shadow:0 0 7px #ffb459}
+#stick.bending .knuckle {filter:brightness(1.18);box-shadow:0 0 15px #ff6a328c,0 3px 0 1px #792807}
+#studio .bend-unit #bend-value {color:#ffab79}
+#studio .tracks {grid-template-columns: repeat(6,minmax(0,1fr));gap:clamp(5px,.65vw,9px)}
+#studio .track {padding-inline:clamp(7px,.84vw,12px);gap:7px;min-width:0;position:relative}
+.track.live-track[data-open="guitar"],.guitar {--accent:#ffad77}
+.track.live-track[data-open="vocal"],.vocal {--accent:#87d7ff}
+#studio .live-track {background:linear-gradient(142deg,color-mix(in srgb,var(--accent) 11%,#26282c),#222428)}
+#studio .track > svg:first-child {width:19px;height:19px}
+#studio .track > svg:last-child {width:13px}
+#studio .track strong {font-size:clamp(13px,1.22vw,16px)}
+.track.plugged small:after,.track.has-take small:after {
+  content:'';display:inline-block;width:6px;height:6px;margin:0 0 2px 6px;
+  border-radius:50%;background:var(--accent);box-shadow:0 0 7px var(--accent);
+}
+.track.plugged small:after {background:#ff7263;box-shadow:0 0 7px #ff7263}
+#studio:has(.live-panel) {margin-top:0}
+#studio .live-panel ~ .keyboard-section {display:none}
+#live-notice {
+  background:#222326;border:1px solid #15161a;border-radius:8px;display:flex;align-items:center;
+  gap:8px;justify-content:space-between;padding:0 10px;margin-top:12px;font:500 11px var(--mono)
+}
+#live-notice span {display:flex;align-items:center;gap:9px}
+#live-notice span:before {content:'';flex:none;width:7px;height:7px;border-radius:50%;background:#ff7061;box-shadow:0 0 8px #ff585d}
+#live-notice button,.take-footer button {min-height:32px;color:#ffb184;font-weight:700;font-size:12px}
+#live-notice button {white-space:nowrap;padding:0 4px}
+#studio .live-panel .editor-top {margin-bottom:12px}
+.live-layout {display:grid;grid-template-columns:minmax(0,1.45fr) minmax(295px,1fr);gap:14px}
+.rig,.live-strip,.take-timeline {min-width:0;border:1px solid #1a1b1c;border-radius:14px;background:linear-gradient(145deg,#2e3033,#26282b);box-shadow:inset 0 1px 0 #ffffff1f,0 1px 1px #ffffff25}
+.rig {padding:10px 11px 0;display:flex;flex-direction:column;justify-content:space-between}
+.live-strip {padding:15px 18px;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.live-strip button:disabled,.fx-actions button:disabled,.device-option:disabled {opacity:.5}
+#edit .live-layout button:active:not(:disabled),.patch-reel button:active {filter:brightness(1.18)}
+.input-heading,.gain-row,.signal-row,.offset-line,.take-lane,.take-footer {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.input-heading .legend {flex:none}
+.device-name {display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:72%;color:#e1e3e7;min-height:26px}
+.device-name:after {content:'⌄';margin-left:7px;color:var(--accent)}
+.live-strip output,.take-footer {font:500 11px var(--mono);color:#c1c7ca}
+.live-strip output {text-align:right;white-space:nowrap;min-width:46px}
+.live-strip .hot {color:#ff7466}
+.gain-row {font-size:13px;color:#dadcde}
+.gain-row input,.routing input {height:26px;width:100%;margin:0;accent-color:var(--accent,var(--mint));cursor:pointer}
+#live-meter {position:relative;flex:1;height:12px;background:#151619;border-radius:3px;overflow:hidden;box-shadow:0 1px 1px #fff2,inset 0 2px 1px #0006}
+#live-meter:before,#live-meter:after {content:'';position:absolute;inset:0}
+#live-meter:before {background:linear-gradient(to right,#60cbbc,#b5ecae 65%,#ffbb60 84%,#ff5d4e 96%);clip-path:inset(0 calc(100% - var(--signal,0%)) 0 0)}
+#live-meter:after {background:repeating-linear-gradient(90deg,transparent 0 6px,#25272a 6px 8px)}
+.input-actions {display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#edit .input-actions button,.record-take {min-height:42px;padding:0 6px;font-weight:760}
+#edit .connect-input:not([aria-pressed=true]) {background:linear-gradient(#b0efdc,#80d7c0);color:#112e29}
+#edit .input-actions button[aria-pressed=true] {border-color:var(--mint);color:var(--mint)}
+.input-hint {font-size:12px;color:#c7cdd1;line-height:1.42;min-height:34px;font-weight:500}
+.input-hint.alert {color:#ffc494}
+.record-take {position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(#4b3739,#3f2f31);border:1px solid #975357;box-shadow:0 2px 0 #131518,inset 0 1px #fff1;border-radius:8px;font-size:14px}
+.record-take:before {content:'';width:11px;height:11px;background:#ff695c;box-shadow:0 0 6px #ff6b5c42;border-radius:50%}
+.record-take.rolling:before {border-radius:2px;background:#fff}
+#record-progress {position:absolute;inset:0 auto 0 0;background:#ba3d3a;width:0;z-index:-1}
+#devices .device-option {width:100%;min-height:44px;margin:8px 0;overflow-wrap:anywhere}
+.routing {margin-top:14px}
+.routing .choices {justify-content:space-between}
+.routing .choices button {flex:1}
+.offset-line {margin-top:12px;font-size:13px}
+.take-timeline {margin-top:12px;padding:6px 12px}
+.take-lane {padding:4px 0}
+.take-lane button {color:var(--accent);min-height:34px;font-size:13px;min-width:86px;justify-content:flex-start}
+.take-lane .clear-take {min-width:32px;justify-content:center;color:#b5b8bc}
+.wave {height:38px;flex:1;position:relative;overflow:hidden;background:repeating-linear-gradient(90deg,#ffffff21 0 1px,transparent 1px 25%),#17191d;border-radius:5px}
+.wave canvas {width:100%;height:100%}
+.wave:after {content:'';position:absolute;inset:0 auto 0 var(--time);width:2px;background:#ffffffbf}
+.is-muted .wave,.is-muted .take-mute {opacity:.5}
+.take-footer {min-height:26px;font-family:var(--sans);font-size:12px}
+.take-footer button {white-space:nowrap;margin-left:auto}
+.patch-reel {display:grid;grid-template-columns:36px minmax(0,1fr) 36px;gap:0 8px;align-items:center;min-width:0;--accent:#a7e5d5;container-type:inline-size}
+.rig .patch-reel {--accent:inherit}
+.patch-window {overflow:hidden;min-width:0;position:relative;border-radius:10px;mask-image:linear-gradient(90deg,transparent,#000 5% 95%,transparent)}
+.patch-strip {display:grid;grid-template-columns:1fr 1.36fr 1fr;gap:9px;touch-action:pan-y;transform:translateX(var(--drag,0));cursor:grab}
+.patch-strip[style*="--drag"] {cursor:grabbing}
+.patch {min-width:0;position:relative;isolation:isolate;display:flex;justify-content:center;align-items:center;gap:9px;padding:8px 10px;min-height:106px;text-align:left;overflow:hidden;
+  background:radial-gradient(ellipse at 28% 92%,color-mix(in srgb,var(--tint) 21%,transparent),transparent 66%),linear-gradient(155deg,#25282f,#191a1f);
+  border-radius:10px;border:1px solid #18191c;box-shadow:inset 0 0 9px #0006;touch-action:pan-y}
+.patch:after {content:'';inset:0;position:absolute;z-index:-1;background:repeating-linear-gradient(transparent 0 2px,#10101a1a 2px 3px);pointer-events:none}
+.patch > * {pointer-events:none}
+.patch canvas {display:block;width:clamp(80px,10cqi,114px);height:auto;aspect-ratio:5/4;flex:none;filter:drop-shadow(0 4px 3px #0005)}
+.patch span {display:block;min-width:0}
+.patch small,.patch b,.patch em {display:block}
+.patch small {font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.09em;color:var(--tint)}
+.patch b {font-size:clamp(15px,2.1cqi,20px);letter-spacing:-.03em;line-height:1.12;margin:4px 0}
+.patch em {font-size:12px;color:#cdd0d4;font-weight:500;font-style:normal;line-height:1.23}
+.patch[aria-pressed=false] {opacity:.68;transform:scale(.94)}
+.patch[aria-pressed=false]:hover {opacity:1}
+.patch[aria-pressed=true] {border-color:var(--tint);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tint) 25%,transparent),inset 0 0 20px #0005}
+.patch:focus-visible {outline-offset:-4px}
+.reel-arrow {min-height:46px;width:100%;color:#eee;border-radius:9px;background:linear-gradient(#44474a,#373a3e);border:1px solid #171819;box-shadow:inset 0 1px #ffffff25,0 2px #1113}
+.reel-arrow:hover {color:var(--accent)}
+.patch-dots {grid-column:1/-1;display:flex;justify-content:center;align-items:center;height:28px}
+.patch-dots button {height:100%;width:min(24px,7%);flex:none}
+.patch-dots button:after {content:'';display:block;height:5px;width:5px;border-radius:5px;background:#7d8186}
+.patch-dots [aria-pressed=true]:after {width:14px;background:var(--accent)}
+@container (max-width:830px) {
+  .patch-strip {grid-template-columns:minmax(0,1fr) minmax(214px,2fr) minmax(0,1fr);gap:5px}
+  .patch {padding-inline:8px;min-height:98px;gap:7px}
+  .patch[aria-pressed=false] span {display:none}
+  .patch[aria-pressed=false] canvas {width:min(90%,84px)}
+}
+@container (max-width:466px) {
+  .patch-strip {grid-template-columns:1fr}
+  .patch[aria-pressed=false] {display:none}
+  .patch {gap:10px;min-height:97px}
+  .patch canvas {width:35%;max-width:92px}
+}
+@container (max-width:308px) {
+  .patch {gap:6px;padding-inline:4px}
+  .patch em {font-size:10px}
+  .patch b {font-size:14px}
+}
+.rig .patch-reel {grid-template-columns:32px minmax(0,1fr) 32px;gap:0 6px}
+.effect-controls {display:flex;align-items:center;justify-content:space-around;padding:3px 0 10px}
+.effect-dial {flex:1;display:grid;justify-items:center;gap:4px;position:relative}
+.effect-dial span {position:relative;display:grid;place-items:center;width:54px;aspect-ratio:1;border-radius:50%;background:conic-gradient(from -135deg,var(--accent) var(--sweep),#17181b var(--sweep) 270deg,transparent 270deg)}
+.effect-dial i {position:absolute;inset:4px;border-radius:50%;box-shadow:inset 0 1px 2px #ffffff58,0 1px 4px #000e,0 0 0 2px #171819;background:linear-gradient(#57585a,#27282a 82%)}
+.effect-dial i:after {content:'';position:absolute;inset:5% 47% 61%;border-radius:1px;background:var(--accent);transform-origin:50% 132%;transform:rotate(var(--turn))}
+.effect-dial input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ns-resize;touch-action:none}
+.effect-dial span:has(:focus-visible) {outline:2px solid var(--orange);outline-offset:3px}
+.effect-dial b {font-size:12px;font-weight:670;line-height:1}
+.effect-dial output {font:500 11px/1 var(--mono);color:var(--accent)}
+.effect-dial:has(input:disabled) {opacity:.38}
+.fx-actions {display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #ffffff18}
+.fx-actions button {min-height:38px;color:#d8dbde;font-size:12px;font-weight:660}
+.fx-actions svg {width:14px}
+.fx-actions button[aria-pressed=true] {color:var(--mint)}
+.fx-actions button:first-child {color:var(--accent)}
+@media(min-width:721px) and (max-width:997px){
+  #studio .track {padding:9px 7px;display:block}
+  #studio .track > svg:first-child {display:none}
+  #studio .track > svg:last-child {position:absolute;right:6px;top:5px;width:12px}
+}
+@media(min-width:998px) {
+  #studio .track {grid-template-columns:auto minmax(0,1fr) auto}
+}
+@media(max-width:720px) {
+  #studio .tracks {grid-template-columns:repeat(4,minmax(0,1fr));row-gap:8px}
+  #studio .track.live-track {grid-column:span 2;display:flex;align-items:center;gap:8px;padding:5px 9px;min-height:39px}
+  #studio .live-track > svg:first-child {display:block;flex-shrink:0}
+  #studio .live-track > svg:last-child {position:static;display:block;margin-left:auto}
+  #studio .live-track span {display:flex;align-items:center;gap:8px;flex:1}
+  #studio .live-track strong {margin-top:0;font-size:13px}
+  .live-layout {grid-template-columns:minmax(0,1fr);gap:10px}
+  #studio:has(.live-panel) .dials {display:none}
+  #studio:has(.live-panel) .control-bank {grid-template-columns:1fr}
+  #studio:has(.live-panel) .transport button {min-height:38px}
+  .live-strip {gap:7px;padding:10px 13px}
+  .input-hint {min-height:0}
+  .effect-dial span {width:47px}
+  .rig {padding:8px 7px 0}
+  .patch-reel {grid-template-columns:32px minmax(0,1fr) 32px;gap:0 6px}
+  .patch-dots {height:24px}
+  .patch-window {mask-image:none}
+  .take-footer {font-size:11px}
+}
+@media(max-width:510px) {
+  #studio .track.live-track {gap:6px;padding:4px 6px}
+  #studio .track.live-track span {display:block}
+  #studio .track.live-track strong {font-size:12px}
+  #studio .track.live-track strong:after {content:none}
+  #studio .live-track > svg:first-child {width:16px}
+  .live-layout {gap:9px}
+  #studio .live-panel {margin-top:11px}
+  #studio .live-panel .editor-top {margin-bottom:9px}
+  #studio:has(.live-panel) .screen {min-height:108px;padding-block:8px;gap:4px}
+  #studio:has(.live-panel) #readout {display:none}
+  #studio:has(.live-panel) #screen-chord {font-size:22px;margin:1px 0}
+  .effect-dial span {width:42px}
+  .effect-controls {padding:0 0 7px}
+  .effect-dial b {font-size:11px}
+  .fx-actions button {min-height:35px}
+  .live-strip .legend {font-size:10px}
+  .take-timeline {padding:4px 7px}
+}
+@media (min-width:590px) and (max-height:520px) {
+  #studio .tracks {grid-template-columns:repeat(6,minmax(0,1fr));row-gap:5px}
+  #studio .track,#studio .track.live-track {grid-column:auto;display:flex;align-items:center;min-height:32px;justify-content:center;padding:4px}
+  #studio .track > svg:first-child,#studio .track > svg:last-child,#studio .track strong {display:none}
+  #studio .track small {font-size:11px}
+  #studio:has(.live-panel) .control-bank {display:grid;grid-template-columns:minmax(0,1fr)}
+  #studio:has(.live-panel) .transport {width:100%}
+  .live-layout {grid-template-columns:minmax(0,1.15fr) minmax(235px,1fr)}
+  #studio:has(.live-panel) header {height:36px}
+  .live-strip {padding:7px 9px;gap:5px}
+  .effect-dial span {width:38px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .patch[aria-pressed=true] {animation:patch-in .18s ease-out}
+  @keyframes patch-in {from {opacity:.65;transform:translateY(3px)}}
+}
+
+@media(max-width:415px){
+  #studio .track:not(.live-track) strong {font-size:0}
+  #studio .track:not(.live-track) strong:after {content:attr(data-short);font-size:12px;letter-spacing:-.025em}
+}
+#modal-content .install-guide + .install-guide {margin-top:0;border-top:none}
     </style>
   </head>
   <body>
@@ -3844,6 +4049,12 @@ dialog::backdrop {
           <path d="M18 6 6 18" />
           <path d="m6 6 12 12" />
         </symbol>
+        <symbol id="icon-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/></symbol>
+        <symbol id="icon-electric" viewBox="0 0 24 24"><path d="M8 11c0-2 1-4 4-4l1 3 6-6m-5 8 6-6 2-3-1-1-3 1-6 6m2 3 3 1c0 3-3 4-5 4-1 3-3 5-6 5l-4-4c0-3 2-5 6-7Zm-6 4 1 1M5 17l2 2"/></symbol>
+        <symbol id="icon-phones" viewBox="0 0 24 24"><path d="M3 16v-4a9 9 0 1 1 18 0v4"/><rect x="3" y="13" width="5" height="8" rx="2"/><rect x="16" y="13" width="5" height="8" rx="2"/></symbol>
+        <symbol id="icon-prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+        <symbol id="icon-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+        <symbol id="icon-jack" viewBox="0 0 24 24"><path d="m6 15 3 3m-4-2-3 3m6-9 6 6-4 4-6-6zm2 2 9-9 2 2-9 9M16 6l2 2"/></symbol>
       </defs>
     </svg>
     <main id="studio" aria-label="Music and Beats">
@@ -3932,6 +4143,7 @@ dialog::backdrop {
         </div>
       </section>
       <div class="tracks" aria-label="Edit sounds and patterns"></div>
+      <div id="live-notice" hidden></div>
       <section id="edit" aria-label="Track editor" hidden>
         <div class="editor-top">
           <h2 id="editor-title"></h2>
@@ -5905,7 +6117,911 @@ function chordEvents(n, step) {
     level: level - i * 0.026,
   }));
 }
+// A strip always has a direct path. Only the parallel returns pass through
+// delays or room convolution. The caller owns monitoring and recording.
+const liveBanks = (() => {
+  function preset(kind, id, name, description, color, effect, values, sound) {
+    const labels = [kind === 'guitar' ? 'Drive' : 'Compress', 'Tone', effect, 'Space'];
+    const controls = labels.map((label, i) => ({ label, value: values[i] }));
+    return { id, name, description, color, controls, ...sound };
+  }
+  const amp = (...args) => preset('guitar', ...args);
+  const mic = (...args) => preset('vocal', ...args);
+  return {
+    guitar: [
+      amp('glass', 'Glass Clean', 'Bright combo · stereo chorus', '#75dfd1', 'Chorus', [18, 60, 21, 22],
+        { low: 66, high: 6450, drive: 1, boost: 6, pre: [800, -1.5], mids: [480, -2], cab: 112, room: 1.1 }),
+      amp('brit', 'Brit Edge', 'Chiming open back · light breakup', '#efa560', 'Echo', [39, 54, 9, 18],
+        { low: 92, high: 5550, drive: 2, boost: 8, pre: [1360, 2.4], mids: [970, 1.3], cab: 135, echo: .136, room: 1.1 }),
+      amp('gold', 'Gold Crunch', 'Pushed mids · vintage 4×12', '#f5c354', 'Echo', [54, 48, 12, 17],
+        { low: 112, high: 5050, drive: 3.6, boost: 11, pre: [940, 3], mids: [780, 2], cab: 106, echo: .235, room: 1.1 }),
+      amp('iron', 'Iron Stack', 'Tight bass · saturated lead', '#ff785e', 'Echo', [69, 52, 6, 11],
+        { low: 153, high: 4530, drive: 6, boost: 18, pre: [1450, 3.8], mids: [520, -3.7], cab: 93, echo: .295, room: 1.1 }),
+      amp('cathedral', 'Cathedral', 'Clean swells · wide repeats', '#af9efb', 'Echo', [22, 56, 56, 71],
+        { low: 76, high: 5720, drive: 1.05, boost: 7, pre: [1360, .6], mids: [620, -1.4], cab: 121, echo: .375, room: 2.9 }),
+      amp('jazz', 'Velvet Jazz', 'Dark combo · rounded attack', '#79b9ff', 'Chorus', [23, 32, 11, 19],
+        { low: 58, high: 3720, drive: .9, boost: 6, pre: [410, 2.3], mids: [1280, -1.2], cab: 138, room: 1.1 }),
+    ],
+    vocal: [
+      mic('clean', 'Studio Clean', 'Natural presence · light room', '#84dcfe', 'Echo', [40, 53, 0, 12],
+        { low: 76, high: 18300, mids: [2800, 1.5], echo: .175, room: 1.1 }),
+      mic('warm', 'Warm Tape', 'Soft saturation · short slap', '#ffae71', 'Echo', [55, 39, 29, 24],
+        { low: 91, high: 10700, mids: [320, 1.6], tape: 1.65, echo: .098, room: 1.1 }),
+      mic('double', 'Double Track', 'Wide doubles · gentle detune', '#a59bf9', 'Double', [48, 55, 61, 18],
+        { low: 105, high: 14500, mids: [420, -1.6], room: 1.1 }),
+      mic('air', 'Air Plate', 'Silky highs · long, diffuse tail', '#8dedce', 'Double', [51, 64, 18, 62],
+        { low: 110, high: 17000, mids: [365, -2.2], room: 2.9 }),
+      mic('echo', 'Tape Echo', 'Dark repeats · spacious lead', '#f2cb73', 'Echo', [47, 52, 62, 39],
+        { low: 96, high: 13700, mids: [2160, 1.1], tape: 1.25, echo: .348, room: 2.9 }),
+      mic('radio', 'AM Radio', 'Narrow band · gritty broadcast', '#f48da4', 'Echo', [65, 60, 13, 8],
+        { low: 345, high: 3370, mids: [1600, 3.6], tape: 3.2, echo: .122, room: 1.1 }),
+    ],
+  };
+})();
+
+// Deterministic, independently decorrelated stereo tails. Build only the two
+// room lengths, and reuse the same buffers when moving through presets.
+const liveRooms = new WeakMap();
+function liveRoom(ctx, seconds) {
+  if (!liveRooms.has(ctx)) liveRooms.set(ctx, new Map());
+  const rooms = liveRooms.get(ctx);
+  if (rooms.has(seconds)) return rooms.get(seconds);
+  const rate = ctx.sampleRate;
+  const impulse = ctx.createBuffer(2, Math.ceil(rate * seconds), rate);
+  const decay = Math.exp(-6.908 / impulse.length);
+  const scale = Math.sqrt(3 * (1 - decay * decay));
+  for (let ch = 0; ch < 2; ch++) {
+    let seed = 137 + ch * 97;
+    const samples = impulse.getChannelData(ch);
+    const pre = Math.round(rate * (seconds < 2 ? .011 : .024));
+    const rise = Math.max(1, Math.round(rate * .009));
+    let gain = scale;
+    for (let i = pre; i < samples.length; i++) {
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      samples[i] = (seed / 2147483648 - 1) * gain * Math.min(1, (i - pre) / rise);
+      gain *= decay;
+    }
+    for (const [ms, level] of [[4, .23], [13, -.17], [21, .14], [35, .1]]) {
+      samples[pre + Math.round((ms + ch * 3) * rate / 1000)] += level;
+    }
+  }
+  rooms.set(seconds, impulse);
+  return impulse;
+}
+
+function createLiveFX(ctx, kind, index, values = liveBanks[kind][index].controls.map(c => c.value)) {
+  const patch = liveBanks[kind][index];
+  const guitar = kind === 'guitar';
+  const nodes = [], oscillators = [];
+  let initializing = true, disposed = false;
+  function use(node, from) {
+    nodes.push(node);
+    if (from) from.connect(node);
+    return node;
+  }
+  function gain(from, amount = 1) {
+    const node = use(ctx.createGain(), from);
+    node.gain.value = amount;
+    return node;
+  }
+  function filter(from, type, hz, db = 0, q = .8) {
+    const node = use(ctx.createBiquadFilter(), from);
+    node.type = type;
+    node.frequency.value = Math.min(ctx.sampleRate * .46, hz);
+    node.gain.value = db;
+    node.Q.value = type === 'lowpass' || type === 'highpass' ? -3 : q;
+    return node;
+  }
+  function curve(from, fn, oversample = 'none') {
+    const node = use(ctx.createWaveShaper(), from);
+    node.curve = Float32Array.from({length: 4097}, (_, i) => fn(i / 2048 - 1));
+    node.oversample = oversample;
+    return node;
+  }
+  function adjust(param, target) {
+    if (initializing) param.value = target;
+    else param.setTargetAtTime(target, ctx.currentTime, .013);
+  }
+  const input = gain(null);
+  input.channelCount = 1;
+  input.channelCountMode = 'explicit';
+  // Match the useful ranges of clean and saturated amps, then catch only
+  // the hottest sums of direct sound and repeats before they hit a recorder.
+  const levelTrim = { brit: .88, gold: .78, iron: 1.19, jazz: .88, cathedral: .85 };
+  const sum = gain(null, .42 * (levelTrim[patch.id] ?? 1));
+  const output = gain(curve(sum, x => {
+    const a = Math.abs(2 * x);
+    return a < .69 ? 2 * x : Math.sign(x) * (.69 + .25 * Math.tanh((a - .69) * 4));
+  }));
+  let signal = filter(input, 'highpass', patch.low);
+  let drive, trim;
+  if (guitar) {
+    // Shape before breakup, remove the asymmetric stage's DC, then voice
+    // the cabinet separately so its colour stays consistent across gains.
+    signal = filter(signal, 'peaking', ...patch.pre);
+    drive = gain(signal);
+    signal = curve(drive, x => Math.tanh(6 * x * (1 + .12 * Math.tanh(5 * x))), '2x');
+    signal = filter(signal, 'highpass', 49);
+    trim = gain(signal);
+    signal = filter(trim, 'peaking', patch.cab, 2.5, 1.3);
+    signal = filter(signal, 'peaking', 2850, 1.9, 1.25);
+    signal = filter(signal, 'lowpass', patch.high * 1.13);
+  } else {
+    // Feed-forward compression. A rectified, smoothed sidechain modulates
+    // gain directly, keeping the vocal in time without a look-ahead buffer.
+    const level = filter(curve(signal, Math.abs), 'lowpass', 24);
+    level.Q.value = -6;
+    const reduction = curve(level, x => Math.pow(1 + Math.pow(Math.max(0, x) / .052, 2), -.36) - 1);
+    drive = gain(reduction);
+    const compressed = gain(signal);
+    drive.connect(compressed.gain);
+    trim = gain(compressed);
+    signal = filter(trim, 'peaking', 6900, -2.1, 1.65);
+    if (patch.tape) {
+      signal = gain(signal, patch.tape / 4);
+      signal = curve(signal, x => Math.tanh(4 * x), '2x');
+      signal = gain(signal, Math.pow(patch.tape, -.78));
+    }
+  }
+  signal = filter(signal, 'peaking', ...patch.mids);
+  const body = filter(signal, 'lowshelf', guitar ? 310 : 280);
+  const bite = filter(body, 'highshelf', guitar ? 1800 : patch.id === 'radio' ? 1400 : 3900);
+  const direct = filter(bite, 'lowpass', patch.high);
+  direct.connect(sum);
+
+  // Wet-only stereo pair. Echo feedback is band-limited and always below
+  // unity. Short modulated taps never enter the feedback path.
+  const send = filter(filter(direct, 'highpass', 157), 'lowpass', patch.echo ? 3900 : 7650);
+  const pair = use(ctx.createChannelMerger(2));
+  const fx = gain(pair, 0);
+  fx.connect(sum);
+  const chorus = patch.controls[2].label === 'Chorus';
+  for (let ch = 0; ch < 2; ch++) {
+    const tap = use(ctx.createDelay(.5), send);
+    tap.delayTime.value = patch.echo
+      ? patch.echo * (ch && patch.echo > .18 ? 4 / 3 : 1 - ch * .048)
+      : (chorus ? .013 : .023) + ch * .009;
+    tap.connect(pair, 0, ch);
+    if (patch.echo) {
+      const feedback = gain(filter(tap, 'lowpass', 3050), patch.echo > .18 ? .38 : .14);
+      feedback.connect(tap);
+    } else {
+      const lfo = use(ctx.createOscillator());
+      lfo.frequency.value = (chorus ? .64 : .34) + ch * .09;
+      gain(lfo, (ch ? -1 : 1) * (chorus ? .0017 : .0039)).connect(tap.delayTime);
+      lfo.start();
+      oscillators.push(lfo);
+    }
+  }
+  const roomFeed = filter(filter(direct, 'highpass', 182), 'lowpass', 5850);
+  const reverb = use(ctx.createConvolver(), roomFeed);
+  reverb.normalize = false;
+  reverb.buffer = liveRoom(ctx, patch.room);
+  const space = gain(reverb, 0);
+  space.connect(sum);
+
+  function set(i, value) {
+    if (disposed || !Number.isFinite(+value)) return;
+    const t = Math.max(0, Math.min(1, value / 100));
+    if (i === 0 && guitar) {
+      const level = patch.drive * Math.pow(patch.boost, t);
+      adjust(drive.gain, level / 6);
+      adjust(trim.gain, .94 / Math.sqrt(level));
+    } else if (i === 0) {
+      adjust(drive.gain, .98 * t);
+      adjust(trim.gain, 1 + t * .68);
+    } else if (i === 1) {
+      adjust(body.gain, (0.5 - t) * 6);
+      adjust(bite.gain, (t - .5) * 15);
+    } else if (i === 2) {
+      adjust(fx.gain, t * (patch.echo ? .78 : .61));
+    } else if (i === 3) {
+      adjust(space.gain, .84 * Math.pow(t, 1.2));
+    }
+  }
+  patch.controls.forEach((control, i) => set(i, values[i] ?? control.value));
+  initializing = false;
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    for (const osc of oscillators) osc.stop();
+    for (const node of nodes) node.disconnect();
+  }
+  return { input, output, set, dispose };
+}
+
+
+// One processed mono take per input. Recording is a parallel tap on the graph:
+// the worklet's output is silent even when software monitoring is switched off.
+function createTakeDeck(ctx, destination, onStatus = () => {}) {
+  const processorName = 'mnb-take-v1';
+  const registrations = (createTakeDeck.registrations ||= new WeakMap());
+  let prepared = false, job = null;
+  const tracks = {};
+  for (const kind of ['guitar', 'vocal']) {
+    const bus = ctx.createGain();
+    bus.connect(destination);
+    tracks[kind] = { bus, buffer: null, level: 1, sources: new Set() };
+  }
+
+  async function prepare() {
+    if (prepared) return;
+    if (!ctx.audioWorklet || typeof AudioWorkletNode === 'undefined')
+      throw new Error('Recording needs a secure page and AudioWorklet support.');
+    if (!registrations.has(ctx)) {
+      // Use the audio clock for capture, independently of UI work and timer jitter.
+      const code = `
+        class TakeProcessor extends AudioWorkletProcessor {
+          constructor(options) {
+            super();
+            const { start, frames, downbeat } = options.processorOptions;
+            this.start = start;
+            this.end = start + frames;
+            this.downbeat = downbeat;
+            this.chunk = new Float32Array(Math.min(frames, Math.round(1.6 * sampleRate)));
+            this.port.onmessage = () => { this.cancelled = true; };
+          }
+          process(inputs, outputs) {
+            if (this.cancelled) return false;
+            const out = outputs[0][0];
+            out.fill(0);
+            const next = currentFrame + out.length;
+            if (next > this.downbeat && !this.started) {
+              this.port.postMessage('recording');
+              this.started = true;
+            }
+            if (next <= this.start) return true;
+            const input = inputs[0][0];
+            while (this.start < next) {
+              const data = this.chunk;
+              const limit = this.start + data.length;
+              for (let frame = Math.max(this.start, currentFrame); frame < Math.min(next, limit); frame++) {
+                const x = input ? input[frame - currentFrame] : 0;
+                data[frame - this.start] = Number.isFinite(x) ? x : 0;
+              }
+              if (next < limit) break;
+              const length = data.length;
+              this.port.postMessage(data, [data.buffer]);
+              this.start = limit;
+              if (this.start >= this.end) return false;
+              this.chunk = new Float32Array(Math.min(length, this.end - this.start));
+            }
+            return true;
+          }
+        }
+        registerProcessor('mnb-take-v1', TakeProcessor);
+      `;
+      const url = URL.createObjectURL(new Blob([code], {type: 'text/javascript'}));
+      registrations.set(ctx, ctx.audioWorklet.addModule(url)
+        .catch(error => { registrations.delete(ctx); throw error; })
+        .finally(() => URL.revokeObjectURL(url)));
+    }
+    await registrations.get(ctx);
+    prepared = true;
+  }
+
+  function silence(track, when = ctx.currentTime) {
+    for (const { source, fade } of track.sources) {
+      fade.gain.cancelScheduledValues(when);
+      fade.gain.setTargetAtTime(0, when, 0.002);
+      source.stop(when + 0.014);
+    }
+  }
+
+  function playBuffer(context, output, buffer, when, rate, track, offset = 0) {
+    const source = context.createBufferSource();
+    const fade = context.createGain();
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    source.connect(fade).connect(output);
+    const start = Math.max(when, context.currentTime);
+    const end = when + (buffer.duration - offset) / rate;
+    if (end <= start) { source.disconnect(); fade.disconnect(); return; }
+    const edge = Math.min(0.003, (end - start) / 2);
+    fade.gain.setValueAtTime(0, start);
+    fade.gain.linearRampToValueAtTime(1, start + edge);
+    fade.gain.setValueAtTime(1, end - edge);
+    fade.gain.linearRampToValueAtTime(0, end);
+    const voice = { source, fade };
+    track?.sources.add(voice);
+    source.onended = () => {
+      source.disconnect();
+      fade.disconnect();
+      track?.sources.delete(voice);
+    };
+    source.start(start, offset + (start - when) * rate);
+    source.stop(end);
+  }
+
+  function schedule(time, duration) {
+    for (const [kind, track] of Object.entries(tracks)) {
+      if (job?.kind === kind && time >= job.start - 0.001) {
+        if (!job.buffer || time < job.start + job.duration * 0.5) continue;
+        // The next downbeat is scheduled before the tail has finished recording.
+        // Play its first chunk on time, then splice in the completed buffer.
+        if (!job.replay) {
+          const rate = job.buffer.duration / duration;
+          const prefix = job.prefix;
+          job.replay = { time, rate, offset: 0 };
+          if (prefix) {
+            playBuffer(ctx, track.bus, prefix, time, rate, track);
+            job.replay.offset = prefix.duration - 0.003 * rate;
+          }
+        }
+      } else if (track.buffer) {
+        playBuffer(ctx, track.bus, track.buffer, time, track.buffer.duration / duration, track);
+      }
+    }
+  }
+
+  function finish(current, status) {
+    if (current !== job) return;
+    job = null;
+    const { kind, source, node, buffer, replay } = current;
+    if (node) {
+      node.onprocessorerror = null;
+      node.port.onmessage = null;
+      node.port.postMessage('stop');
+      node.port.close();
+      try { source.disconnect(node); } catch {}
+      node.disconnect();
+    }
+    const track = tracks[kind];
+    if (status === 'saved') {
+      track.buffer = buffer;
+      if (replay) {
+        const { time, rate, offset } = replay;
+        playBuffer(ctx, track.bus, buffer, time + offset / rate, rate, track, offset);
+      }
+    } else if (replay) silence(track);
+    onStatus(kind, status);
+  }
+
+  // Positive compensation samples the delayed input later so attacks play earlier.
+  async function arm(kind, source, startTime, seconds, offsetMs = 0) {
+    if (job) throw new Error('A take is already armed.');
+    if (!Object.hasOwn(tracks, kind) || !source || source.context !== ctx ||
+        !Number.isFinite(startTime) || !Number.isFinite(seconds) || seconds <= 0 || seconds > 30 ||
+        !Number.isFinite(offsetMs) || Math.abs(offsetMs) > 1000)
+      throw new Error('Invalid recording source or timing.');
+    const current = { kind, source, start: startTime, duration: seconds };
+    job = current;
+    try {
+      if (!prepared) await prepare();
+      if (job !== current) return;
+      const rate = ctx.sampleRate;
+      const frames = Math.round(seconds * rate);
+      const downbeat = Math.round(startTime * rate);
+      const start = downbeat + Math.round(offsetMs * rate / 1000);
+      if (ctx.currentTime >= startTime + seconds) throw new Error('Missed recording start.');
+      const buffer = current.buffer = ctx.createBuffer(1, frames, rate);
+      const node = current.node = new AudioWorkletNode(ctx, processorName, {
+        numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1],
+        channelCount: 1, channelCountMode: 'explicit', channelInterpretation: 'speakers',
+        processorOptions: { start, frames, downbeat },
+      });
+      let cursor = 0;
+      node.onprocessorerror = () => finish(current, 'error');
+      node.port.onmessage = ({ data }) => {
+        if (current !== job) return;
+        if (data === 'recording') { onStatus(kind, 'recording'); return; }
+        buffer.copyToChannel(data, 0, cursor);
+        if (!cursor && data.length < frames) {
+          current.prefix = ctx.createBuffer(1, data.length, rate);
+          current.prefix.copyToChannel(data, 0);
+        }
+        cursor += data.length;
+        if (cursor === frames) finish(current, 'saved');
+      };
+      source.connect(node);
+      node.connect(ctx.destination);
+      silence(tracks[kind], Math.max(startTime, ctx.currentTime));
+    } catch (error) {
+      finish(current, 'error');
+      throw error;
+    }
+  }
+  function cancel() { if (job) finish(job, 'cancelled'); }
+  function set(kind, buffer) {
+    if (job?.kind === kind) cancel();
+    silence(tracks[kind]);
+    tracks[kind].buffer = buffer;
+  }
+  return {
+    arm, prepare, cancel, set, schedule,
+    get recording() { return job?.kind ?? null; },
+    get: kind => tracks[kind].buffer,
+    clear: kind => set(kind, null),
+    stop() {
+      cancel();
+      for (const track of Object.values(tracks)) silence(track);
+    },
+    setMix(kind, level, muted) {
+      const track = tracks[kind];
+      track.level = muted ? 0 : Math.max(0, Math.min(1, level));
+      track.bus.gain.setTargetAtTime(track.level, ctx.currentTime, 0.007);
+    },
+    scheduleOffline(context, output, time, duration) {
+      for (const { buffer, level } of Object.values(tracks)) {
+        if (!buffer || !level) continue;
+        const bus = context.createGain();
+        bus.gain.value = level;
+        bus.connect(output);
+        playBuffer(context, bus, buffer, time, buffer.duration / duration);
+      }
+    },
+  };
+}
+
+
+// Small pixel illustrations for the sound carousel. Coordinates stay on an
+// 80 × 64 grid so the hardware silhouettes remain crisp on compact screens.
+function drawPatchArt(canvas, kind, index, color, voiceId) {
+  canvas.width = 80;
+  canvas.height = 64;
+  if (canvas.style) canvas.style.imageRendering = 'pixelated';
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const ink = '#101423', coal = '#202437', steel = '#3a4259', silver = '#93a1b3';
+  const white = '#fff6db', brass = '#edb45e', wood = '#8d4938', red = '#ff6862';
+  const glow = '#98fbd5', tint = /^#[\da-f]{6}$/i.test(color) ? color : glow;
+  function blend(c, amount) {
+    const v = parseInt(c.slice(1), 16);
+    return 'rgb(' + [16, 8, 0].map(n => {
+      const channel = (v >> n) & 255;
+      return Math.round(channel + amount * (amount > 0 ? 255 - channel : channel - 15));
+    }).join(',') + ')';
+  }
+  const warm = blend(tint, 0.54), mid = blend(tint, -0.37), dark = blend(tint, -0.71);
+  function box(x, y, w, h, c) {
+    ctx.fillStyle = c;
+    ctx.fillRect(Math.round(x), Math.round(y), w, h);
+  }
+  function path(c, ...p) {
+    for (let k = 2; k < p.length; k += 2) {
+      const x = p[k-2], y = p[k-1], dx = p[k]-x, dy = p[k+1]-y;
+      const n = Math.max(Math.abs(dx), Math.abs(dy), 1);
+      for (let i = 0; i <= n; i++) box(x + dx*i/n, y + dy*i/n, 1, 1, c);
+    }
+  }
+  function oval(x, y, w, h, c) {
+    for (let i = -h; i <= h; i++) {
+      const d = Math.round(w * Math.sqrt(1 - i*i/(h*h)));
+      box(x - d, y + i, d*2+1, 1, c);
+    }
+  }
+  function round(x, y, w, h, c, r = 2) {
+    box(x+r, y, w-r*2, h, c);
+    box(x, y+r, w, h-r*2, c);
+    for (let i = 1; i < r; i++) {
+      box(x+r-i, y+i, w-r*2+i*2, 1, c);
+      box(x+r-i, y+h-i-1, w-r*2+i*2, 1, c);
+    }
+  }
+  function bolt(x, y, c = white) {
+    round(x-2, y-2, 5, 5, ink, 1);
+    box(x-1, y-1, 3, 3, steel);
+    box(x-1, y-1, 2, 1, c);
+    box(x, y, 1, 1, silver);
+  }
+  function glint(x, y) {
+    box(x-2, y, 5, 1, tint);
+    box(x, y-2, 1, 5, tint);
+    box(x, y, 1, 1, white);
+  }
+  function shadow(x, y, w) {
+    oval(x, y, w, 3, '#090c1c60');
+    oval(x, y, w-4, 2, '#08081591');
+  }
+
+  function amplifier(i) {
+    const stack = i === 2 || i === 3;
+    const x = [5,6,10,13,7,7][i], w = 69 - 2*x, y = [15,13,21,20,11,14][i];
+    const frame = ['#3b4c5d','#a25830','#33313d','#282839','#78608e','#693b2d'][i];
+    const cloth = ['#99a8b3','#bf8b5d','#5a4b42','#33303a','#928194','#b8906c'][i];
+    const panel = [silver,coal,brass,steel,warm,coal][i];
+    const hx = x + (stack ? 2 : 0), hw = w - (stack ? 4 : 0), top = stack ? 5 : y;
+    shadow(37,57,34);
+    // Tolex cabinet, top plane and recessed grille.
+    function casing(left, t, width, height) {
+      round(left+4,t-2,width+4,height,ink);
+      round(left+3,t-1,width+4,height-2,blend(frame,-0.43));
+      box(left+6,t-1,width-2,3,blend(frame,0.22));
+      path(ink,left+width,t+height-1,left+width+7,t+height-4);
+      round(left,t,width+1,height,ink);
+      round(left+1,t+1,width-1,height-2,frame);
+      box(left+3,t+1,width-5,1,blend(frame,0.49));
+      box(left+1,t+3,1,height-6,blend(frame,0.28));
+      box(left+3,t+height-3,width-5,2,blend(frame,-0.4));
+      box(left+width+1,t+1,1,height-3,blend(frame,0.18));
+    }
+    for (const foot of [x+5,x+w-10]) box(foot,53,7,5,ink);
+    casing(x,y,w,56-y);
+    if (stack) casing(hx,top,hw,14);
+    const gx = x + 4, gy = stack ? y+4 : y+12, gw = w-7, gh = 52-gy;
+    box(gx-1,gy-1,gw+2,gh+2,ink);
+    box(gx,gy,gw,gh,cloth);
+    const weave = blend(cloth,-0.41), thread = blend(cloth,0.24);
+    for (let row=0; row<gh; row++) {
+      for (let col=0; col<gw; col++) {
+        const u = (col+0.5)/gw, v = (row+0.5)/gh;
+        const cone = i===3 ? ((u*2%1)-0.5)**2 + ((v*2%1)-0.5)**2 < 0.18
+          : ((u*2%1)-0.5)**2 + (v-0.5)**2 < 0.19;
+        const a = i===1 ? (row+col)%6 < 2 : (row+col)%2;
+        if (a || (i===5 && col%4===0)) box(gx+col,gy+row,1,1,cone ? blend(cloth,-0.61) : weave);
+        else if (row%3===0 && !cone) box(gx+col,gy+row,1,1,thread);
+      }
+    }
+    box(gx,gy,gw,1,blend(cloth,-0.62));
+    if (i===1 || i===5) {
+      box(gx-1,gy-1,gw+2,1,brass);
+      box(gx-1,gy+gh,gw+2,1,brass);
+    }
+    // Folded handle, control strip, pilot light and metal bumpers.
+    round(26,top-5,18,5,ink);
+    box(29,top-3,12,2,steel);
+    box(28,top-4,13,1,silver);
+    for (const a of [24,42]) box(a,top-2,4,2,brass);
+    const cy = top+6;
+    box(hx+3,cy-3,hw-5,8,ink);
+    box(hx+4,cy-2,hw-7,6,panel);
+    box(hx+5,cy-2,hw-9,1,blend(panel,0.45));
+    box(hx+5,cy,2,2,red);
+    box(hx+5,cy,1,1,white);
+    for (let j=hx+10; j<hx+hw-10; j+=5) {
+      box(j,cy,3,3,ink);
+      box(j+1,cy,1,2,i===1 ? brass : white);
+    }
+    for (const a of [x+1,x+w-4]) {
+      box(a,52,4,2,steel);
+      box(a,52,3,1,silver);
+    }
+    const tag = i%2 ? gx+3 : gx+gw-12;
+    round(tag,gy+2,10,4,ink,1);
+    for (let j=0; j<3; j++) path(warm,tag+1+j*2,gy+4,tag+2+j*2,gy+3);
+    const jack = hx+hw-6;
+    bolt(jack,cy+1);
+    path(ink,jack,cy+1,jack+2,cy+5,jack+3,45,jack+4,51,72,53,76,56,76,59,73,61,62,61,61,57);
+    path(silver,jack+1,cy+2,jack+2,cy+4,jack+2,cy+7);
+    // Stompbox in the foreground.
+    const px = stack ? 56 : 54;
+    round(px-1,44,16,18,ink);
+    round(px+1,45,13,15,dark,1);
+    round(px,45,12,13,tint,1);
+    box(px+1,45,10,1,warm);
+    for (const a of [2,7]) {
+      box(px+a,47,3,3,ink);
+      box(px+a+1,47,1,1,white);
+    }
+    box(px+2,51,8,1,mid);
+    bolt(px+5,55);
+    box(px+10,54,1,2,white);
+    box(px+1,58,10,1,mid);
+    glint(x+2,y-2);
+  }
+
+  function microphone(i) {
+    const metal = [silver,brass,tint,tint,'#e1b782','#f1b6ac'][i];
+    const shade = blend(metal,-0.47), bright = blend(metal,0.56);
+    const radio = i===5, double = i===2, ribbon = i===4;
+    const x = double ? 31 : 39, y = ribbon ? 2 : 4;
+    const w = [10,13,10,9,8,15][i];
+    shadow(39,60,27);
+    function stand(cx,base) {
+      oval(cx,base-1,16,3,ink);
+      oval(cx,base-2,14,2,steel);
+      box(cx-11,base-3,18,1,silver);
+      box(cx-3,39,7,base-41,ink);
+      box(cx-2,40,4,base-43,shade);
+      box(cx-1,40,1,base-43,bright);
+      round(cx-5,base-6,11,5,ink,1);
+      box(cx-3,base-6,5,1,metal);
+    }
+    function capsule(cx,cy) {
+      const h = radio ? 32 : 38, r = radio ? 8 : ribbon ? 3 : 6;
+      round(cx-w-1,cy,2*w+3,h,ink,r);
+      round(cx-w,cy+1,2*w+1,h-3,shade,r-1);
+      round(cx-w+1,cy+1,2*w-3,h-5,metal,r-1);
+      const grid = [20,19,17,17,28,24][i];
+      round(cx-w+2,cy+3,2*w-3,grid,coal,r-2);
+      for (let v=0; v<grid-4; v++) {
+        if ((radio || i===1) && v%4===0) {
+          box(cx-w+2,cy+5+v,2*w-3,2,metal);
+          box(cx-w+2,cy+5+v,2*w-4,1,bright);
+        } else if (i!==1 && !radio) {
+          for (let u=-w+4;u<=w-4;u++) if ((u+v)%2===0) {
+            box(cx+u,cy+5+v,1,1,u<-w/2+3 ? bright : u>2 ? shade : metal);
+          }
+        }
+      }
+      if (i===1 || radio || ribbon) {
+        box(cx-1,cy+2,3,grid+2,metal);
+        box(cx-1,cy+2,1,grid+2,bright);
+      }
+      box(cx-w+1,cy+r,1,h-r*2,bright);
+      box(cx-w+4,cy+1,2*w-8,1,bright);
+      if (radio) {
+        box(cx-4,cy+27,9,2,ink);
+        box(cx-2,cy+27,5,1,white);
+      } else if (!ribbon) {
+        const band = cy+grid+3;
+        box(cx-w,band,2*w+1,1,ink);
+        box(cx-w+1,band+1,2*w-1,1,bright);
+        box(cx-w+1,band+2,2*w-1,h-grid-9,i===1 ? wood : coal);
+        box(cx-w+2,band+2,2,h-grid-9,shade);
+        box(cx-2,band+4,5,2,tint);
+        box(cx-1,band+4,2,1,white);
+      }
+      round(cx-5,cy+h-1,11,4,ink,1);
+      box(cx-3,cy+h-1,4,2,steel);
+    }
+    path(ink,x+4,39,x+8,45,x+11,54,57,57,66,57,70,55,70,53,68,51);
+    if (double) {
+      stand(53,56);
+      capsule(53,10);
+      path(silver,50,46,55,46);
+    }
+    stand(x,60);
+    const span = w + 6;
+    const side = radio || ribbon || i===1;
+    const axis = side ? 23 : 32;
+    for (const c of [ink,steel,metal]) {
+      const d = c===ink ? 1 : c===steel ? -1 : 0;
+      const left = x-span-d, right=x+span+d;
+      path(c,left,axis-2,left,40+d,left+6,46+d,right-6,46+d,right,40+d,right,axis-2);
+    }
+    capsule(x,y);
+    if (side) {
+      for (const dir of [-1,1]) {
+        const left=x+dir*span;
+        box(dir===1?left-6:left,axis-1,7,4,ink);
+        box(dir===1?left-6:left,axis,7,1,metal);
+      }
+      box(x-1,y+(radio?34:41),3,4,steel);
+    }
+    for (const a of [x-span,x+span]) {
+      box(a-2,axis-1,5,4,steel);
+      bolt(a,axis);
+    }
+    if (!side) {
+      // Crossed shock-mount elastics.
+      box(x-span,30,2*span,2,ink);
+      box(x-span,30,2*span,1,metal);
+      box(x-span,40,2*span,2,ink);
+      box(x-span,40,2*span,1,metal);
+      for (let j=-span; j<span; j+=span) {
+        path(shade,x+j,31,x+j+span,40);
+        path(bright,x+j,39,x+j+span,31);
+      }
+    }
+    if (i===0 || i===3) {
+      path(ink,36,51,20,48,16,42,16,26);
+      path(steel,36,50,21,47,17,42,17,26);
+      oval(17,25,6,13,ink);
+      oval(17,25,5,12,steel);
+      oval(18,25,4,11,coal);
+      path(silver,14,17,16,14,18,14);
+      bolt(17,39);
+    }
+    glint(x+w+6,8);
+    if (i===4) {
+      round(4,17,19,19,ink);
+      round(53,17,19,19,ink);
+      box(9,36,10,2,metal);
+      box(58,36,10,2,metal);
+      for (const a of [13,62]) {
+        oval(a,25,8,8,ink);
+        oval(a,25,7,7,brass);
+        oval(a,25,5,5,shade);
+        for (const [u,v] of [[0,-3],[3,2],[-3,2]]) oval(a+u,25+v,1,1,ink);
+        box(a,25,1,1,white);
+      }
+    }
+  }
+
+  function keyboard(id) {
+    const pipes = id === 'chapel' || id === 'choir';
+    const organ = id === 'organ' || id === 'chapel';
+    const piano = id === 'grand' || id === 'reed';
+    const bass = kind === 'bass', stage = id === 'velvet';
+    const caseColor = id === 'reed' ? '#a15d45' : organ || stage ? wood : dark;
+    shadow(40,56,36);
+    for (const a of [12,64]) {
+      box(a,43,4,14,ink);
+      box(a+1,45,1,10,silver);
+      box(a-1,55,6,2,ink);
+    }
+    if (pipes) {
+      for (let j=0; j<11; j++) {
+        const high = 5 + (organ ? 5-Math.abs(j-5) : Math.abs(j-5))*3;
+        const left = 8+j*6;
+        box(left-1,high,7,31-high,ink);
+        box(left,high+1,5,30-high,j%2===0 ? brass : silver);
+        box(left+1,high+1,1,30-high,white);
+        box(left,high+4,5,2,steel);
+        box(left+1,high+6,3,1,ink);
+      }
+      if (!organ) for (const a of [15,53]) {
+        const top = a===15?6:10;
+        box(a,top,2,9,tint);
+        box(a,top,5,2,tint);
+        oval(a-1,top+8,2,1,tint);
+      }
+    } else if (piano) {
+      for (let j=0;j<49;j++) {
+        const top = Math.round(21-j*0.38);
+        box(12+j,top,1,28-top,ink);
+        box(12+j,top+1,1,23-top,caseColor);
+        box(12+j,top+1,1,1,mid);
+        if (j%3===1) box(12+j,top+4,1,Math.max(0,20-top),brass);
+      }
+      path(silver,13,20,60,2,67,16,64,23);
+      path(ink,13,19,60,1,68,16);
+      path(steel,63,12,59,24);
+      glint(60,4);
+    }
+    const top = piano || pipes ? 23 : bass ? 14 : 12;
+    round(5,top,70,31+16-top,ink);
+    round(6,top+1,68,44-top,caseColor);
+    box(8,top+1,64,1,piano ? silver : tint);
+    box(9,top+3,62,29-top,coal);
+    if (!piano && !pipes) {
+      const panel = top+4;
+      round(11,panel,21,11,ink,1);
+      for (let i=0;i<17;i++) {
+        const v = id==='pulse' ? (i%8 < 4 ? -2 : 2)
+          : id==='analog' || id==='glass' ? (i%7-3)
+          : Math.floor(3*Math.sin((id==='sub'?0.38:0.61)*i));
+        box(i+13,panel+5+v,1,2,tint);
+      }
+      for (const a of [36,43,50,57,64]) {
+        if (id==='sub' || id==='pad' || id==='analog') {
+          box(a-1,panel+1,3,9,ink);
+          box(a-2,panel+1+(a*3%8),5,3, (id==='sub'?red:tint));
+          box(a-2,panel+1+(a*3%8),5,1,white);
+          continue;
+        }
+        bolt(a,panel+3);
+        box(a-1,panel+7,3,2,(a===43 || a===64) ? red : tint);
+      }
+    }
+    function keys(top, h) {
+      box(9,top-1,62,h+2,ink);
+      for (let j=0; j<15; j++) {
+        const a = 10+4*j;
+        box(a,top,3,h,white);
+        box(a,top+h-2,3,2,silver);
+        if (j%7!==0 && j%7!==3) box(a-2,top,3,Math.round(h*0.62),ink);
+      }
+    }
+    if (organ) {
+      keys(27,7);
+      keys(36,8);
+    } else {
+      for (let i=12;i<68;i+=4) box(i,29,2,2,i%12 ? silver : tint);
+      keys(33,11);
+    }
+    box(7,46,66,3,ink);
+    box(8,46,64,1,steel);
+    if (piano || organ) {
+      box(31,49,18,5,ink);
+      for (const a of [34,39,44]) box(a,52,3,4,brass);
+    } else glint(72,top+1);
+  }
+
+  // Local instrument axes rotate the strings, frets, pickups and tuning pegs
+  // together. An overlapping pixel at each join keeps the contours solid.
+  function strings(id) {
+    const acoustic = id==='pluck', violin=id==='bow', bass=id==='pick';
+    const body = acoustic ? '#ebad58' : violin ? '#c86a3d' : tint;
+    const shade = blend(body,-0.42);
+    const p = (u,v) => [Math.round(21+0.82*u+0.57*v),Math.round(43-0.57*u+0.82*v)];
+    function stripe(u,v,w,h,c) {
+      for (let j=0;j<h;j++) for (let k=0;k<w;k++) box(...p(u+k,v+j),2,2,c);
+    }
+    shadow(27,59,24);
+    for (let u=-14;u<=17;u++) {
+      let radius = Math.max(
+        14*Math.sqrt(Math.max(0,1-((u+4)/11)**2)),
+        11*Math.sqrt(Math.max(0,1-((u-9)/9)**2)),
+      );
+      if (violin) radius *= 0.82;
+      const a = Math.round(radius);
+      const edge = !acoustic && !violin && u>7 ? Math.floor((u-7)*0.5) : 0;
+      stripe(u,-a,1,a*2+2-edge,ink);
+      stripe(u,-a+1,1,a*2-edge,shade);
+      stripe(u,-a+1,1,a*2-3-edge,body);
+      if (a>7) stripe(u,-a+1,1,1,blend(body,0.58));
+    }
+    stripe(11,-3,51,7,ink);
+    stripe(13,-2,46,5,wood);
+    stripe(49,-4,13,8,ink);
+    stripe(50,-3,11,6,body);
+    for (let j=0;j<(bass ? 4 : 6);j++) {
+      const f = bass ? 50+j*3 : 51+(j%3)*4, side=j<3||bass ? -1:1;
+      stripe(f,side*5,2,3,silver);
+      stripe(f,side*5,1,1,white);
+    }
+    if (!violin) for (let j=17;j<50;j+=j>28?4:3) stripe(j,-2,1,5,silver);
+    if (acoustic) {
+      oval(...p(4,0),6,6,white);
+      oval(...p(4,0),5,5,wood);
+      oval(...p(4,0),4,4,ink);
+    } else if (violin) {
+      stripe(-13,-2,10,5,wood);
+      for (const side of [-1,1]) {
+        stripe(0,side*6,6,1,ink);
+        stripe(1,side*6-1,1,3,ink);
+      }
+      path(brass,39,57,77,28);
+      path(white,39,58,77,29);
+      path(wood,38,57,46,51);
+    } else {
+      for (const a of [0,7]) {
+        stripe(a,-5,4,10,white);
+        stripe(a+1,-4,2,8,ink);
+      }
+      for (const a of [-4,1]) oval(...p(a,8),1,1,ink);
+    }
+    stripe(-7,-5,3,10,ink);
+    stripe(-6,-4,1,8,silver);
+    path(white,...p(-6,-1),...p(53,-1));
+    path(silver,...p(-6,1),...p(53,1));
+    glint(46,13);
+  }
+  function winds(flute) {
+    shadow(40,54,28);
+    if (flute) {
+      for (let i=-3;i<=3;i++) path([ink,silver,white,warm,tint,steel,ink][i+3],8,49+i,70,12+i);
+      for (let j=0;j<8;j++) {
+        const x = 14+j*5, y = 45-j*3;
+        bolt(x,y);
+        box(x-1,y-3,2,2,white);
+      }
+      path(ink,60,16,64,20);
+      path(white,60,15,64,19);
+      glint(54,15);
+    } else {
+      round(12,23,46,24,ink,8);
+      round(13,24,44,22,brass,7);
+      round(15,26,40,18,wood,6);
+      round(16,27,38,16,ink,5);
+      round(17,28,36,14,coal,4);
+      for(let k=0;k<18;k++) {
+        const d=Math.floor(3+11*(k/17)**2);
+        box(48+k,27-d,1,d*2,wood);
+        box(48+k,27-d+1,1,Math.floor(d*1.3),brass);
+        box(48+k,27-d+2,1,1,white);
+      }
+      oval(66,27,6,15,brass);
+      oval(67,27,5,13,wood);
+      oval(67,27,4,11,ink);
+      box(5,24,44,5,brass);
+      box(6,25,44,1,white);
+      box(4,22,3,9,silver);
+      for (const x of [24,31,38]) {
+        box(x,17,5,27,wood);
+        box(x+1,16,3,29,brass);
+        box(x+1,18,1,24,white);
+        box(x-1,15,7,3,steel);
+        box(x,15,5,1,white);
+      }
+      glint(60,13);
+    }
+  }
+
+  const i = Math.max(0, Math.min(5, index|0));
+  if (kind==='guitar') amplifier(i);
+  else if (kind==='vocal') microphone(i);
+  else if (['pluck','swell','pick','bow'].includes(voiceId)) strings(voiceId);
+  else if (['flute','brass'].includes(voiceId)) winds(voiceId==='flute');
+  else keyboard(voiceId);
+}
+
+
 function createPlayer(onStep, onError) {
+  let deck, monitorBus;
+  const countIn = new Set();
   let ctx, bank, classicHit, filter, roomSend, room, roomVolume, impulse, limiter, timer;
   const buses = {};
   let running = false,
@@ -6001,6 +7117,11 @@ function createPlayer(onStep, onError) {
         : Math.sign(v) * (0.68 + 0.22 * Math.tanh((Math.abs(v) - 0.68) / 0.22));
     });
     limiter.connect(guard).connect(ctx.destination);
+    // Live input skips compressor look-ahead, but always goes through the peak guard.
+    if (onStep) {
+      monitorBus = ctx.createGain();
+      monitorBus.connect(guard);
+    }
     filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.Q.value = -2;
@@ -6086,6 +7207,7 @@ function createPlayer(onStep, onError) {
       }
     }
     if (offline) return;
+    if (position === 0) deck?.schedule(t, 64 * dt);
     const run = generation;
     setTimeout(
       () => {
@@ -6112,6 +7234,9 @@ function createPlayer(onStep, onError) {
   }
   function stop() {
     running = false;
+    deck?.stop();
+    for (const osc of countIn) osc.stop();
+    countIn.clear();
     generation++;
     clearInterval(timer);
     if (room && active.size) resetRoom();
@@ -6121,6 +7246,29 @@ function createPlayer(onStep, onError) {
     override = false;
     fillSteps = 0;
     onStep(-1, false);
+  }
+  function startTake(kind, source, offsetMs) {
+    stop();
+    const beat = 60 / song.bpm;
+    const first = ctx.currentTime + 0.09;
+    const start = first + 4 * beat;
+    for (let i = 0; i < 4; i++) {
+      const osc = ctx.createOscillator(), gain = ctx.createGain(), time = first + i * beat;
+      osc.frequency.value = i ? 850 : 1280;
+      gain.gain.setValueAtTime(0.105, time);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.052);
+      osc.connect(gain).connect(limiter);
+      osc.onended = () => { countIn.delete(osc); gain.disconnect(); };
+      countIn.add(osc);
+      osc.start(time);
+      osc.stop(time + 0.055);
+    }
+    const armed = deck.arm(kind, source, start, beat * 16, offsetMs);
+    running = true;
+    tick = 0;
+    next = start;
+    timer = setInterval(queue, 24);
+    return { start, beat, armed };
   }
   function play(preview = null) {
     if (!unlock()) return;
@@ -6238,7 +7386,7 @@ function createPlayer(onStep, onError) {
     note('bass', bassRoot(n), ctx.currentTime, 0.95, 0.73, 'chordPreview');
   }
   // A new offline player uses the same routing, swing and scheduler as live playback.
-  function renderLoop(bars = 4) {
+  function renderLoop(bars = 4, audioTakes = null) {
     if (!Number.isInteger(bars) || bars < 1 || bars > 64) throw new RangeError('Choose 1–64 bars');
     const rate = 44100;
     const dt = secondsPerStep(),
@@ -6248,12 +7396,20 @@ function createPlayer(onStep, onError) {
     connect(new OfflineAudioContext(2, frames * 2 + latency, rate));
     for (let i = 0; i < steps * 2; i++)
       scheduleStep(i % steps, dt * (i + (i % 2) * song.swing * 0.0045), true);
+    for (let i = 0; i < 2; i++)
+      audioTakes?.scheduleOffline(ctx, limiter, i * steps * dt, steps * dt);
     // Export pass two, including the room and release tails across the loop boundary.
     return ctx
       .startRendering()
       .then((buffer) => encodeWav(buffer, frames + latency, Math.round(rate * 16 * bars * dt), frames));
   }
   return {
+    liveIO(onStatus) {
+      if (!unlock()) throw new Error('Audio is unavailable');
+      if (!deck) deck = createTakeDeck(ctx, limiter, onStatus);
+      return { ctx, deck, monitorBus, bank, limiter };
+    },
+    startTake,
     get running() {
       return running;
     },
@@ -6346,8 +7502,849 @@ let canStore = true;
 const pads = [],
   bars = [];
 const noteNames = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const liveKinds = ['guitar', 'vocal'];
+const liveNames = { guitar: 'Guitar', vocal: 'Vocals' };
 const pianoShortcuts = 'awsedftgyhujkolp;';
 const drumColors = ['#ff9260', '#ffbe72', '#8ee2cd', '#8acfee'];
+
+// Swipe across the instrument, use the arrows or jump straight to a patch.
+function patchReel(kind, patches, initial, select) {
+  let index = initial, drag, blockClick = false;
+  const reel = document.createElement('div');
+  reel.className = 'patch-reel';
+  reel.setAttribute('role', 'group');
+  reel.setAttribute('aria-label', 'Sound browser');
+  reel.innerHTML =
+    '<button class="reel-arrow" aria-label="Previous sound">' + icon('prev') + '</button>' +
+    '<div class="patch-window"><div class="patch-strip"></div></div>' +
+    '<button class="reel-arrow" aria-label="Next sound">' + icon('next') + '</button>' +
+    '<div class="patch-dots"></div>';
+  const wrap = n => (n + patches.length) % patches.length;
+  const rail = reel.querySelector('.patch-strip'), dots = reel.querySelector('.patch-dots');
+  const palette = { Keys: '#ffc574', Synth: '#93e1ca', Winds: '#85cefa', Brass: '#ffa969',
+    Strings: '#f69e80', Choir: '#b0a2ff', Bass: '#ffbd68' };
+  function choose(n, focus = false) {
+    index = wrap(n);
+    paint();
+    if (focus) rail.children[1].focus({preventScroll: true});
+    select(index);
+  }
+  function paint() {
+    rail.replaceChildren();
+    for (let delta = -1; delta <= 1; delta++) {
+      const n = wrap(index + delta), p = patches[n];
+      const card = document.createElement('button');
+      card.className = 'patch';
+      card.setAttribute('aria-label', p.name);
+      setPressed(card, delta === 0);
+      card.tabIndex = delta ? -1 : 0;
+      const color = p.color || palette[p.category] || '#ffe3ae';
+      card.style.setProperty('--tint', color);
+      card.innerHTML = '<canvas aria-hidden="true"></canvas><span><small>' +
+        (p.category || (kind === 'guitar' ? 'Amp' : 'Vocal')) + ' · ' +
+        String(n + 1).padStart(2, '0') + '</small><b>' + p.name + '</b><em>' +
+        p.description + '</em></span>';
+      drawPatchArt(card.firstChild, kind, n, color, p.id);
+      card.onclick = e => {
+        if (blockClick && e.detail) return;
+        choose(n, !e.detail);
+      };
+      rail.append(card);
+    }
+    Array.from(dots.children).forEach((b, i) => setPressed(b, i === index));
+  }
+  patches.forEach((p, i) => {
+    const dot = document.createElement('button');
+    dot.setAttribute('aria-label', 'Select ' + p.name);
+    dot.title = p.name;
+    dot.onclick = () => choose(i);
+    dots.append(dot);
+  });
+  const [back, next] = reel.querySelectorAll('.reel-arrow');
+  back.onclick = () => choose(index - 1);
+  next.onclick = () => choose(index + 1);
+  reel.onkeydown = e => {
+    if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    choose(index + (e.key === 'ArrowRight' ? 1 : -1), true);
+  };
+  rail.onpointerdown = e => {
+    if (e.button !== 0 || drag) return;
+    blockClick = false;
+    drag = {id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0};
+  };
+  rail.onpointermove = e => {
+    if (e.pointerId !== drag?.id) return;
+    const dx = e.clientX - drag.x;
+    if (!blockClick && (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(e.clientY - drag.y))) return;
+    blockClick = true;
+    rail.setPointerCapture(e.pointerId);
+    drag.dx = dx;
+    rail.style.setProperty('--drag', Math.max(-100, Math.min(100, dx * .6)) + 'px');
+  };
+  rail.onpointerleave = e => {
+    if (e.pointerId === drag?.id && !rail.hasPointerCapture(e.pointerId)) drag = null;
+  };
+  rail.onlostpointercapture = rail.onpointerup = rail.onpointercancel = e => {
+    if (e.pointerId !== drag?.id) return;
+    const {dx} = drag;
+    drag = null;
+    rail.style.removeProperty('--drag');
+    if (e.type === 'pointerup' && Math.abs(dx) > 27) choose(index - Math.sign(dx));
+  };
+  paint();
+  return reel;
+}
+
+// Input permission is requested only from a Connect action. The two strips can
+// share one USB interface while using different mono channels and effects.
+const livePrefsKey = 'musicandbeats.inputs.1';
+const strips = {};
+let liveIO, capture, pendingInput, inputRevision = 0, meterFrame = 0;
+let deviceId = '', measuredOffset = null, captureJob, inputMessage = '';
+let lastTakeState = null;
+const isLiveEditor = () => liveKinds.includes(track);
+const currentPatch = k => liveBanks[k][strips[k].index];
+const busyTaking = () => !!captureJob;
+const hasTakes = () => liveKinds.some(k => liveIO?.deck.get(k));
+const bound = (n, lo, hi, fallback) => Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fallback;
+let prefs;
+try { prefs = JSON.parse(localStorage.getItem(livePrefsKey)); } catch {}
+for (const k of liveKinds) {
+  const p = prefs?.[k];
+  strips[k] = {
+    index: Math.round(bound(p?.index, 0, liveBanks[k].length - 1, 0)),
+    settings: liveBanks[k].map((patch, i) => patch.controls.map((c, j) =>
+      bound(p?.settings?.[i]?.[j], 0, 100, c.value))),
+    gain: bound(p?.gain, -20, 18, 0),
+    level: bound(p?.level, 0, 100, 78),
+    muted: false, bypass: false, monitor: false, node: null, channel: null,
+  };
+}
+function storeInputs() {
+  const prefs = {};
+  for (const k of liveKinds) {
+    const {index, settings, gain, level} = strips[k];
+    prefs[k] = {index, settings, gain, level};
+  }
+  try { localStorage.setItem(livePrefsKey, JSON.stringify(prefs)); } catch {}
+}
+function mixerSnapshot() {
+  return Object.fromEntries(liveKinds.map(k => [k, {level: strips[k].level, muted: strips[k].muted}]));
+}
+function restoreLiveMix(mix) {
+  for (const k of liveKinds) {
+    strips[k].monitor = false;
+    strips[k].level = bound(mix?.[k]?.level, 0, 100, 78);
+    strips[k].muted = mix?.[k]?.muted === true;
+    applyStripMix(k);
+  }
+  refreshLive();
+}
+function requireIO() {
+  if (!liveIO) {
+    liveIO = player.liveIO(takeStatus);
+    for (const k of liveKinds) applyStripMix(k);
+  } else if (!player.unlock()) throw new Error('Unable to start audio');
+  return liveIO;
+}
+function applyStripMix(k) {
+  if (!liveIO) return;
+  const s = strips[k], level = s.level / 100;
+  if (s.muted) s.monitor = false;
+  s.node?.monitor.gain.setTargetAtTime(s.monitor && !s.muted ? level : 0, liveIO.ctx.currentTime, .008);
+  liveIO.deck.setMix(k, level, s.muted);
+}
+function makeFX(ctx, k) {
+  const s = strips[k];
+  if (!s.bypass) return createLiveFX(ctx, k, s.index, s.settings[s.index]);
+  const wire = ctx.createGain();
+  return {input:wire, output:wire, set() {}, dispose() { wire.disconnect(); }};
+}
+function swapFX(k) {
+  const node = strips[k].node;
+  if (!node) return;
+  const {ctx} = liveIO, old = node.fx, oldGain = node.fxGain;
+  const fx = makeFX(ctx, k), fade = ctx.createGain();
+  node.fx = fx;
+  node.fxGain = fade;
+  fade.gain.value = 0;
+  node.analyser.connect(fx.input);
+  fx.output.connect(fade).connect(node.print);
+  fade.gain.setTargetAtTime(1, ctx.currentTime, .007);
+  if (old) {
+    oldGain.gain.setTargetAtTime(0, ctx.currentTime, .007);
+    setTimeout(() => {
+      try { node.analyser.disconnect(old.input); } catch {}
+      old.dispose();
+      oldGain.disconnect();
+    }, 65);
+  }
+}
+let auditionPatch;
+function previewFX(k) {
+  if (busyTaking()) return;
+  const {ctx, bank, limiter} = requireIO();
+  auditionPatch?.();
+  const fx = makeFX(ctx, k);
+  const bus = ctx.createGain();
+  bus.gain.value = .78;
+  fx.output.connect(bus).connect(limiter);
+  const notes = k === 'guitar' ? [45, 52, 57, 64] : [60, 64, 67];
+  const stops = notes.map((note, i) =>
+    bank.play(k === 'guitar' ? 'pluck' : 'choir', note,
+      ctx.currentTime + .01 + i * (k === 'guitar' ? .094 : .23), k === 'guitar' ? .76 : .64,
+      .82, fx.input));
+  const close = () => {
+    if (auditionPatch === close) auditionPatch = null;
+    clearTimeout(timeout);
+    bus.gain.setTargetAtTime(0, ctx.currentTime, .007);
+    stops.forEach(stop => stop(.025));
+    setTimeout(() => { bus.disconnect(); fx.dispose(); }, 64);
+  };
+  const timeout = setTimeout(close, 3200);
+  auditionPatch = close;
+}
+function releaseStrip(k) {
+  const s = strips[k], n = s.node;
+  if (captureJob?.kind === k) cancelTake();
+  s.monitor = false;
+  if (!n) return;
+  s.node = null;
+  try { n.splitter.disconnect(n.trim); } catch {}
+  n.monitor.gain.setTargetAtTime(0, liveIO.ctx.currentTime, .004);
+  setTimeout(() => {
+    n.trim.disconnect();
+    n.analyser.disconnect();
+    n.fx?.dispose();
+    n.fxGain?.disconnect();
+    n.print.disconnect();
+    n.monitor.disconnect();
+  }, 40);
+}
+function releaseDevice() {
+  if (!capture) return;
+  capture.source.disconnect();
+  capture.splitter.disconnect();
+  for (const t of capture.stream.getTracks()) t.stop();
+  capture = null;
+  cancelAnimationFrame(meterFrame);
+  meterFrame = 0;
+}
+function disconnectInputs(kind = null, message = '') {
+  inputRevision++;
+  pendingInput = null;
+  for (const k of liveKinds) if (!kind || k === kind) releaseStrip(k);
+  if (!liveKinds.some(k => strips[k].node)) releaseDevice();
+  inputMessage = message;
+  refreshLive();
+}
+function routeStrip(k, channel) {
+  const {ctx, monitorBus} = liveIO;
+  const s = strips[k];
+  releaseStrip(k);
+  s.channel = channel;
+  const {splitter} = capture;
+  const trim = ctx.createGain(), analyser = ctx.createAnalyser();
+  const monitor = ctx.createGain(), print = ctx.createGain();
+  monitor.gain.value = 0;
+  trim.gain.value = 10 ** (s.gain / 20);
+  analyser.fftSize = 1024;
+  splitter.connect(trim, channel);
+  trim.connect(analyser);
+  monitor.connect(monitorBus);
+  s.node = {trim, splitter, analyser, samples: new Float32Array(analyser.fftSize), monitor, print};
+  // Meter the input before effects. The only audible path is through the monitor fader.
+  print.connect(monitor);
+  swapFX(k);
+  if (!meterFrame) meterFrame = requestAnimationFrame(updateInputMeter);
+}
+async function connectStrip(k) {
+  if (pendingInput || busyTaking()) return;
+  inputMessage = '';
+  const revision = ++inputRevision;
+  pendingInput = k;
+  refreshLive();
+  let stream;
+  try {
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia)
+      throw new Error('Use the HTTPS studio in Safari or Chrome to connect an input.');
+    const {ctx} = requireIO();
+    if (!capture) {
+      const raw = {echoCancellation:false, noiseSuppression:false, autoGainControl:false,
+        channelCount:{ideal:2}, latency:{ideal:0}};
+      if (deviceId) raw.deviceId = {exact:deviceId};
+      try { stream = await navigator.mediaDevices.getUserMedia({audio:raw, video:false}); }
+      catch (e) {
+        if (e.name !== 'OverconstrainedError' || deviceId) throw e;
+        stream = await navigator.mediaDevices.getUserMedia({audio:true, video:false});
+      }
+      if (revision !== inputRevision || document.hidden) {
+        stream.getTracks().forEach(t => t.stop());
+        return;
+      }
+      const input = stream.getAudioTracks()[0];
+      const settings = input.getSettings?.() || {};
+      const channels = Math.min(2, Math.max(1, settings.channelCount || 1));
+      const source = ctx.createMediaStreamSource(stream);
+      const splitter = ctx.createChannelSplitter(2);
+      source.connect(splitter);
+      capture = {stream, source, splitter, channels, input, latency:settings.latency || 0};
+      input.onended = () => {
+        if (capture?.input === input) disconnectInputs(null, 'Input disconnected. Check your audio interface.');
+      };
+      input.onmute = () => {
+        if (capture?.input === input) {
+          for (const key of liveKinds) {
+            strips[key].monitor = false;
+            applyStripMix(key);
+          }
+          if (busyTaking()) cancelTake();
+          inputMessage = 'Input interrupted. Monitoring is off.';
+          refreshLive();
+        }
+      };
+    }
+    const other = strips[k === 'guitar' ? 'vocal' : 'guitar'];
+    if (other.node && capture.channels === 1) releaseStrip(k === 'guitar' ? 'vocal' : 'guitar');
+    const channel = other.node ? 1 - other.channel :
+      Math.min(capture.channels - 1, strips[k].channel ?? 0);
+    routeStrip(k, channel);
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  } catch (e) {
+    if (stream && stream !== capture?.stream) stream.getTracks().forEach(t => t.stop());
+    if (revision !== inputRevision) return;
+    releaseStrip(k);
+    if (!liveKinds.some(key => strips[key].node)) releaseDevice();
+    const hints = {
+      NotAllowedError:'Input permission blocked. Allow microphone access in your browser’s site settings and retry.',
+      NotFoundError:'No input found. Plug in a microphone or interface and reconnect.',
+      NotReadableError:'Input unavailable. Close other audio apps and reconnect.',
+      OverconstrainedError:'The selected input is unavailable. Choose another device.',
+      SecurityError:'Open the HTTPS studio in Safari or Chrome to use an input.',
+    };
+    inputMessage = hints[e.name] || e.message || 'Unable to open this audio input.';
+  } finally {
+    if (revision === inputRevision) { pendingInput = null; refreshLive(); }
+  }
+}
+// A disconnected headset can unexpectedly reroute the mic to loudspeakers.
+navigator.mediaDevices?.addEventListener?.('devicechange', () => {
+  if (!liveKinds.some(k => strips[k].monitor)) return;
+  for (const k of liveKinds) {
+    strips[k].monitor = false;
+    applyStripMix(k);
+  }
+  inputMessage = 'Audio device changed. Check your headphones before enabling Monitor.';
+  refreshLive();
+});
+function updateInputMeter() {
+  meterFrame = 0;
+  if (!capture) return;
+  const n = strips[track]?.node, meter = $('#live-meter');
+  if (n && meter) {
+    n.analyser.getFloatTimeDomainData(n.samples);
+    let peak = 0;
+    for (const v of n.samples) peak = Math.max(peak, Math.abs(v));
+    n.peak = Math.max(peak, (n.peak || 0) * .93);
+    const db = 20 * Math.log10(n.peak);
+    meter.style.setProperty('--signal', bound((db + 48) / 48, 0, 1, 0) * 100 + '%');
+    meter.nextElementSibling.textContent = db > -58 ? Math.round(db) + ' dB' : '−∞ dB';
+    meter.nextElementSibling.classList.toggle('hot', db >= -1);
+  }
+  if (captureJob) updateClock();
+  meterFrame = requestAnimationFrame(updateInputMeter);
+}
+function inputLatency() {
+  const ctx = liveIO?.ctx;
+  return Math.round(1000 * ((ctx?.baseLatency || 0) + (ctx?.outputLatency || 0) +
+    (capture?.latency || 0) + .006));
+}
+async function inputSettings(k) {
+  $('#modal-title').textContent = 'Audio input';
+  content.innerHTML = '<div id="devices"></div>';
+  const devices = $('#devices');
+  const details = document.createElement('div');
+  details.className = 'routing';
+  content.append(details);
+  if (capture?.channels === 2 && strips[k].node) {
+    const row = choiceRow('Channel', [[0, 'Input 1'],[1,'Input 2']], strips[k].channel, channel => {
+      if (strips[k].channel === channel) return;
+      const other = k === 'guitar' ? 'vocal' : 'guitar';
+      if (strips[other].node) routeStrip(other, 1 - channel);
+      routeStrip(k, channel);
+      inputMessage = 'Channel changed. Monitoring is off.';
+      refreshLive();
+    });
+    details.append(row);
+  }
+  const offset = document.createElement('input');
+  offset.type = 'range';
+  offset.min = -100;
+  offset.max = 500;
+  offset.setAttribute('aria-label','Recording compensation in milliseconds');
+  offset.value = measuredOffset ?? (capture ? inputLatency() : 0);
+  const caption = document.createElement('output');
+  const reset = document.createElement('button');
+  reset.className = 'small';
+  reset.textContent = 'Auto';
+  function setLabel() {
+    caption.textContent = 'Record offset · ' + (measuredOffset === null && !capture ?
+      'Auto' : offset.value + ' ms' + (measuredOffset === null ? ' est.' : ''));
+  }
+  offset.oninput = () => { measuredOffset = +offset.value; setLabel(); };
+  reset.onclick = () => { measuredOffset = null; offset.value = capture ? inputLatency() : 0; setLabel(); };
+  setLabel();
+  details.insertAdjacentHTML('beforeend',
+    '<p>Use your interface’s instrument input for guitar. On iPad, connect the interface first. If it isn’t listed, use the system input.</p>' +
+    '<p>Use wired headphones for live effects. Bluetooth adds delay. For direct monitoring, turn Monitor off and listen through your interface.</p>');
+  const line = document.createElement('div');
+  line.className = 'offset-line';
+  line.append(caption, reset);
+  details.append(line, offset);
+  details.insertAdjacentHTML('beforeend','<p>Increase the offset if your recorded notes sound late. This shifts the take earlier and leaves live monitoring unchanged.</p>');
+  devices.textContent = 'Looking for audio devices…';
+  dialog.showModal();
+  let list = [];
+  try { list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default'); } catch {}
+  if (!devices.isConnected) return;
+  devices.replaceChildren();
+  const selectedId = capture?.input.getSettings?.().deviceId || deviceId;
+  for (const device of [{deviceId:'',label:'System input'}, ...list]) {
+    const button = document.createElement('button');
+    button.className = 'option device-option';
+    button.textContent = device.label || 'Audio input ' + (list.indexOf(device) + 1);
+    const selected = device.deviceId === (list.some(d => d.deviceId === selectedId) ? selectedId : '');
+    setPressed(button, selected);
+    if (selected) button.insertAdjacentHTML('beforeend', icon('check'));
+    button.onclick = () => {
+      dialog.close();
+      if (capture && selected) return;
+      deviceId = device.deviceId;
+      measuredOffset = null;
+      if (capture) { disconnectInputs(); connectStrip(k); }
+      else { inputMessage = 'Selected ' + (device.label || 'input') + '. Tap Connect to start.'; refreshLive(); }
+    };
+    devices.append(button);
+  }
+  if (!capture) devices.insertAdjacentHTML('beforeend','<p>Connect to allow microphone access and reveal available device names.</p>');
+  else if (capture.channels === 1) devices.insertAdjacentHTML('beforeend','<p>Your browser is sending one mono input. Connecting the other track moves this input to it.</p>');
+  else devices.insertAdjacentHTML('beforeend','<p>Both tracks use the same device. Changing devices disconnects both and reconnects this track.</p>');
+}
+
+// Recorded audio stays in memory until explicitly included in a project or WAV.
+const unsavedTakes = new WeakSet();
+window.addEventListener('beforeunload', e => {
+  if (!busyTaking() && !liveKinds.some(k => unsavedTakes.has(liveIO?.deck.get(k)))) return;
+  e.preventDefault();
+  e.returnValue = true;
+});
+function captureTakes() {
+  return Object.fromEntries(liveKinds.map(k => [k, liveIO?.deck.get(k) || null]));
+}
+function restoreTakes(takes) {
+  if (!liveIO && liveKinds.some(k => takes[k])) requireIO();
+  if (liveIO) for (const k of liveKinds) liveIO.deck.set(k, takes[k] || null);
+}
+function serializeProject() {
+  const result = {...song};
+  if (hasTakes()) {
+    result.audio = {mix: mixerSnapshot()};
+    for (const [k, take] of Object.entries(captureTakes())) {
+      if (!take) continue;
+      const samples = take.getChannelData(0);
+      const bytes = new Uint8Array(samples.length * 2);
+      const view = new DataView(bytes.buffer);
+      for (let i = 0; i < samples.length; i++)
+        view.setInt16(i * 2, Math.max(-32768, Math.min(32767, Math.round(samples[i] * 32768))), true);
+      const chunks = [];
+      for (let i = 0; i < bytes.length; i += 16384)
+        chunks.push(String.fromCharCode(...bytes.subarray(i, i + 16384)));
+      result.audio[k] = {rate: take.sampleRate, pcm16: btoa(chunks.join(''))};
+    }
+  }
+  return JSON.stringify(result, null, 2);
+}
+function parseProject(text) {
+  const data = JSON.parse(text);
+  const {audio} = data;
+  if (audio !== undefined && (!audio || typeof audio !== 'object' || Array.isArray(audio)))
+    throw new Error('Invalid audio tracks');
+  delete data.audio;
+  const json = JSON.stringify(data);
+  const result = json.length <= 65536 && parseSession(json);
+  if (!result) throw new Error('Invalid jam');
+  const takes = {};
+  for (const k of liveKinds) {
+    const take = audio?.[k];
+    if (take === undefined) continue;
+    if (!take || typeof take !== 'object' || Array.isArray(take)) throw new Error('Invalid take');
+    const {rate, pcm16} = take;
+    if (!Number.isInteger(rate) || rate < 8000 || rate > 192000 || typeof pcm16 !== 'string' ||
+        pcm16.length > rate * 66) throw new Error('Invalid take');
+    const bytes = atob(pcm16);
+    if (bytes.length % 2 || bytes.length < 2 || bytes.length > rate * 50)
+      throw new Error('Invalid audio length');
+    const buffer = requireIO().ctx.createBuffer(1, bytes.length / 2, rate);
+    const out = buffer.getChannelData(0);
+    for (let i = 0; i < out.length; i++)
+      out[i] = ((bytes.charCodeAt(i * 2) | bytes.charCodeAt(i * 2 + 1) << 8) << 16 >> 16) / 32768;
+    takes[k] = buffer;
+  }
+  return {result, takes, mix:audio?.mix};
+}
+function cancelTake() {
+  if (!captureJob) return;
+  const job = captureJob;
+  captureJob = null;
+  if (liveIO?.deck.recording) player.stop();
+  notify(liveNames[job.kind] + ' recording cancelled');
+  refreshLive();
+}
+function takeStatus(kind, status) {
+  if (!captureJob || captureJob.kind !== kind) return;
+  if (status === 'recording') {
+    captureJob.recording = true;
+    updateClock();
+    return;
+  }
+  if (status === 'saved') {
+    const take = liveIO.deck.get(kind);
+    const samples = take.getChannelData(0);
+    let peak = 0;
+    for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+    if (peak < .0001) {
+      liveIO.deck.set(kind, captureJob.previous);
+      inputMessage = 'No signal recorded. Check your input channel and gain.';
+    } else {
+      unsavedTakes.add(take);
+      lastTakeState = {kind, buffer: captureJob.previous};
+      notify(liveNames[kind] + ' recorded · Save jam to keep the take');
+    }
+  }
+  if (status === 'error') inputMessage = 'Could not record. Check your device and try again.';
+  if (status === 'cancelled') notify('Recording cancelled');
+  captureJob = null;
+  refreshLive();
+}
+async function recordTake(kind) {
+  if (busyTaking()) { cancelTake(); return; }
+  if (!strips[kind].node) return;
+  auditionPatch?.();
+  const {ctx, deck} = requireIO();
+  const job = {kind, previous: deck.get(kind)};
+  captureJob = job;
+  inputMessage = '';
+  refreshLive();
+  try {
+    await ctx.resume();
+    await deck.prepare();
+    if (captureJob !== job) return;
+    const offset = measuredOffset ?? Math.min(inputLatency(), 500);
+    Object.assign(job, player.startTake(kind, strips[kind].node.print, offset));
+    await job.armed;
+    updateLights();
+  } catch {
+    if (job === captureJob) cancelTake();
+    inputMessage = 'Recording needs AudioWorklet. Try the HTTPS studio in current Safari or Chrome.';
+    refreshLive();
+  }
+}
+function updateClock() {
+  const job = captureJob;
+  if (!job) return;
+  let label = 'Preparing…';
+  if (job.start) {
+    const beats = (liveIO.ctx.currentTime - job.start) / job.beat;
+    label = beats < 0 ? 'Count in · ' + Math.min(4, Math.ceil(-beats)) :
+      beats < 16 ? 'Recording · ' + (1 + Math.floor(beats / 4)) + ' / 4' : 'Finishing…';
+    const bar = $('#record-progress');
+    if (bar) bar.style.width = bound(beats / 16 * 100, 0, 100, 0) + '%';
+  }
+  for (const e of $$('.record-clock')) if (e.textContent !== label) e.textContent = label;
+}
+function updateTakePlayhead() {
+  const timeline = $('.take-timeline');
+  if (timeline) timeline.style.setProperty('--time', Math.max(0, playhead) / 64 * 100 + '%');
+}
+function syncInputButtons() {
+  for (const k of liveKinds) {
+    const b = $('[data-open="' + k + '"]');
+    if (!b) continue;
+    const s = strips[k], title = currentPatch(k).name;
+    const live = s.node ? (s.monitor && !s.muted ? 'monitoring' : 'connected') : '';
+    const take = liveIO?.deck.get(k);
+    b.setAttribute('aria-label', [liveNames[k], title, live, take ? 'take recorded' : ''].filter(Boolean).join(' · '));
+    b.querySelector('strong').textContent = title;
+    b.classList.toggle('plugged', !!live);
+    b.classList.toggle('has-take', !!take);
+    b.classList.toggle('muted', s.muted);
+  }
+}
+function refreshLive() {
+  syncInputButtons();
+  const area = $('#live-notice');
+  const active = liveKinds.filter(k => strips[k].node);
+  area.hidden = !active.length && !pendingInput;
+  area.replaceChildren();
+  if (!area.hidden) {
+    const status = document.createElement('span');
+    if (busyTaking()) status.className = 'record-clock';
+    else status.textContent = pendingInput ? 'Waiting for input permission…' :
+      active.map(k => liveNames[k] + (strips[k].monitor && !strips[k].muted ? ' · Monitor on' : ' · Input on')).join('   /   ');
+    area.append(status);
+    const button = document.createElement('button');
+    button.textContent = busyTaking() ? 'Cancel take' : pendingInput ? 'Cancel' :
+      active.length > 1 ? 'Disconnect all' : 'Disconnect';
+    button.onclick = () => busyTaking() ? cancelTake() : disconnectInputs();
+    area.append(button);
+  }
+  if (isLiveEditor()) renderEditor();
+  updateLights();
+  updateClock();
+}
+function renderInputMix() {
+  for (const k of liveKinds) {
+    const s = strips[k];
+    const row = document.createElement('div');
+    row.className = 'mix-channel';
+    row.innerHTML = '<b>' + liveNames[k] + '</b><input type="range" min="0" max="100" aria-label="' +
+      liveNames[k] + ' volume"><output></output><button></button>';
+    const input = row.querySelector('input'), button = row.querySelector('button');
+    input.value = s.level;
+    function update() {
+      row.querySelector('output').textContent = s.level + '%';
+      setPressed(button, s.muted);
+      button.setAttribute('aria-label', (s.muted ? 'Unmute ' : 'Mute ') + liveNames[k]);
+      button.innerHTML = s.muted ? icon('volume-x') + 'Muted' : icon('volume-2') + 'Mute';
+      applyStripMix(k);
+      syncInputButtons();
+    }
+    button.onclick = () => { s.muted = !s.muted; update(); refreshLive(); };
+    input.oninput = () => { s.level = +input.value; update(); };
+    input.onchange = storeInputs;
+    editorBody.append(row);
+    update();
+  }
+}
+function renderTimeline() {
+  if (!hasTakes() && !lastTakeState) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'take-timeline';
+  for (const k of liveKinds) {
+    const take = liveIO?.deck.get(k);
+    if (!take) continue;
+    const lane = document.createElement('div');
+    lane.className = 'take-lane ' + k;
+    lane.innerHTML = '<button class="take-mute"></button><div class="wave"><canvas width="1000" height="64"></canvas></div>' +
+      '<button class="clear-take" aria-label="Remove ' + liveNames[k] + ' take">' + icon('x') + '</button>';
+    const mute = lane.firstChild, clear = lane.lastChild;
+    function paintMute() {
+      const muted = strips[k].muted;
+      lane.classList.toggle('is-muted', muted);
+      mute.innerHTML = icon(muted ? 'volume-x' : 'volume-2') + liveNames[k];
+      mute.setAttribute('aria-label', (muted ? 'Unmute ' : 'Mute ') + liveNames[k]);
+    }
+    paintMute();
+    mute.onclick = () => {
+      strips[k].muted = !strips[k].muted;
+      applyStripMix(k);
+      refreshLive();
+    };
+    clear.disabled = busyTaking();
+    clear.onclick = () => {
+      lastTakeState = {kind:k, buffer:take};
+      liveIO.deck.clear(k);
+      refreshLive();
+    };
+    const canvas = lane.querySelector('canvas'), g = canvas.getContext('2d');
+    const data = take.getChannelData(0);
+    g.fillStyle = k === 'guitar' ? '#ff975f' : '#83d6ff';
+    for (let i = 0; i < 1000; i += 4) {
+      let peak = 0;
+      for (let j = Math.floor(i * data.length / 1000); j < (i + 4) * data.length / 1000; j += 4)
+        peak = Math.max(peak, Math.abs(data[j]));
+      const h = Math.max(1, Math.min(31, peak * 80));
+      g.fillRect(i, 32-h, 3, h*2);
+    }
+    wrap.append(lane);
+  }
+  const footer = document.createElement('div');
+  footer.className = 'take-footer';
+  if (hasTakes()) footer.textContent = 'Takes stay in this tab. Use Save jam to keep them.';
+  if (lastTakeState && !busyTaking()) {
+    const undoTake = document.createElement('button');
+    undoTake.textContent = lastTakeState.buffer ? 'Restore take' : 'Undo take';
+    undoTake.onclick = () => {
+      liveIO.deck.set(lastTakeState.kind, lastTakeState.buffer);
+      lastTakeState = null;
+      refreshLive();
+    };
+    footer.append(undoTake);
+  }
+  wrap.append(footer);
+  editorBody.append(wrap);
+  updateTakePlayhead();
+}
+function effectKnobs(k, container) {
+  const s = strips[k], patch = currentPatch(k);
+  container.replaceChildren();
+  patch.controls.forEach(({label,value}, i) => {
+    const dial = document.createElement('label');
+    dial.className = 'effect-dial';
+    dial.innerHTML = '<span><i></i><input type="range" min="0" max="100"></span><b></b><output></output>';
+    const input = dial.querySelector('input');
+    dial.querySelector('b').textContent = label;
+    input.setAttribute('aria-label', label);
+    input.disabled = s.bypass;
+    input.value = s.settings[s.index][i];
+    function update() {
+      s.settings[s.index][i] = +input.value;
+      dial.style.setProperty('--turn', (input.value * 2.7 - 135) + 'deg');
+      dial.style.setProperty('--sweep', input.value * 2.7 + 'deg');
+      dial.querySelector('output').textContent = input.value;
+      s.node?.fx.set(i, +input.value);
+    }
+    let drag;
+    input.onpointerdown = e => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      input.setPointerCapture(e.pointerId);
+      drag = {x:e.clientX, y:e.clientY, start:+input.value};
+    };
+    input.onpointermove = e => {
+      if (!drag || !input.hasPointerCapture(e.pointerId)) return;
+      input.value = drag.start + drag.y - e.clientY + e.clientX - drag.x;
+      update();
+    };
+    input.onlostpointercapture = () => { drag = null; storeInputs(); };
+    input.oninput = update;
+    input.onchange = storeInputs;
+    input.ondblclick = () => { input.value = value; update(); storeInputs(); };
+    update();
+    container.append(dial);
+  });
+}
+function renderLive(k) {
+  const s = strips[k], connected = !!s.node;
+  const config = document.createElement('button');
+  config.className = 'small';
+  config.innerHTML = icon('sliders-vertical') + 'Input';
+  config.setAttribute('aria-label','Audio input settings');
+  config.disabled = busyTaking() || !!pendingInput;
+  config.onclick = () => inputSettings(k);
+  editorTools.append(config);
+  const layout = document.createElement('div');
+  layout.className = 'live-layout ' + k;
+  const left = document.createElement('div');
+  left.className = 'rig';
+  const right = document.createElement('div');
+  right.className = 'live-strip';
+  layout.append(left, right);
+  editorBody.append(layout);
+  const knobs = document.createElement('div');
+  knobs.className = 'effect-controls';
+  const reel = patchReel(k, liveBanks[k], s.index, i => {
+    const previous = s.index;
+    s.index = i;
+    if (previous !== i || s.bypass) {
+      s.bypass = false;
+      swapFX(k);
+      setPressed(bypass, false);
+      effectKnobs(k, knobs);
+      syncInputButtons();
+      updateLights();
+      storeInputs();
+    }
+    if (!connected && !busyTaking()) previewFX(k);
+  });
+  left.append(reel, knobs);
+  const commands = document.createElement('div');
+  commands.className = 'fx-actions';
+  const demo = document.createElement('button');
+  demo.innerHTML = icon('play') + 'Preview';
+  demo.title = k === 'guitar' ? 'Play a guitar sample through this amp' : 'Play a choir sample through this effect';
+  demo.disabled = busyTaking();
+  demo.onclick = () => previewFX(k);
+  const bypass = document.createElement('button');
+  bypass.innerHTML = '<i class="lamp"></i>Bypass';
+  setPressed(bypass, s.bypass);
+  bypass.onclick = () => {
+    s.bypass = !s.bypass;
+    swapFX(k);
+    effectKnobs(k, knobs);
+    setPressed(bypass, s.bypass);
+  };
+  const reset = document.createElement('button');
+  reset.innerHTML = icon('undo-2') + 'Reset';
+  reset.onclick = () => {
+    s.settings[s.index] = currentPatch(k).controls.map(c => c.value);
+    effectKnobs(k, knobs);
+    storeInputs();
+  };
+  commands.append(demo, bypass, reset);
+  left.append(commands);
+  effectKnobs(k, knobs);
+  const otherConnected = capture && capture.channels === 1 && !connected;
+  right.innerHTML =
+    '<div class="input-heading"><span class="legend">Live input</span><button class="device-name"></button></div>' +
+    '<div class="signal-row"><div id="live-meter"></div><output>−∞ dB</output></div>' +
+    '<label class="gain-row">Gain<input type="range" min="-20" max="18" aria-label="Input gain"><output></output></label>' +
+    '<div class="input-actions"><button class="small connect-input"></button><button class="small monitor-input">' +
+    icon('phones') + 'Monitor</button></div><div class="input-hint" role="status"></div>' +
+    '<button class="record-take"><i id="record-progress"></i><span></span></button>';
+  const device = right.querySelector('.device-name');
+  device.textContent = (capture?.input.label || (deviceId ? 'Selected input' : 'System input')) +
+    (connected && capture.channels > 1 ? ' · ' + (s.channel + 1) : '');
+  device.title = 'Change audio input or recording offset';
+  device.disabled = config.disabled;
+  device.onclick = config.onclick;
+  const gain = right.querySelector('input');
+  gain.value = s.gain;
+  const showGain = () => gain.nextElementSibling.textContent = (s.gain > 0 ? '+' : '') + s.gain + ' dB';
+  showGain();
+  gain.oninput = () => {
+    s.gain = +gain.value;
+    showGain();
+    s.node?.trim.gain.setTargetAtTime(10 ** (s.gain / 20), liveIO.ctx.currentTime, .01);
+  };
+  gain.onchange = storeInputs;
+  const connect = right.querySelector('.connect-input');
+  connect.innerHTML = icon('jack') + (connected ? 'Disconnect' :
+    pendingInput === k ? 'Waiting…' : otherConnected ? 'Switch input' : 'Connect');
+  connect.disabled = !!pendingInput || busyTaking();
+  setPressed(connect, connected);
+  connect.onclick = () => connected ? disconnectInputs(k) : connectStrip(k);
+  const monitor = right.querySelector('.monitor-input');
+  setPressed(monitor, s.monitor);
+  monitor.disabled = !connected;
+  monitor.onclick = () => {
+    player.unlock();
+    s.monitor = !s.monitor;
+    if (s.monitor) s.muted = false;
+    applyStripMix(k);
+    inputMessage = '';
+    refreshLive();
+  };
+  const message = right.querySelector('.input-hint');
+  message.textContent = inputMessage || (s.muted ? 'Muted in Mix. Unmute to hear this track.' :
+    connected ? (s.monitor ? 'Monitor on. Use wired headphones to avoid feedback and Bluetooth delay.' :
+    'Use headphones before turning on Monitor. Leave it off for direct monitoring.') :
+    otherConnected ? 'Switch the mono input here to record the next layer.' :
+    k === 'guitar' ? 'Plug into your interface, then connect. Use headphones for live effects.' :
+    'Connect a microphone or interface. Use headphones for live effects.');
+  if (inputMessage) message.classList.add('alert');
+  const record = right.querySelector('.record-take');
+  const recordingHere = captureJob?.kind === k;
+  record.disabled = !connected || (busyTaking() && !recordingHere);
+  record.classList.toggle('rolling', recordingHere);
+  record.lastChild.textContent = recordingHere ? 'Cancel take' :
+    (liveIO?.deck.get(k) ? 'Retake' : 'Record') + ' · 4 bars';
+  record.title = 'Four clicks count you in, then the backing starts from bar one';
+  record.onclick = () => recordTake(k);
+  renderTimeline();
+}
 
 function notify(message) {
   const toast = $('#toast');
@@ -6364,16 +8361,29 @@ function save() {
     canStore = false;
   }
 }
-function checkpoint() {
-  historyStack.push(JSON.stringify(song));
+function checkpoint(includeAudio = false) {
+  const point = { song: JSON.stringify(song) };
+  // Audio has its own undo. Only replacing a whole project affects both histories.
+  if (includeAudio) {
+    point.takes = captureTakes();
+    point.mix = mixerSnapshot();
+  }
+  historyStack.push(point);
   if (historyStack.length > 48) historyStack.shift();
 }
 function undo() {
+  if (busyTaking()) { notify('Finish recording before undoing.'); return; }
   if (draft) draft.pop();
   else if (historyStack.length) {
     const running = player.running;
     player.stop();
-    song = JSON.parse(historyStack.pop());
+    const previous = historyStack.pop();
+    song = JSON.parse(previous.song);
+    if (previous.takes) {
+      lastTakeState = null;
+      restoreTakes(previous.takes);
+      restoreLiveMix(previous.mix);
+    }
     player.setMix();
     save();
     sync();
@@ -6393,6 +8403,7 @@ function updateStep(position, isOverridden) {
     updateLights();
   }
   markSteps();
+  updateTakePlayhead();
 }
 function markSteps() {
   if (track !== 'drums') return;
@@ -6435,6 +8446,8 @@ function updateLights() {
     bass: trackValue('bass') + ' · ' + song.line,
     lead: trackValue('lead') + ' · ' + $('#key-range').value,
     mix: 'Track levels',
+    guitar: 'Guitar · ' + currentPatch('guitar').name,
+    vocal: 'Vocals · ' + currentPatch('vocal').name,
   };
   const displayed = current ?? (draft ? draft.at(-1) : activeDegree());
   const chord = displayed === undefined ? '—' : chordName(displayed);
@@ -6453,6 +8466,7 @@ function updateLights() {
   $('#play').classList.toggle('playing', player.running);
   $('#play span').textContent = player.running ? 'Stop' : 'Play';
   $('#play').disabled = !!draft;
+  $('#write').disabled = busyTaking();
   $('#write span').textContent = draft ? 'Cancel' : 'Write';
   setPressed($('#write'), !!draft);
   setPressed($('#hold'), hold);
@@ -6504,6 +8518,7 @@ function syncTracks() {
     button.setAttribute('aria-label', label + ' · ' + sound + (song.muted[id] ? ', muted' : ''));
     button.classList.toggle('muted', song.muted[id]);
   }
+  syncInputButtons();
   $$('[data-open]').forEach((button) =>
     button.setAttribute('aria-expanded', button.dataset.open === track),
   );
@@ -6537,6 +8552,15 @@ for (const { id, label, icon: name } of tracks) {
   button.setAttribute('aria-controls', 'edit');
   button.innerHTML =
     icon(name) + '<span><small>' + label + '</small><strong></strong></span>' + icon('chevron-down');
+  $('.tracks').append(button);
+}
+for (const kind of liveKinds) {
+  const button = document.createElement('button');
+  button.className = 'track live-track';
+  button.dataset.open = kind;
+  button.setAttribute('aria-controls', 'edit');
+  button.innerHTML = icon(kind === 'vocal' ? 'mic' : 'electric') + '<span><small>' +
+    liveNames[kind] + '</small><strong></strong></span>' + icon('chevron-down');
   $('.tracks').append(button);
 }
 for (let i = 0; i < 4; i++) {
@@ -6799,8 +8823,16 @@ for (const media of [widePiano, tabletPiano, compactPiano, phonePiano, tallPhone
 new ResizeObserver(() => paintScreen(performance.now() / 1000)).observe(art);
 
 function setBpm(value) {
+  if (busyTaking()) {
+    $('#bpm').value = song.bpm;
+    notify('Finish recording before changing tempo.');
+    return;
+  }
+  const restart = hasTakes() && player.running;
   song.bpm = Math.min(220, Math.max(40, Math.round(value || song.bpm)));
   $('#bpm').value = song.bpm;
+  if (restart) player.play();
+  if (hasTakes()) notify('Tempo changes the speed and pitch of recorded takes.');
   save();
 }
 $('#bpm').onchange = (e) => setBpm(+e.target.value);
@@ -6897,6 +8929,7 @@ $$('[data-open]').forEach(
 $('#done').onclick = () => openTrack(null);
 
 function renderEditor() {
+  editor.classList.toggle('live-panel', liveKinds.includes(track));
   editor.hidden = !track;
   editor.dataset.editor = track || '';
   $('#performance').hidden = !!track && !['chords', 'bass'].includes(track);
@@ -6909,9 +8942,16 @@ function renderEditor() {
     lead: 'Lead sound',
     bass: 'Bass sound',
     mix: 'Mixer',
+    guitar: 'Guitar amp',
+    vocal: 'Vocal effects',
   }[track];
+  if (liveKinds.includes(track)) {
+    renderLive(track);
+    return;
+  }
   if (track === 'mix') {
     renderMix();
+    renderInputMix();
     return;
   }
   const un = document.createElement('button');
@@ -6938,35 +8978,10 @@ function changeSound(id) {
   updateLights();
 }
 function renderVoices() {
-  const grid = document.createElement('div');
-  grid.className = 'option-grid';
-  editorBody.append(grid);
-  for (const voice of instruments.filter((item) => (track === 'bass') === (item.category === 'Bass'))) {
-    const button = document.createElement('button');
-    button.className = 'option';
-    button.dataset.sound = voice.id;
-    button.setAttribute('aria-label', voice.name);
-    button.setAttribute('aria-description', voice.description);
-    button.innerHTML =
-      '<div><strong>' +
-      voice.name +
-      '</strong><small>' +
-      voice.description +
-      '</small></div><span></span>';
-    button.onclick = () => {
-      changeSound(voice.id);
-      selectedVoice();
-    };
-    grid.append(button);
-  }
-  function selectedVoice() {
-    for (const button of grid.children) {
-      const selected = song[track] === button.dataset.sound;
-      setPressed(button, selected);
-      button.lastElementChild.innerHTML = icon(selected ? 'check' : 'volume-2');
-    }
-  }
-  selectedVoice();
+  const voices = instruments.filter((item) => (track === 'bass') === (item.category === 'Bass'));
+  const reel = patchReel(track, voices, voices.findIndex(v => v.id === song[track]),
+    i => changeSound(voices[i].id));
+  editorBody.append(reel);
   if (track === 'chords' || track === 'bass') {
     const isBass = track === 'bass';
     const property = isBass ? 'line' : 'style';
@@ -7373,7 +9388,7 @@ function encodeWav(buffer, start, frames, cycle = frames) {
   const join =
     frames % cycle && cycle > 512 ? Math.min(frames, Math.round(buffer.sampleRate * 0.008), cycle) : 0;
   for (let ch = 0; ch < 2; ch++) {
-    const samples = buffer.getChannelData(ch);
+    const samples = buffer.getChannelData(buffer.numberOfChannels === 1 ? 0 : ch);
     for (let i = 0; i < frames; i++) {
       let value = samples[start + (i % cycle)];
       if (i >= frames - join) {
@@ -7387,6 +9402,10 @@ function encodeWav(buffer, start, frames, cycle = frames) {
 }
 
 function fileMenu() {
+  if (busyTaking()) {
+    content.innerHTML = '<p>Finish the current take before saving or opening a jam.</p>';
+    return;
+  }
   const action = (title, description, iconName) => {
     const button = document.createElement('button');
     button.className = 'option file-action';
@@ -7432,9 +9451,17 @@ function fileMenu() {
   less.onclick = () => setLength(count - 1);
   more.onclick = () => setLength(count + 1);
   setLength(count);
-  const wav = action('Audio loop · WAV', 'Drums, chords and bass · stereo', 'audio-lines');
+  const wav = action('Audio loop · WAV', hasTakes() ? 'Backing + unmuted takes · stereo' :
+    'Drums, chords and bass · stereo', 'audio-lines');
   const midiFile = action('MIDI tracks', 'Edit the backing parts in your music app', 'piano');
-  const saveFile = action('Save jam', 'Keep the pattern, sounds, key and mix together', 'download');
+  const saveFile = action('Save jam', hasTakes() ? 'Include recorded audio in your editable jam' :
+    'Keep the pattern, sounds, key and mix together', 'download');
+  for (const kind of liveKinds) {
+    const take = liveIO?.deck.get(kind);
+    if (!take) continue;
+    const saveTake = action(liveNames[kind] + ' take · WAV', 'Recorded sound alone at the original tempo', 'download');
+    saveTake.onclick = () => download(encodeWav(take, 0, take.length), '.wav', 'audio/wav', 'Music-and-Beats-' + kind);
+  }
   const openFile = action('Open jam', 'Restore a saved Music & Beats file', 'folder-open');
   const input = document.createElement('input');
   input.type = 'file';
@@ -7444,7 +9471,7 @@ function fileMenu() {
   status.id = 'file-status';
   status.setAttribute('role', 'status');
   status.textContent =
-    'Choose 1–64 bars. The four-bar sequence repeats or trims to fit. WAV and MIDI exclude live lead and fills.';
+    'The four-bar pattern repeats or trims to fit. MIDI contains backing parts only. Live keyboard playing and fills are excluded.';
   content.append(input, status);
   function download(data, ext, type, name) {
     const link = document.createElement('a');
@@ -7467,7 +9494,7 @@ function fileMenu() {
     wav.disabled = true;
     status.textContent = 'Rendering ' + count + ' bars…';
     try {
-      const bytes = await createPlayer().renderLoop(count);
+      const bytes = await createPlayer().renderLoop(count, liveIO?.deck);
       download(bytes, '.wav', 'audio/wav', filename);
     } catch (error) {
       console.error(error);
@@ -7479,18 +9506,21 @@ function fileMenu() {
   };
   midiFile.onclick = () =>
     download(makeJamMidi(count), '.mid', 'audio/midi', name() + '-' + count + 'bars');
-  saveFile.onclick = () =>
-    download(JSON.stringify(song, null, 2), '.jam.json', 'application/json', name());
+  saveFile.onclick = () => {
+    download(serializeProject(), '.jam.json', 'application/json', name());
+    for (const take of Object.values(captureTakes())) if (take) unsavedTakes.delete(take);
+  };
   openFile.onclick = () => input.click();
   input.onchange = async () => {
     const file = input.files[0];
     if (!file) return;
     input.value = '';
     try {
-      const result = file.size <= 65536 && parseSession(await file.text());
+      if (file.size > 32 * 1024 * 1024) throw new Error('Project is too large');
+      const { result, takes, mix } = parseProject(await file.text());
       if (!result) throw new Error('Invalid session');
       if (!dialog.open || !input.isConnected) return;
-      applySession(result);
+      applySession(result, takes, mix);
       notify('Jam opened · Undo to go back');
     } catch {
       status.textContent = 'Choose a .jam.json file saved here. Your current jam is unchanged.';
@@ -7758,14 +9788,17 @@ requestAnimationFrame(animateScreen);
 
 const content = $('#modal-content');
 let midi;
-function applySession(next) {
+function applySession(next, takes = {}, mix = null) {
   const running = player.running;
-  checkpoint();
+  checkpoint(true);
+  lastTakeState = null;
   player.stop();
   hold = false;
   draft = null;
   clearExpression();
   song = next;
+  restoreTakes(takes);
+  restoreLiveMix(mix);
   player.setMix();
   openTrack(null);
   sync();
@@ -7897,7 +9930,13 @@ function connectMidi(button) {
 function settings() {
   content.innerHTML =
     '<div class="row"><b>Lead MIDI input</b><button class="small" id="midi-connect"></button></div>' +
-    '<p id="midi-status"></p><h3 style="margin:18px 0 8px">Playing the studio</h3>' +
+    '<p id="midi-status"></p>' +
+    '<details class="install-guide"><summary>Guitar &amp; vocals</summary>' +
+    '<p>Plug in your interface and headphones, then choose Guitar or Vocals. Tap Connect and allow microphone access. Use Input to pick the device and channel. Swipe a preset to change the sound.</p>' +
+    '<p>Monitor plays live effects. Leave it off when using direct monitoring on your interface. Bluetooth can delay what you hear.</p>' +
+    '<p>Record captures four bars with effects after four clicks. Record one part at a time. Changing tempo also changes the pitch of the takes. Use Save jam before closing to keep them.</p>' +
+    '<p>Audio stays on this device. Hiding this tab disconnects the input.</p></details>' +
+    '<details class="install-guide"><summary>Playing &amp; shortcuts</summary>' +
     '<div class="row">Play or stop<kbd>Space</kbd></div>' +
     '<div class="row">Chord pads / drum fill<kbd>1 – 7 / 8</kbd></div>' +
     '<div class="row">Lead keyboard<kbd>A W S E D F T G Y H U J K</kbd></div>' +
@@ -7905,10 +9944,10 @@ function settings() {
     '<div class="row">Undo<kbd>⌘ / Ctrl + Z</kbd></div>' +
     '<div class="row">Release all notes<kbd>Esc</kbd></div>' +
     '<p>Choose 1–4 octaves above the piano. Use Stack to put higher notes on top. Expand the keyboard to make room for both hands. The minus and plus buttons move the range.</p>' +
-    '<p>Tap a bar to choose any chord, or use Edit pads to customise a pad. Write takes four chord taps. Drag Bend left or right for two semitones and up for vibrato. With no key held, Bend plays a test note.</p>' +
+    '<p>Tap a bar to choose any chord, or use Edit pads to customise a pad. Write takes four chord taps. Drag Bend left or right for two semitones and up for vibrato. With no key held, Bend plays a test note.</p></details>' +
     '<p>' +
     (canStore
-      ? 'Your last jam saves in this browser.'
+      ? 'Your backing saves in this browser. Use Save jam to keep recorded audio.'
       : 'Local storage is unavailable in this browser.') +
     '</p>' +
     '<a href="https://buymeacoffee.com/jayanand" target="_blank" rel="noopener noreferrer">' +
@@ -7985,7 +10024,8 @@ dialog.onclick = (e) => {
     dialog.close();
 };
 document.addEventListener('keydown', (e) => {
-  if (dialog.open || e.target.matches('input[type=number]')) return;
+  if (dialog.open || e.target.matches('input[type=number],input[type=range]')) return;
+  if (e.target.closest('.patch-reel') && ['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
   if (expressionKey(e, true)) return;
   if (e.key === 'Escape') {
     if (track) openTrack(null);
@@ -8033,9 +10073,9 @@ window.addEventListener('blur', () => {
   allKeysUp();
   updateLights();
 });
-window.addEventListener('pagehide', () => player.stop());
+window.addEventListener('pagehide', () => { player.stop(); disconnectInputs(); });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) player.stop();
+  if (document.hidden) { player.stop(); disconnectInputs(); }
 });
 sync();
 
@@ -8098,7 +10138,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
       if (!response.ok) throw new Error('Disconnected');
       const jam = response.status === 204 ? null : await response.json();
       if (stopped) return;
-      if (jam && jam.id !== previous) {
+      if (jam && !busyTaking() && jam.id !== previous) {
         const index = arrangements.findIndex((s) => s.preset === jam.preset);
         if (
           index < 0 ||
@@ -8119,6 +10159,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
         status.textContent = 'MCP · ' + title + ' ready';
         load.hidden = false;
         load.onclick = () => {
+          if (busyTaking()) return notify('Finish recording before opening a jam.');
           player.stop();
           applySession(next);
           load.hidden = true;
@@ -8132,7 +10173,7 @@ if (location.protocol === 'https:' && 'serviceWorker' in navigator) {
           !player.running &&
           !dialog.open &&
           !draft &&
-          !historyStack.length &&
+          !historyStack.length && !hasTakes() &&
           !load.dataset.received
         )
           load.click();
