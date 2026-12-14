@@ -1,6 +1,12 @@
 import {createEditor} from './editor.mjs';
+import {writeArrangement,validateSongFeel} from './format.mjs';
+import {sectionMap} from './feel.mjs';
 // Separate DOM, controls and transport. The Studio retains its unsaved jam.
 const paths = {
+  wave:'M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4',
+  copy:'M9 8h11v13H9zM5 16H3V3h11v2',
+  shield:'M12 3 4 6v6q0 5 8 9 8-4 8-9V6ZM8 12l3 3 5-6',
+  json:'M9 3H7q-2 0-2 3v3l-3 3 3 3v3q0 3 2 3h2M15 3h2q2 0 2 3v3l3 3-3 3v3q0 3-2 3h-2',
   list:'M3 5h18M3 11h11M3 17h8M17 12v9l5-4.5Z',
   back:'m14 6-6 6 6 6', down:'m6 9 6 6 6-6', next:'M5 4v16l12-8ZM20 4v16', prev:'M19 4v16L7 12ZM4 4v16',
   up:'m6 15 6-6 6 6', play:'M6 4v16l14-8Z', pause:'M6 4h4v16H6ZM14 4h4v16h-4Z',
@@ -53,7 +59,7 @@ const chrome = `
     <div class="grill"></div>
     <button class="saved" data-act="saved"></button>
     ${btn('new','plus','New setlist','New setlist','mint new-set')}
-    ${btn('import','upload','Import PDF or chart','Import PDF','quick-import')}
+    ${btn('import','upload','Import PDF, chart or JSON','Import','quick-import')}
     ${btn('export','save','Export setlist or WAV','Export','export')}
   </header>
   <div class="desk">
@@ -121,11 +127,11 @@ export async function mount() {
   const q=sel=>root.querySelector(sel), all=sel=>[...root.querySelectorAll(sel)];
   const control=k=>q('[data-act="'+k+'"]');
   const deck=q('.deck'), modal=q('dialog'), sheet=q('.sheet'), slider=q('.timeline input');
-  const {openLibrary,makeSet,backup,restore,voices,lows,themes,meters}=SongLibrary;
+  const {openLibrary,makeSet,backup,voices,lows,themes,meters}=SongLibrary;
   let store;
   try {store=window.localStorage;} catch {}
   const library=openLibrary(store), db=library.state;
-  let list, item, chart, charts, activeLine, activeChord, activeSection, looping=false;
+  let list, item, chart, charts, activeLine, activeChord, activeSection, trackMap=[], looping=false;
   let follow=true, scale=1, toastTimer, issues='', raf, lastFrame=0, wake;
   let rendering=false;
   const engine=new StageTransport(cue,ended,e=>{notify(e?.message||'Audio unavailable. Try again.');drawTransport();});
@@ -200,6 +206,7 @@ export async function mount() {
     list.selected=i;
     item=list.songs[i];
     chart=charts[i];
+    trackMap=item?.feel?.length?sectionMap(item,chart):[];
     looping=false;
     activeSection=activeLine=activeChord=null;
     follow=true;
@@ -292,8 +299,10 @@ export async function mount() {
   }
   function backingText(){
     if(!item)return 'Your songbook, ready to play';
-    return [chart?.rhythmOnly?'Drums only':item.starter?'Starter chords':getName(item.chords),
-      item.groove,item.capo?'Capo '+item.capo:'',item.transpose?'Shift '+(item.transpose>0?'+':'')+item.transpose:''].filter(Boolean).join(' · ');
+    const part=trackMap[chart.sections.indexOf(activeSection)]||trackMap[0];
+    const patch=part?.rule.chords||item.chords;
+    return [chart?.rhythmOnly?'Drums only':item.starter?'Starter chords':patch==='Off'?'No chords':getName(patch),
+      part?.rhythm||item.groove,item.capo?'Capo '+item.capo:'',item.transpose?'Shift '+(item.transpose>0?'+':'')+item.transpose:''].filter(Boolean).join(' · ');
   }
   function drawSheet() {
     const valid=playable(chart);
@@ -304,7 +313,7 @@ export async function mount() {
     q('.info h1').title=item?.title||list.name;
     q('.meta').textContent=backingText();
     q('.sections').innerHTML=(chart?.sections||[]).map((s,i)=>
-      '<button data-act="section" data-id="'+i+'">'+esc(s.name)+'</button>').join('');
+      '<button data-act="section" data-id="'+i+'">'+esc(trackMap[i]?.label||s.name)+'</button>').join('');
     const fragments=[];
     if(!item || !valid) {
       fragments.push('<div class="first"><b>'+(item?'Add chords to play this song':'Your first song')+'</b><p>'+
@@ -317,7 +326,10 @@ export async function mount() {
       chart.lines.forEach((line,i)=>{
         if(chart.sections[section+1]?.start<=line.start){
           const s=chart.sections[++section];
-          fragments.push('<div class="section-heading"><em>'+esc(s.name)+'</em><i></i><small>'+clock(s.start*60/item.bpm)+'</small></div>');
+          const mark=trackMap[section];
+          fragments.push('<div class="section-heading"><em>'+esc(mark?.label||s.name)+'</em>'+
+            (mark?.rule.section?'<small class="cue-note">'+esc(mark.rhythm)+' · '+mark.initial+(mark.initial===mark.final?'':' → '+mark.final)+'%</small>':'')+
+            '<i></i><small>'+clock(s.start*60/item.bpm)+'</small></div>');
         }
         fragments.push(lineHTML(line,i));
       });
@@ -349,6 +361,7 @@ export async function mount() {
     const note=e && q('b[data-beat="'+e.start+'"]');
     if(activeSection!==section) {
       activeSection=section;
+      if(trackMap.length)q('.meta').textContent=backingText();
       const tabs=all('.sections button');
       tabs.forEach((b,j)=>{
         const selected=chart.sections[j]===section;
@@ -517,6 +530,7 @@ export async function mount() {
   }
   function update(p,v){
     item[p]=v;
+    if(trackMap.length)trackMap=sectionMap(item,chart);
     if(['groove','chords','style','line','bass'].includes(p))item.genre='';
     showGenre();
     if(['groove','chords','bass'].includes(p))item.muted[p==='groove'?'drums':p]=false;
@@ -527,7 +541,7 @@ export async function mount() {
   }
   const editor=createEditor({
     modal, modalView, btn, ico, esc, two, pretty, tip, clock, field, number, choice, language,
-    makeSet, restore, themes, meters, safeCompile, playable, length,
+    makeSet, themes, meters, safeCompile, playable, length,
     current:()=>list,
     pause:()=>{if(engine.playing)togglePlay();drawer(false);},
     commit:(set,fresh)=>{
@@ -540,7 +554,8 @@ export async function mount() {
   });
   function exportSet(){
     options('Export', 'Save a portable setlist with the charts, timing and backing settings for every song.',
-      [['backup','save','Download setlist'],...(playable(chart)?[['wav','music','Current song · WAV']]:[])]);
+      [['backup','save','Download setlist'],...(list.songs.length?[['arrangement','json','Arrangement JSON']]:[]),
+       ...(playable(chart)?[['wav','music','Current song · WAV']]:[])]);
   }
   async function exportAudio(){
     if(rendering || !playable(chart))return;
@@ -588,11 +603,17 @@ export async function mount() {
     harmony:()=>editor.start('harmony'),
     language:()=>{
       if(!item?.alternateSource)return;
+      try{validateSongFeel({...item,alternateActive:!item.alternateActive});}
+      catch{
+        notify('This version has different sections. Match its headings in Chart or reset dynamics in Feel before switching.');
+        return;
+      }
       item.alternateActive=!item.alternateActive;
       openSet();
     },
     export:exportSet,
     backup:()=>{download(fileName(list.name)+'.setlist.json',backup(list),'application/json');modal.close();},
+    arrangement:()=>{download(fileName(list.name)+'.arrangement.json',writeArrangement(list),'application/json');modal.close();},
     wav:exportAudio
   };
   root.addEventListener('click',e=>{
@@ -675,7 +696,7 @@ export async function mount() {
       else {paint();paintCovers();drawTransport();}
       cancelAnimationFrame(raf);
       raf=requestAnimationFrame(frame);
-      if(startNew)editor.start('new');
+      if(startNew)editor.start(startNew==='arrange'?'arrange':'new');
     },
     hide(){
       editor.silence();

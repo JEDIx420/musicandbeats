@@ -10,6 +10,8 @@
     tone: 78, space: 26, swing: 0, levels: { drums: 80, chords: 80, bass: 70 },
     muted: { drums: false, chords: false, bass: false },
   };
+  const voiceFor = (part, id) => instruments.some(v =>
+    v.id === id && (part === 'bass') === (v.category === 'Bass'));
   function settings(base, changes) {
     const s = { ...base, ...changes };
     s.bpm = clamp(Number(s.bpm) || 88, 30, 240);
@@ -17,21 +19,57 @@
     for (const key of ['levels', 'muted']) s[key] = { ...base[key], ...s[key] };
     if (!Object.hasOwn(grooves, s.groove)) s.groove = 'Worship';
     for (const part of ['chords', 'bass']) {
-      if (!instruments.some(v => v.id === s[part] && (part === 'bass') === (v.category === 'Bass')))
-        s[part] = defaults[part];
+      if (!voiceFor(part, s[part])) s[part] = defaults[part];
     }
     return s;
   }
 
+  // Resolve against the written running order once. Seeking or looping a
+  // chorus must never change which occurrence the musician is hearing.
+  function sectionFeel(sections, feel) {
+    const byName = new Map();
+    const key = name => String(name || '').trim().toLowerCase();
+    for (const rule of Array.isArray(feel) ? feel : []) {
+      const name = key(rule?.section);
+      if (!name) continue;
+      if (!byName.has(name)) byName.set(name, {count:0, rules:new Map()});
+      byName.get(name).rules.set(rule.occurrence ?? 0, rule);
+    }
+    return sections.map(section => {
+      const group = byName.get(key(section.name));
+      if (!group) return {};
+      return {...group.rules.get(0), ...group.rules.get(++group.count)};
+    });
+  }
+
+  function playableRules(sections, feel, steps) {
+    if (!feel?.length) return [];
+    const rules = sectionFeel(sections, feel);
+    for (const rule of rules) {
+      // A later meter edit can invalidate an otherwise valid step pattern.
+      // Keep the saved chart intact and fall back to the current groove.
+      if (!Array.isArray(rule.pattern) || rule.pattern.length !== 4 ||
+          !rule.pattern.every(lane => typeof lane === 'string' && lane.length === steps && /^[01]+$/.test(lane)))
+        delete rule.pattern;
+      if (!Object.hasOwn(grooves, rule.groove)) delete rule.groove;
+      for (const part of ['chords','bass']) {
+        if (rule[part] !== 'Off' && !voiceFor(part, rule[part])) delete rule[part];
+      }
+    }
+    return rules;
+  }
+
   // Compound time is counted in two dotted-quarter pulses per measure.
-  function score(chart, meter) {
+  function score(chart, meter, feel) {
     const compound = meter === '6/8';
     const bar = compound ? 2 : meter === '3/4' ? 3 : 4;
     const div = compound ? 6 : 4;
     if (!Number.isInteger(chart.beats) || chart.beats < 0 || chart.beats > 4096 * 64 + 128)
       throw new Error('Check the chart length.');
     const beats = Array.from({ length: chart.beats }, () => ({}));
-    for (const section of chart.sections) {
+    const rules = playableRules(chart.sections, feel, bar * div);
+    for (const [index, entry] of chart.sections.entries()) {
+      const section = {...entry, index};
       for (let b = section.start; b < section.end && b < beats.length; b++) beats[b].section = section;
     }
     for (const event of chart.events) {
@@ -39,7 +77,7 @@
       const notes = { pitches: chordPitches(event.chord), low: bassRoot(event.chord), event };
       for (let b = event.start; b < event.end && b < beats.length; b++) beats[b].notes = notes;
     }
-    return { beats, bar, div, compound, meter };
+    return { beats, bar, div, compound, meter, rules };
   }
 
   // A short stereo room on the chord bus. Bass and percussion stay direct.
@@ -133,9 +171,9 @@
         const release = hit(name, t, velocity, count ? master : buses.drums);
         active.set(release, { end: t + .4, part: 'drums' });
       },
-      note(part, pitch, t, length, velocity) {
-        if (settings.muted[part]) return;
-        const release = voices.play(settings[part], pitch, t, length, velocity, buses[part]);
+      note(part, pitch, t, length, velocity, patch = settings[part]) {
+        if (patch === 'Off' || settings.muted[part]) return;
+        const release = voices.play(patch, pitch, t, length, velocity, buses[part]);
         active.set(release, { end: t + length + 1.2, part });
       },
       prune(t) {
@@ -159,25 +197,47 @@
   }
 
   const parts = ['kick', 'snare', 'hat', 'rim'];
-  function drumBeat(band, grid, s, step, t, level, intro, ending, fill) {
-    const lanes = grooves[s.groove];
+  function drumBeat(band, grid, groove, step, t, level, rule, {intro, ending, autoFill, lastBeat}) {
+    if (rule?.drums === 'Off') return;
+    const lanes = grooves[groove];
+    const light = rule?.drums === 'Light';
+    if (light) level *= .72;
     const down = step % grid.div === 0;
+    const offset = step % grid.div;
+    const customFill = rule?.fill && lastBeat;
     for (let i = 0; i < 4; i++) {
       let play = lanes[i].includes(step);
-      if (grid.compound) {
+      if (rule?.pattern) {
+        play = rule.pattern[i][step] === '1';
+      } else if (grid.compound) {
         // Move the backbeat to pulse two and the hats to compound eighths.
         if (i === 1) play = step === 6 || (step === 11 && lanes[i].includes(15));
         else if (i === 2) play = step % (lanes[i].length > 9 ? 1 : 2) === 0;
         else play = lanes[i].some(n => Math.round(n * .75) === step);
       } else if (grid.bar === 3 && i === 1 && step === 8) play = lanes[i].includes(12);
-      if (ending) play = step === 0 && i === 0;
-      else if (intro && i === 1) play = false;
+      // A written pattern describes actual hits, even on the final bar.
+      // Light preset drums leave space with a cross-stick instead of a snare.
+      let part = parts[i];
+      if (!rule?.pattern) {
+        if (light) {
+          if (i === 1) part = 'rim';
+          play &&= down && i !== 3;
+        } else if (!rule?.drums) {
+          if (ending) play = step === 0 && i === 0;
+          else if (intro && i === 1) play = false;
+        }
+      }
+      if (customFill) {
+        if (i === 1 && offset === 2) play = true;
+        if (i === 3 && offset === grid.div - (grid.compound ? 2 : 1)) play = true;
+      }
       if (play) {
         const velocity = i === 2 ? (down ? .82 : .53) : step === 0 ? .98 : down ? .88 : .72;
-        band.hit(parts[i], t, velocity * level);
+        band.hit(part, t, velocity * level);
       }
     }
-    if (fill && !ending && step === grid.div * grid.bar - 2) band.hit('rim', t, .63 * level);
+    if (autoFill && rule?.fill == null && !rule?.pattern && !light && !ending &&
+        step === grid.div * grid.bar - 2) band.hit('rim', t, .63 * level);
   }
 
   // Both live and offline playback pass through this one arrangement. Chord
@@ -194,6 +254,7 @@
       return;
     }
     const { section, notes } = beats[beat];
+    const rule = grid.rules[section?.index];
     const first = section?.start ?? 0, end = section?.end ?? beats.length;
     const name = section?.name || '';
     const step = (beat - first) % bar * div + offset;
@@ -201,26 +262,34 @@
     const outro = /outro|ending|coda/i.test(name);
     const finalBar = outro && beat - Math.floor(step / div) + bar >= end;
     const lift = /chorus|refrain/i.test(name) ? 1 : .9;
-    const energy = intro ? .6 + .31 * (beat - first) / (end - first) : outro ? .78 : lift;
+    let energy = intro ? .6 + .31 * (beat - first) / (end - first) : outro ? .78 : lift;
+    if (rule?.energy != null || rule?.endEnergy != null) {
+      const start = rule.energy ?? (intro ? 60 : outro ? 78 : lift * 100);
+      const progress = (tick - first * div) / ((end - first) * div - 1);
+      energy = (start + ((rule.endEnergy ?? start) - start) * progress) / 100;
+    }
     const dt = 60 / (s.bpm * div);
-    const t = time + (step % 2) * s.swing * .0045 * dt;
-    const fill = end - beat === 1 && !outro && end < beats.length && end - first >= bar * 2;
-    drumBeat(band, grid, s, step, t, energy, intro, finalBar, fill);
+    const t = time + (step % 2) * (rule?.swing ?? s.swing) * .0045 * dt;
+    const lastBeat = end - beat === 1;
+    drumBeat(band, grid, rule?.groove ?? s.groove, step, t, energy, rule, {
+      intro, ending:finalBar, lastBeat,
+      autoFill:lastBeat && !outro && end < beats.length && end - first >= bar * 2,
+    });
     const attack = force || step === 0 || (!offset && notes !== beats[beat - 1]?.notes);
     if (attack) band.change(t);
     else if (revoice) for (const part of revoice) band.change(t, part);
     if (!notes) return;
     const chordAttack = attack || revoice?.has('chords');
     const { pitches, low, event } = notes;
-    const left = Math.min((event.end - beat) * div - offset, bar * div - step);
-    const style = finalBar ? 'Sustain' : s.style;
+    const left = Math.min((Math.min(end, event.end) - beat) * div - offset, bar * div - step);
+    const style = rule?.style ?? (finalBar ? 'Sustain' : s.style);
     const accent = (step === 0 ? 1.04 : offset ? .9 : 1) * energy;
     if (style === 'Arp') {
       if (chordAttack || step % 2 === 0) {
         const n = Math.floor(step / 2);
         const cycle = pitches.length * 2 - 2;
         const i = Math.min(n % cycle, cycle - n % cycle);
-        band.note('chords', pitches[i], t, dt * Math.min(2.7, left), .94 * accent);
+        band.note('chords', pitches[i], t, dt * Math.min(2.7, left), .94 * accent, rule?.chords);
       }
     } else {
       const strum = style === 'Strum', stabs = style === 'Stabs';
@@ -233,12 +302,12 @@
         const level = (chordAttack ? .83 : stabs ? .75 : .61) * accent * Math.sqrt(3 / pitches.length);
         pitches.forEach((pitch, i) => {
           const spread = (strum && up ? pitches.length - i - 1 : i) * rolled;
-          band.note('chords', pitch, t + spread, Math.max(.035, length - spread), level * (1 - i * .026));
+          band.note('chords', pitch, t + spread, Math.max(.035, length - spread), level * (1 - i * .026), rule?.chords);
         });
       }
     }
     const off = offset === div - 2;
-    const line = finalBar || intro ? 'Roots' : s.line;
+    const line = rule?.line ?? (finalBar || intro ? 'Roots' : s.line);
     let interval = 0;
     let length = left * .92;
     let play = attack || revoice?.has('bass');
@@ -254,7 +323,7 @@
       interval = off ? 12 : 0;
       length = off ? 1.5 : div * 1.4;
     }
-    if (play) band.note('bass', low + interval, t, dt * Math.min(length, left), (attack ? .91 : .74) * energy);
+    if (play) band.note('bass', low + interval, t, dt * Math.min(length, left), (attack ? .91 : .74) * energy, rule?.bass);
   }
 
   // Offline chunks bound the number of simultaneous Web Audio nodes even
@@ -316,6 +385,8 @@
   }
 
   class StageTransport {
+    static sectionFeel(sections, feel) { return sectionFeel(sections, feel); }
+
     constructor(onCue = () => {}, onEnd = () => {}, onError = console.error) {
       this._cue = onCue;
       this._end = onEnd;
@@ -346,29 +417,34 @@
       this._halt();
       this._s = settings(defaults, options);
       this._chart = chart;
-      this._grid = score(chart, this._s.meter);
+      this._grid = score(chart, this._s.meter, this._s.feel);
       this._loop = null;
       this._pos = 0;
       this._fresh = true;
       this._band?.mix(this._s);
     }
     update(changes) {
-      const old = this._s;
+      const old = this._s, grid = this._grid;
       this._s = settings(this._s, changes);
       this._band?.mix(this._s);
-      // Audition a different sound on the next beat even if the current
-      // chord spans several measures. Leave unaffected voices ringing.
-      if (this.playing) {
-        for (const part of ['chords', 'bass']) {
-          const style = part === 'chords' ? 'style' : 'line';
-          if (old[part] !== this._s[part] || old[style] !== this._s[style] ||
-              (old.muted[part] && !this._s.muted[part])) this._revoice.add(part);
-        }
-      }
-      if (changes.meter && this._chart && this._grid.meter !== changes.meter) {
+      if (changes.meter && this._chart && grid.meter !== changes.meter) {
         const current = this.position;
-        this._grid = score(this._chart, this._s.meter);
+        this._grid = score(this._chart, this._s.meter, this._s.feel);
         this.seek(current);
+        return;
+      } else if (this._chart && Object.hasOwn(changes, 'feel')) {
+        const rules = playableRules(this._chart.sections, this._s.feel, grid.bar * grid.div);
+        this._grid = { ...grid, rules };
+      }
+      // Audition changed voices on the next beat. Moving a dynamics slider
+      // must never retrigger a sustained chord or disturb an unrelated part.
+      if (!this.playing) return;
+      const index = grid.beats[Math.floor(this._tick / grid.div)]?.section?.index;
+      const before = grid.rules[index], after = this._grid.rules[index];
+      const changed = key => (before?.[key] ?? old[key]) !== (after?.[key] ?? this._s[key]);
+      for (const part of ['chords', 'bass']) {
+        if (changed(part) || changed(part === 'chords' ? 'style' : 'line') ||
+            (old.muted[part] && !this._s.muted[part])) this._revoice.add(part);
       }
     }
     play() {

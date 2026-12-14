@@ -32,8 +32,15 @@ function setup() {
     createConvolver = node;
     async close() { this.state = 'closed'; }
   }
+  // Exercise the real WAV renderer and compare its scheduled events with
+  // the live clock. The stub records calls and returns silent audio buffers.
+  class OfflineClock extends Clock {
+    constructor(channels, frames) { super(); this.frames = frames; }
+    async startRendering() { return this.createBuffer(2, this.frames); }
+  }
   const world = createContext({
-    AudioContext: Clock, setInterval: f => (timer = f), clearInterval: () => (timer = null),
+    AudioContext: Clock, OfflineAudioContext: OfflineClock,
+    setInterval: f => (timer = f), clearInterval: () => (timer = null),
     setTimeout: f => f(), TextEncoder,
   });
   for (const src of sources) runInContext(src, world);
@@ -42,11 +49,11 @@ function setup() {
     play(id, pitch, time, length, level) {
       const note = { id, pitch, time, length, level };
       notes.push(note);
-      return () => { note.stopped = true; };
+      return (_,at) => { note.stopped = true; note.stopTime ??= at; };
     },
   });
-  world.createClassicDrums = () => (id, time) => {
-    const hit = { id, time };
+  world.createClassicDrums = () => (id, time, level) => {
+    const hit = { id, time, level };
     hits.push(hit);
     return () => { hit.stopped = true; };
   };
@@ -200,4 +207,143 @@ test('Timer throttling at a loop boundary does not replay missed bars in a burst
   assert.ok(hits.length && hits.length < 10);
   assert.ok(hits.every(hit => hit.time >= 91.86));
   assert.equal(player.playing,true);
+});
+
+test('Section rules merge by written occurrence and reset at the next section', () => {
+  const {player,notes,hits,advance} = setup();
+  const song = Charts.compile('[Verse]\n[C]Sail out\n[Chorus x2]\n[F]Once more\n[Bridge]\n[Am]Home',
+    {intro:1,outro:1});
+  const feel = [
+    {section:'Intro', drums:'Off', bass:'Off', chords:'pad'},
+    {section:'Verse', drums:'Light', energy:35, chords:'grand'},
+    {section:'Chorus', occurrence:2, energy:100, bass:'sub', line:'Pulse'},
+    {section:' chorus ', drums:'Full', groove:'House', style:'Arp', chords:'organ', energy:60},
+    {section:'Outro', drums:'Off', bass:'Off', chords:'Off'},
+  ];
+  const resolved = player.constructor.sectionFeel(song.sections,feel);
+  assert.equal(resolved[2].energy,60);
+  assert.equal(resolved[3].energy,100);
+  assert.equal(resolved[3].style,'Arp');
+  assert.equal(Object.keys(resolved[4]).length,0);
+  player.load(song,{feel,bpm:120,countIn:0});
+  player.play();
+  advance(12.2);
+  const atBar = (events,i) => events.filter(e=>e.time>=2*i && e.time<2*(i+1));
+  assert.deepEqual(atBar(notes,0).map(n=>n.id),['pad','pad','pad']);
+  assert.equal(atBar(hits,0).length,0);
+  const verse = atBar(hits,1);
+  assert.ok(verse.some(h=>h.id==='rim'));
+  assert.ok(!verse.some(h=>h.id==='snare'));
+  assert.ok(verse.length<atBar(hits,4).length);
+  assert.equal(atBar(notes,1).filter(n=>n.id==='grand').length,3);
+  for(const i of [2,3]) {
+    assert.equal(atBar(hits,i).filter(h=>h.id==='kick').length,4);
+    assert.equal(atBar(notes,i).filter(n=>n.id==='organ').length,8);
+  }
+  const organ = i => atBar(notes,i).find(n=>n.id==='organ');
+  assert.ok(Math.abs(organ(2).level / organ(3).level - .6)<1e-8);
+  assert.equal(atBar(notes,2).filter(n=>n.id==='pick').length,1);
+  assert.equal(atBar(notes,3).filter(n=>n.id==='sub').length,5);
+  assert.deepEqual(atBar(notes,4).map(n=>n.id),['velvet','velvet','velvet','pick']);
+  assert.equal(atBar(hits,4).filter(h=>h.id==='kick').length,2);
+  assert.equal(atBar(notes,5).length+atBar(hits,5).length,0);
+  assert.ok(atBar(notes,4).every(n=>n.stopTime<10.03));
+});
+
+for (const [meter,bar,steps] of [['4/4',4,16],['3/4',3,12],['6/8',2,12]]) {
+  test(meter+' exact step maps, swing and dynamic ramps follow the section clock', () => {
+    const {player,hits,advance} = setup();
+    const pattern = [0,1,4,steps-1].map(pos=>'0'.repeat(pos)+'1'+'0'.repeat(steps-pos-1));
+    const song = chart(3*bar,'Verse');
+    song.sections = [{name:'Verse',start:0,end:2*bar},{name:'Outro',start:2*bar,end:3*bar}];
+    const feel = [
+      {section:'Verse',pattern,swing:100,energy:20,endEnergy:100},
+      {section:'Outro',pattern,swing:0},
+    ];
+    player.load(song,{meter,bpm:120,countIn:0,feel});
+    player.play();
+    advance(1.5*bar+.1);
+    const dt = .5*bar/steps;
+    assert.deepEqual(hits.map(h=>h.id),Array(3).fill(['kick','snare','hat','rim']).flat());
+    assert.ok(Math.abs((hits[1].time-hits[0].time)/dt - 1.45)<1e-8);
+    assert.ok(Math.abs((hits[9].time-hits[8].time)/dt - 1)<1e-8);
+    assert.ok(Math.abs(hits[0].level-.98*.2)<1e-8);
+    assert.ok(Math.abs(hits[7].level-.72)<1e-8);
+    assert.ok(hits[4].level > hits[0].level && hits[4].level < hits[7].level);
+  });
+}
+
+test('Explicit fills respect step maps, count-in, song mutes and subsequent pattern edits', () => {
+  const {player,hits,notes,advance} = setup();
+  const pattern = Array(4).fill('0'.repeat(16));
+  const rule = {section:'Intro', drums:'Full', bass:'sub', chords:'grand', line:'Pulse', pattern, fill:true};
+  player.load(chart(4,'Intro'),{feel:[rule],bpm:120,countIn:1,muted:{chords:true,bass:true,drums:true}});
+  player.play();
+  advance(4.2);
+  assert.equal(notes.length,0);
+  assert.equal(hits.length,5);
+  assert.ok(hits.every(h=>h.time<2));
+  player.update({countIn:0,muted:{chords:false,bass:false,drums:false}});
+  hits.length=0;
+  player.play();
+  advance(2.2);
+  assert.deepEqual(hits.map(h=>h.id),['snare','rim']);
+  assert.equal(notes.filter(n=>n.id==='sub').length,5);
+  player.update({feel:[{...rule,fill:false}]});
+  hits.length=0;
+  player.play();
+  advance(2.2);
+  assert.equal(hits.length,0);
+  player.update({meter:'3/4'});
+  player.play();
+  advance(.25);
+  assert.ok(hits.some(h=>h.id==='kick')); // A 16-step map can't silently change into a 12-step map.
+});
+
+test('Live and WAV use the same section voices, dynamics, step maps and ending', async () => {
+  const song = Charts.compile('[Chorus x2]\n[C]Hold',{intro:1,outro:1});
+  const options = {bpm:240,countIn:0,feel:[
+    {section:'Intro',bass:'Off',drums:'Off'},
+    {section:'Chorus',style:'Strum',chords:'pluck',energy:40,endEnergy:90},
+    {section:'Chorus',occurrence:2,pattern:['1000000000000000','0000100000000000',
+      '0000000100000000','0000000000000010'],swing:43},
+    {section:'Outro',chords:'bow',bass:'Off',style:'Arp',drums:'Full',groove:'House'},
+  ]};
+  const live=setup(), offline=setup();
+  live.player.load(song,options);
+  live.player.play();
+  live.advance(4.2);
+  offline.player.load(song,options);
+  const wav=await offline.player.renderWav();
+  assert.equal(wav.byteLength,44+5*44100*4);
+  assert.equal(offline.notes.filter(n=>n.id==='bow').length,8);
+  assert.equal(offline.hits.filter(h=>h.id==='kick' && h.time>=3).length,4);
+  for (const key of ['notes','hits']) {
+    const fingerprint = (events, origin) => events.map(e =>
+      [e.id,e.pitch,e.level,e.length,Math.round((e.time-origin)*1e6)]);
+    assert.deepEqual(fingerprint(live[key],live.notes[0].time),fingerprint(offline[key],0));
+  }
+});
+
+test('Live energy changes leave held notes ringing and a loop keeps its chorus number', () => {
+  const {player,notes,advance} = setup();
+  const song = Charts.compile('[Chorus x2]\n[C]Home');
+  const setEnergy = energy => [{section:'Chorus',occurrence:2,chords:'pad',energy}];
+  player.load(song,{bpm:120,countIn:0,feel:setEnergy(40)});
+  player.setLoop(4,8);
+  player.play();
+  advance(.18);
+  player.update({feel:setEnergy(80)});
+  advance(1.2);
+  assert.equal(notes.length,4);
+  assert.ok(notes.every(n=>!n.stopped));
+  advance(.8);
+  const pad = notes.filter(n=>n.id==='pad');
+  assert.equal(pad.length,6);
+  assert.equal(pad[3].level,2*pad[0].level);
+  player.update({feel:[{section:'Chorus',occurrence:2,chords:'Off'}]});
+  advance(.4);
+  assert.ok(pad.every(n=>n.stopped));
+  assert.ok(!notes.at(-1).stopped);
+  assert.equal(notes.at(-1).id,'pick');
 });

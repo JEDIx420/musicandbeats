@@ -29,6 +29,8 @@
 
 [Create a setlist](https://jedix420.github.io/musicandbeats/#setlists/new) or [open the player](https://jedix420.github.io/musicandbeats/#setlists) and press **Play** to try the four-song example. **Studio** returns to your jam.
 
+[Arrange with JSON](https://jedix420.github.io/musicandbeats/#setlists/arrange) to give each verse, chorus and ending its own backing. Choose **Import JSON → Try an example** to hear the difference between two choruses. For your own song, open **Edit setlist → AI prompt**. Copy the formatting instructions into a chat of your choice and bring the answer back as a file or pasted JSON. **Feel** also works entirely by hand. [See the arrangement guide](./docs/SETLISTS.md#arrange-by-section).
+
 1. Choose **Import PDF or chart**, **Paste text** or **Write a song**. Try the [sample PDF](https://jedix420.github.io/musicandbeats/setlist/sample.pdf). Files stay on your device. Scans need text recognition first.
 2. Name the set and review the **Running order**. Drag a song number or use the arrows to move it. On phones, tap a title to edit it and **Order** to return.
 3. Press **Preview** and try the 12 backing styles under **Genre**. Switching genres keeps the tempo. Change BPM directly or accept the suggested tempo. Lyrics without chords play with **Drums only**. Use **Add chords** to try a repeating pattern, then edit it in **Chart**.

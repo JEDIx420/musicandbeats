@@ -1,10 +1,13 @@
 import {draftTracks, spliceSong, progression, starter} from './arranger.mjs';
+import {createExchange} from './exchange.mjs';
+import {feelPanel,sectionMap,setSectionValue} from './feel.mjs';
+import {validateSongFeel} from './format.mjs';
 
 // One draft covers import, review, arrangement and edits to existing sets.
 // Saving commits a normalized copy. Closing never modifies the player's set.
 export function createEditor({
   modal, modalView, btn, ico, esc, two, pretty, tip, clock, field, number, choice, language,
-  makeSet, restore, themes, meters, safeCompile, playable, length, current, pause, commit, removeList
+  makeSet, themes, meters, safeCompile, playable, length, current, pause, commit, removeList
 }){
   const {genres,applyGenre}=SongLibrary;
   const find=selector=>modal.querySelector(selector);
@@ -15,11 +18,42 @@ export function createEditor({
   const genre=s=>genres.find(g=>g.id===s.genre);
   let draft, fresh, mode, page, dirty, previous, preview, generation=0, timer, scanner;
   let message='', warning='', imported=0, mobileDetail=false, key, variant;
+  let cueIndex=0, fromEditor=false;
+  function centerCue(){
+    const selected=find('.feel-map [aria-pressed=true]');
+    if(!selected)return;
+    const map=selected.parentNode;
+    map.scrollLeft=selected.offsetLeft-(map.clientWidth-selected.offsetWidth)/2;
+  }
+  // Keep the active repeat in view on rotation and when switching panes.
+  const cueResize=new ResizeObserver(centerCue);
+  function openExchange(tab){
+    fromEditor=mode==='edit';
+    mode='exchange';
+    exchange.open(draft,tab,fromEditor);
+  }
+  function acceptJSON(incoming,placement){
+    if(draft.songs.length)remember('JSON import');
+    else previous=null;
+    if(placement==='song')draft.songs[draft.selected]=incoming.songs[0];
+    else if(placement==='append'){
+      draft.selected=draft.songs.length;
+      draft.songs.push(...incoming.songs);
+    }else draft=incoming;
+    const n=incoming.songs.length;
+    message='JSON loaded · '+n+(n===1?' song':' songs');
+    warning='';dirty=true;imported=0;cueIndex=0;
+    page=song()?.feel?.length?'feel':'genre';
+    mobileDetail=placement==='song';
+    render();
+  }
   const active=()=>modal.open && modal.classList.contains('composer');
   const setError=err=>{
     const box=find('.editor-error');
     if(box){box.textContent=err?.message||String(err);box.hidden=false;}
   };
+  const exchange=createExchange({find,view,btn,esc,ico,pick,setError,accept:acceptJSON,
+    leave:()=>fromEditor?render():onboarding()});
   const playLabel=()=>preview?.playing?'Stop preview':'Preview';
   const action=(act,id,icon,title,text='',cls='')=>btn(act,icon,title,text,cls).replace('<button ','<button data-i="'+id+'" ');
   const input=()=>find('[data-act=audition]');
@@ -41,12 +75,13 @@ export function createEditor({
     if(!playable(score)){setError('Add a chart before previewing.');return;}
     preview ||= new StageTransport(()=>{},silence,e=>{setError(e);silence();});
     preview.load(score,{...s,countIn:0});
-    const first=score.sections.find(p=>!/^Intro/.test(p.name));
+    const first=page==='feel'?score.sections[cueIndex]:score.sections.find(p=>!/^Intro/.test(p.name));
     if(first)preview.seek(first.start);
     preview.play(); previewLabel();
     timer=setTimeout(silence,15000);
   }
   function view(title,body,foot,cls=''){
+    cueResize.disconnect();
     modalView(title,body,'<div class="editor-error" role="alert" hidden></div>'+foot,'composer '+cls);
   }
   function finish(){
@@ -55,9 +90,10 @@ export function createEditor({
   }
   function start(which,file){
     pause();silence();generation++;
-    fresh=['new','import','restore'].includes(which);
+    fresh=['new','import','restore','arrange'].includes(which);
     draft=makeSet(fresh?{name:'New setlist',songs:[]}:current());
-    previous=null;dirty=false;message=warning='';imported=0;
+    previous=null;dirty=false;message=warning='';imported=0;cueIndex=0;mode='start';
+    if(which==='arrange')return openExchange('prompt');
     mobileDetail=['chart','genre','harmony'].includes(which);
     page=which==='chart'?'chart':'genre';
     if(which==='harmony')return startHarmony();
@@ -73,9 +109,12 @@ export function createEditor({
     const add=!!draft.songs.length || !fresh;
     view(add?'Add songs':'New setlist',
       '<div class="welcome"><canvas aria-hidden="true"></canvas><em>01 &nbsp; Import &nbsp; / &nbsp; 02 &nbsp; Arrange &nbsp; / &nbsp; 03 &nbsp; Play</em>'+
-      '<h3>'+(add?'Add to '+esc(draft.name):'Build a set from one PDF')+'</h3>'+
-      '<p>We’ll find each song, keep its lyrics together and build a backing track you can edit.</p></div>'+
+      '<h3>'+(add?'Add to '+esc(draft.name):'Build your setlist')+'</h3>'+
+      '<p>Start with a songbook or bring in a complete arrangement with drums, dynamics and endings.</p></div>'+
+      '<div class="import-pair">'+
       '<button class="drop-zone" data-act="pick">'+ico('upload')+'<span>Import PDF or chart<small>Drop a songbook here or choose a file</small></span>'+ico('arrow')+'</button>'+
+      '<button class="drop-zone json-zone" data-act="json">'+ico('json')+'<span>Import JSON<small>Upload a file or paste an arrangement</small></span>'+ico('arrow')+'</button></div>'+
+      btn('prompt','wave','Get AI formatting prompt','Get AI formatting prompt','prompt-entry')+
       '<div class="start-choices">'+btn('paste','lyrics','Paste a songbook','Paste text')+btn('blank','pencil','Write a song','Write a song')+'</div>'+
       tip('Use a PDF with selectable text, a text file or ChordPro. Scans need text recognition first. Your files stay on this device.')+
       '<a class="sample" download="Acoustic Set.pdf" href="./setlist/sample.pdf">Download the four-song example</a>',
@@ -113,22 +152,20 @@ export function createEditor({
   async function read(file){
     if(!file)return;
     const id=++generation;
+    if(mode==='exchange'||/\.json$/i.test(file.name)||file.type==='application/json'){
+      if(mode!=='exchange')openExchange('json');
+      if(file.size>24*1024*1024)return setError('Choose a JSON file under 24 MB.');
+      try{
+        const text=await file.text();
+        if(active()&&generation===id&&mode==='exchange')exchange.parse(text);
+      }catch(err){if(active()&&generation===id)setError(err);}
+      return;
+    }
     mode='reading';
     view('Reading songbook','<div class="reading">Finding songs on this device…</div>',btn('onboard','back','Cancel import','Cancel'),'onboard');
     const valid=()=>active()&&generation===id&&mode==='reading';
     try{
       if(file.size>24*1024*1024)throw Error('Choose a file under 24 MB.');
-      if(/\.json$/i.test(file.name)){
-        const set=restore(await file.text());
-        if(!valid())return;
-        if(!draft.songs.length && fresh){draft=set;message='Backup ready to restore';}
-        else{
-          if(set.songs.length+draft.songs.length>100)throw Error('A set can hold up to 100 songs.');
-          draft.selected=draft.songs.length;draft.songs.push(...set.songs);
-          message='Added '+set.songs.length+' songs from backup';
-        }
-        previous=null;dirty=true;imported=0;page='genre';mobileDetail=false;render();return;
-      }
       const pdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
       if(!pdf && file.size>2000000)throw Error('Choose a smaller text file.');
       const pages=pdf?await readSongPDF(file,(i,total)=>{
@@ -142,7 +179,8 @@ export function createEditor({
   }
 
   function status(s,c){
-    return !playable(c)?'Check chart':c.rhythmOnly?'Drums only':s.starter?'Starter chords':clock(length(s,c));
+    return (!playable(c)?'Check chart':c.rhythmOnly?'Drums only':s.starter?'Starter chords':clock(length(s,c)))+
+      (s.feel?.length?' · Arranged':'');
   }
   function rowHTML(s,i,score){
     const label=esc(s.title);
@@ -225,12 +263,14 @@ export function createEditor({
     const c=safeCompile(s);
     const data=s.alternateSource?'<div class="languages">'+['Original',s.alternateLabel||'Alternate'].map((v,i)=>
       '<button data-act="language" aria-pressed="'+(!!i===s.alternateActive)+'" data-i="'+i+'">'+esc(v)+'</button>').join('')+'</div>':'';
-    const buttons=[['genre','Genre'],['chart','Chart'],['settings','Arrangement'],['beats','Timing']];
+    const buttons=[['genre','Genre'],['chart','Chart'],['settings','Arrangement'],['beats','Timing'],['feel','Feel']];
+    if(!c.sections[cueIndex])cueIndex=0;
     return '<section class="song-pane"><div class="songname">'+field('Song title','title',s.title,'maxlength="120"')+number('BPM','bpm',s.bpm,30,240)+'</div>'+
       '<div class="detail-meta"><small>'+esc(metadata(s,c))+'</small>'+data+'</div>'+
       '<div class="views">'+buttons.map(([id,text])=>'<button aria-pressed="'+(page===id)+'" data-act="'+id+'">'+text+'</button>').join('')+'</div>'+
       '<div class="warnings" role="status">'+esc(alerts(c))+'</div>'+
-      (page==='genre'?soundChoices(s,c):page==='chart'?chartPage(s):page==='settings'?arrangement(s):timing(c))+'</section>';
+      (page==='genre'?soundChoices(s,c):page==='chart'?chartPage(s):page==='settings'?arrangement(s):
+        page==='feel'?feelPanel(s,c,cueIndex,{btn,esc,clock}):timing(c))+'</section>';
   }
   function render(keep=false){
     clearTimeout(scanner);
@@ -238,10 +278,11 @@ export function createEditor({
     const rowsY=find('.track-order')?.scrollTop||0;
     mode='edit';
     const editing=mobileDetail?' detail-open':'';
-    const title=imported?'Review setlist':fresh?'New setlist':'Edit setlist';
+    const title=imported||message.startsWith('JSON loaded')?'Review setlist':fresh?'New setlist':'Edit setlist';
     const empty=!draft.songs.length;
     view(title,
       '<div class="queue-layout">'+queue()+songPane()+'</div>',
+      btn('prompt','wave','AI prompt and JSON','AI prompt','exchange-entry')+
       '<small class="estimate">Check tempo and timing before playing.</small>'+
       (!fresh?btn('delete','trash','Delete setlist','','danger delete-set'):'')+
       (empty?'':btn('audition',preview?.playing?'stop':'play',playLabel(),playLabel(),'preview'))+
@@ -258,6 +299,9 @@ export function createEditor({
     if(row && (row.offsetTop<order.scrollTop || row.offsetTop+row.offsetHeight>order.scrollTop+order.clientHeight))
       order.scrollTop=row.offsetTop-order.clientHeight*.35;
     if(find('.song-pane'))find('.song-pane').scrollTop=scroll;
+    const map=find('.feel-map');
+    if(map){centerCue();cueResize.observe(map);}
+    if(find('.reset-feel'))find('.reset-feel').hidden=!song().feel?.length;
     paint();
     if(input())input().disabled=!playable(safeCompile(song()));
   }
@@ -342,6 +386,15 @@ export function createEditor({
       setError('Add the lyrics or chords for this song, or remove it from the set.');
       return;
     }
+    for(const [i,s] of draft.songs.entries()){
+      if(!s.feel?.length)continue;
+      try{validateSongFeel(s);}
+      catch(err){
+        draft.selected=i;mobileDetail=true;page='feel';render();
+        setError(err.message+' Update the chart or reset song dynamics.');
+        return;
+      }
+    }
     const copy=makeSet(draft);
     if(fresh)copy.selected=0;
     finish();commit(copy,fresh);
@@ -355,6 +408,7 @@ export function createEditor({
   }
   function close(){
     silence();
+    if(mode==='exchange'){generation++;exchange.act('close');return;}
     if(mode==='confirm'||mode==='harmony'||(mode==='start'&&draft.songs.length))return render();
     if(['reading','paste'].includes(mode))return onboarding();
     if(dirty)return confirm('close');
@@ -363,17 +417,24 @@ export function createEditor({
   function act(k,i,el){
     const s=song();
     if(k==='close'){close();return;}
+    if(mode==='exchange'){generation++;exchange.act(k);return;}
     if(mode==='edit'&&!validate())return;
     if(k==='audition'){audition();return;}
     const hear=!!preview?.playing;
     if(['blank','language','style','suggest','reset-time'].includes(k))forgetUndo();
     if(k!=='style')silence();
     switch(k){
+      case 'prompt':case 'json':openExchange(k);break;
       case 'onboard': onboarding();break;
       case 'pick': pick();break;
       case 'restore': pick(true);break;
       case 'paste': pasteView();break;
-      case 'parse': addCharts([find('#paste').value]);break;
+      case 'parse': {
+        const text=find('#paste').value;
+        if(/^\s*(?:\{\s*"|\x60{3}json)/i.test(text)){openExchange('json');exchange.parse(text);}
+        else addCharts([text]);
+        break;
+      }
       case 'empty': render();find('#bookname').focus();find('#bookname').select();break;
       case 'blank':
         draft.songs.push(...draftTracks([{title:'New song',source:''}],draft.songs.length));
@@ -385,7 +446,7 @@ export function createEditor({
       case 'delete-now':finish();removeList();break;
       case 'discard':finish();break;
       case 'queue':mobileDetail=false;render();break;
-      case 'select':draft.selected=i;mobileDetail=true;render();break;
+      case 'select':draft.selected=i;cueIndex=0;mobileDetail=true;render();break;
       case 'up':reorder(i,i-1);break;
       case 'down':reorder(i,i+1);break;
       case 'remove':dropSong(i);break;
@@ -393,7 +454,18 @@ export function createEditor({
         draft=previous.value;previous=null;message='Change undone';imported=0;dirty=true;render();break;
       case 'split':split();break;
       case 'merge':merge();break;
-      case 'genre':case 'chart':case 'settings':case 'beats':page=k;render();break;
+      case 'genre':case 'chart':case 'settings':case 'beats':case 'feel':page=k;render();break;
+      case 'cue':cueIndex=i;render(true);break;
+      case 'hear-section':audition();break;
+      case 'feel-change':{
+        const cue=sectionMap(s,safeCompile(s))[cueIndex];
+        const field=el.dataset.field;
+        remember('section change');
+        setSectionValue(s,cue,field,el.dataset.v);
+        dirty=true;render(true);break;
+      }
+      case 'reset-feel':
+        remember('dynamics reset');delete s.feel;dirty=true;message='Using the song mix in every section';imported=0;render(true);break;
       case 'language':s.alternateActive=!!i;dirty=true;render();break;
       case 'style':
         draft.songs[draft.selected]=applyGenre(s,genres[i].id);
@@ -427,6 +499,7 @@ export function createEditor({
     }catch(error){setError(error);}
   });
   modal.addEventListener('input',e=>{
+    if(active()&&mode==='exchange'){exchange.edit(e.target);return;}
     if(!active()||mode!=='edit')return;
     forgetUndo();
     dirty=true;
@@ -434,7 +507,18 @@ export function createEditor({
     find('.editor-error').hidden=true;
     if(id==='auto'){draft.continuous=el.checked;return;}
     if(id==='bookname'){draft.name=el.value;return;}
-    if(id==='source'){
+    if(el.dataset.feel){
+      const cue=sectionMap(s,safeCompile(s))[cueIndex];
+      try{
+        setSectionValue(s,cue,el.dataset.feel,+el.value);
+        find('.reset-feel').hidden=false;
+        el.nextElementSibling.textContent=el.value;
+        const graph=find('.feel-map [aria-pressed=true] span');
+        const start=find('[data-feel=energy]'),end=find('[data-feel=endEnergy]');
+        graph.style.setProperty('--from',start.value+'%');graph.style.setProperty('--to',end.value+'%');
+        if(preview?.playing)preview.update({feel:s.feel});
+      }catch(err){setError(err);}
+    }else if(id==='source'){
       s[keySource(s)]=el.value;s[keyBeats(s)]={};
       silence();
     }else if(id==='title'||id==='key')s[id]=el.value;
@@ -460,6 +544,7 @@ export function createEditor({
   });
   modal.addEventListener('close',()=>{
     if(modal.open)return;
+    cueResize.disconnect();
     generation++;silence();clearTimeout(scanner);
     preview?.dispose();preview=null;
   });
@@ -488,7 +573,7 @@ export function createEditor({
     e.preventDefault();e.stopPropagation();clearDrag();
     const to=e.target.closest('[data-row]'), file=e.dataTransfer.files[0];
     if(dragged>=0&&to)reorder(dragged,+to.dataset.row);
-    else if(file&&['start','edit'].includes(mode)&&validate()){silence();read(file);}
+    else if(file&&['start','edit','exchange'].includes(mode)&&validate()){silence();read(file);}
     dragged=-1;
   });
   matchMedia('(max-width:760px)').addEventListener('change',()=>{

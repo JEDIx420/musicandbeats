@@ -61,7 +61,56 @@
       chords:'reed', style:'Sustain', bass:'sub', line:'Roots', groove:'Lo-Fi',
       tone:52, space:36, swing:57, levels:{drums:57,chords:80,bass:61}},
   ];
-  const genreIds = genres.map(preset => preset.id);
+  // The editor, import validator and formatting prompt use the same vocabulary.
+  const choices = {
+    genre:genres.map(g=>g.id), meter:meters, theme:themes, groove:Object.keys(grooves),
+    style:styles, line:Object.keys(lines), chords:voices.map(v=>v.id), bass:lows.map(v=>v.id)
+  };
+  const feelChoices = {
+    drums:['Off','Light','Full'], chords:[...choices.chords,'Off'], bass:[...choices.bass,'Off'],
+    groove:choices.groove, style:choices.style, line:choices.line
+  };
+  const feelRanges = {energy:[1,100],endEnergy:[1,100],swing:[0,100],occurrence:[1,2048]};
+  // Validate and deep-copy section instructions on every path into a song.
+  // An editor can keep a valid 16-step pattern while considering 6/8. Check
+  // its length against the selected meter at import and before committing.
+  function feelRules(feel, meter, path='feel') {
+    if (!Array.isArray(feel) || feel.length > 512) throw Error(path+' must be an array of up to 512 section rules.');
+    const targets = new Set();
+    return feel.map((rule,i) => {
+      const at = path+'['+i+']';
+      if (!rule || typeof rule !== 'object' || Array.isArray(rule)) throw Error(at+' must be a section rule.');
+      const section = typeof rule.section === 'string' && rule.section.trim();
+      if (!section || section.length > 64) throw Error(at+'.section needs the section name from the chart.');
+      const result = {section};
+      for (const [key,value] of Object.entries(rule)) {
+        if (key === 'section') continue;
+        const field = at+'.'+key.slice(0,48);
+        if (Object.hasOwn(feelChoices,key)) {
+          const options = feelChoices[key];
+          if (!options.includes(value)) throw Error(field+' must be one of '+options.join(', ')+'.');
+        } else if (Object.hasOwn(feelRanges,key)) {
+          const [min,max] = feelRanges[key];
+          if (!Number.isInteger(value) || value < min || value > max)
+            throw Error(field+' must be a whole number from '+min+' to '+max+'.');
+        } else if (key === 'fill') {
+          if (typeof value !== 'boolean') throw Error(field+' must be true or false.');
+        } else if (key === 'pattern') {
+          const steps = meter ? (meter === '4/4' ? 16 : 12) : value?.[0]?.length;
+          if (!Array.isArray(value) || value.length !== 4 || ![12,16].includes(steps) ||
+              value.some(lane => typeof lane !== 'string' || lane.length !== steps || /[^01]/.test(lane)))
+            throw Error(field+' needs four strings of '+(meter?steps:'12 or 16')+' zeros and ones for kick, snare, hat and rim.');
+        } else throw Error(field+' is not a supported section setting.');
+        result[key] = key === 'pattern' ? value.slice() : value;
+      }
+      if (!Object.keys(result).some(key => key !== 'section' && key !== 'occurrence'))
+        throw Error(at+' needs at least one setting such as energy or drums.');
+      const target = section.toLowerCase()+'#'+(result.occurrence || 0);
+      if (targets.has(target)) throw Error(at+' duplicates an earlier rule. Combine the settings for that section.');
+      targets.add(target);
+      return result;
+    });
+  }
   function applyGenre(song, id, {tempo = false} = {}) {
     if (id === '') return makeSong({...song, genre:''});
     const preset = genres.find(g => g.id === id);
@@ -131,7 +180,8 @@
     return {
       title: String(row.title || '').trim().slice(0,120) || 'Song ' + (i + 1),
       source: row.source.replace(/\r\n?/g,'\n').trimEnd(),
-      key:label(row.key,32), genre:pick(row.genre,genreIds,''), starter:row.starter === true,
+      key:label(row.key,32), genre:pick(row.genre,choices.genre,''), starter:row.starter === true,
+      ...(row.feel === undefined ? {} : {feel:feelRules(row.feel)}),
       alternateSource, alternateLabel:label(row.alternateLabel,48),
       alternateActive:!!alternateSource && row.alternateActive === true,
       durations:timings(row.durations), alternateDurations:timings(row.alternateDurations),
@@ -139,10 +189,10 @@
       capo:n(row.capo,0,11,0), transpose:n(row.transpose,-12,12,0),
       intro:n(row.intro,0,8,2), outro:n(row.outro,0,8,2),
       beatsPerChord:n(row.beatsPerChord,0,32,0), countIn:n(row.countIn,0,4,1),
-      groove:pick(row.groove,Object.keys(grooves),'Worship'),
-      chords:pick(row.chords,voices.map(v=>v.id),'velvet'),
-      bass:pick(row.bass,lows.map(v=>v.id),'pick'),
-      style:pick(row.style,styles,'Sustain'), line:pick(row.line,Object.keys(lines),'Roots'),
+      groove:pick(row.groove,choices.groove,'Worship'),
+      chords:pick(row.chords,choices.chords,'velvet'),
+      bass:pick(row.bass,choices.bass,'pick'),
+      style:pick(row.style,choices.style,'Sustain'), line:pick(row.line,choices.line,'Roots'),
       tone:n(row.tone,0,100,74), space:n(row.space,0,100,26), swing:n(row.swing,0,100,0),
       theme:pick(row.theme,themes,themes[i%themes.length]), levels, muted
     };
@@ -250,6 +300,7 @@
     return {state,save};
   }
   globalThis.SongLibrary = {
-    openLibrary,makeSong,makeSet,backup,restore,voices,lows,themes,meters,genres,applyGenre,starterChart
+    openLibrary,makeSong,makeSet,backup,restore,voices,lows,themes,meters,genres,applyGenre,starterChart,
+    choices,feelRules
   };
 })();

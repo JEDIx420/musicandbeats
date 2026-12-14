@@ -11502,7 +11502,7 @@ sync();
     return mount();
   }
   async function route() {
-    if (!['#setlists','#setlists/new'].includes(location.hash)) {
+    if (!['#setlists','#setlists/new','#setlists/arrange'].includes(location.hash)) {
       if (stage && main.hidden) {
         stage.hide();
         main.hidden = false;
@@ -11520,13 +11520,13 @@ sync();
     entry.setAttribute('aria-busy','true');
     try {
       stage = await (ready ||= loadStage());
-      if (!['#setlists','#setlists/new'].includes(location.hash)) return;
+      if (!['#setlists','#setlists/new','#setlists/arrange'].includes(location.hash)) return;
       if (dialog.open) dialog.close();
       player.stop();
       clearExpression();
       main.hidden = true;
       document.title = 'Music & Beats · Setlists';
-      const create = location.hash === '#setlists/new';
+      const create = location.hash === '#setlists/arrange' ? 'arrange' : location.hash === '#setlists/new';
       if (create) history.replaceState(null, '', '#setlists');
       stage.show(create);
     } catch (error) {

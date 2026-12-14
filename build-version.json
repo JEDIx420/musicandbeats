@@ -1,5 +1,5 @@
 {
-  "build": "v44.0",
-  "contains": "Setlist editor, multi-song PDF onboarding, backing genres and bilingual lyric support",
-  "publishedAt": "2026-12-14T15:06:53+05:30"
+  "build": "v45.0",
+  "contains": "Arrangement JSON, formatting prompts and section-by-section backing dynamics",
+  "publishedAt": "2026-12-14T15:20:36+05:30"
 }

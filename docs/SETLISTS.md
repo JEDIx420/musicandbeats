@@ -5,11 +5,26 @@
 ## Try a first set
 
 1. Open **New setlist** and choose **Import PDF or chart**. Select the four-song example above. You can also drop a file on the player, choose **Paste text → Review songs**, or start with **Write a song**.
-2. Check the **Running order** and enter a setlist name. Select a song to see its title, BPM and four editing tabs. On phones, choose **Order** to return to the list.
+2. Check the **Running order** and enter a setlist name. Select a song to see its title, BPM and five editing tabs. On phones, choose **Order** to return to the list.
 3. Press **Preview**. It plays up to 15 seconds, skipping the count-in and starting after the intro when possible. Try changing the **Genre** and BPM while it plays. **Stop preview** ends the audition.
 4. Choose **Save setlist**, then **Play** to hear the full arrangement. A new set opens on its first song. The player saves live changes to tempo, sounds and mix automatically.
 
 Tap the setlist name to reopen a set under **My setlists**. On phones, open **Songs** first. Choose **Add songs** to extend the current set or **Edit setlist** to rename and reorder it. On desktop, **Edit song** opens the current chart. On phones, tap **Edit setlist**, pick a song and choose **Chart**. The genre button below the title goes straight to the backing styles. Opening the editor pauses playback. Save the draft before leaving the editor.
+
+## Arrange by section
+
+To hear the feature first, [open the arranger](https://jedix420.github.io/musicandbeats/#setlists/arrange) and choose **Import JSON → Try an example**. Select **Chorus · 1** and press **Hear section**, then try **Chorus · 2**. The final pass switches to a rock groove and swell guitar. The [example file](./arrangement-example.json) shows the exact settings.
+
+1. Import a PDF as usual. In the review screen, select a song and press **AI prompt**. This also works in **Edit setlist**. For a fresh chart, use **New setlist → Get AI formatting prompt**.
+2. Choose **This song**, **Full set** or **Template** when a chart is open. A song or set includes lyrics, chords, alternate text and settings. The template leaves your library out. The app contacts no AI service. You decide what to share when you paste.
+3. Describe the live part in **How should it feel?** For example, “I'm playing acoustic guitar. Keep the first verse to piano. Bring in a light beat in verse two, build through the bridge, then play the last chorus with full drums. End with eight bars of fading pad.”
+4. Press **Copy formatting prompt**. Paste it into your preferred chat. With a blank template, also supply a PDF or chart there. Ask for the complete JSON response.
+5. Return to **Import JSON**. Upload the file or paste the answer and choose **Review JSON**. A validation error names the setting to correct. A single imported song can replace the selected song. You can also append songs or replace the draft. The saved set stays unchanged until **Save setlist**.
+6. In **Feel**, select each section to audition from that point. Check the start and end energy, drums and chord style. Each edit here affects the selected pass. Check timing, repeated sections and inferred chords by ear. **Reset song dynamics** removes all section rules for this song. **Export → Arrangement JSON** saves an editable copy. Live playback and **Current song · WAV** use the same rules.
+
+The format is `musicandbeats.arrangement`, version 1. Each song has a title and chart in `source`. Its optional `feel` rules use the section name without brackets. A rule on `Chorus` affects every chorus. Adding `"occurrence": 2` overrides only the second one. The next section returns to the song settings. Keep the targeted headings and repeats aligned when editing or switching lyric versions.
+
+Rules can change energy, end energy, groove, swing, instruments, chord style, bass line, drum intensity and fills. A custom `pattern` uses four binary strings in kick, snare, hi-hat and rim order. Each string covers one bar of 16 steps in 4/4 or 12 steps in 3/4 or 6/8. Set the generated intro or outro to 0–8 bars. A written section takes priority. For a longer ending or chord changes, write the bars in `[Outro]`. A chart can support different arrangements, so treat a generated one as a starting point for rehearsal.
 
 ## Check the running order
 
