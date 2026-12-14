@@ -29,7 +29,8 @@ test('Import defaults to the worship band and respects the written tempo, meter 
   assert.equal(first.starter,false);
   assert.deepEqual([second.bpm,second.meter,second.key],[103,'6/8','Dm']);
   assert.equal(JSON.stringify(rows),original);
-  assert.throws(()=>draftTracks(rows,99),/100 songs/);
+  assert.equal(draftTracks(rows,4).length,2);
+  assert.throws(()=>draftTracks(rows,5),/6 songs/);
 });
 
 test('Reordering before, after and across the selected song keeps that song active', () => {

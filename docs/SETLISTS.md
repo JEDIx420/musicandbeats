@@ -1,26 +1,25 @@
-# Setlists · From a lyric book to a live show
+# Setlists for live backing tracks
 
-[Create a setlist](https://jedix420.github.io/musicandbeats/#setlists/new) · [Open the player](https://jedix420.github.io/musicandbeats/#setlists) · [Download the example PDF](https://jedix420.github.io/musicandbeats/setlist/sample.pdf)
+[Open Setlists](https://jedix420.github.io/musicandbeats/#setlists) to [create a setlist](https://jedix420.github.io/musicandbeats/#setlists/new) or [open a saved setlist](https://jedix420.github.io/musicandbeats/#setlists/saved). Saved sets open directly for rehearsal or performance.
 
-## Try a first set
+## Create a set with AI
 
-1. Open **New setlist** and choose **Import PDF or chart**. Select the four-song example above. You can also drop a file on the player, choose **Paste text → Review songs**, or start with **Write a song**.
-2. Check the **Running order** and enter a setlist name. Select a song to see its title, BPM and five editing tabs. On phones, choose **Order** to return to the list.
-3. Press **Preview**. It plays up to 15 seconds, skipping the count-in and starting after the intro when possible. Try changing the **Genre** and BPM while it plays. **Stop preview** ends the audition.
-4. Choose **Save setlist**, then **Play** to hear the full arrangement. A new set opens on its first song. The player saves live changes to tempo, sounds and mix automatically.
+1. Choose **Create setlist**. Keep the suggested KRC name with today's local date or enter your own name.
+2. Plan **one to six songs**. Enter one title per line, including the artist or recording, key, BPM and meter where known. You can leave the list blank if you'll give your chart or songbook to the assistant in chat.
+3. Add any arrangement notes. For example, “I'm playing acoustic guitar. Keep verse one to piano. Add a light beat in verse two, build through the bridge, then play the last chorus with full drums. End with eight bars of fading pad.”
+4. Choose **Copy prompt**, then **Open ChatGPT** or open another assistant. Paste the prompt yourself and attach any reference chart, PDF or recording there. Ask for one complete JSON file. The assistant can suggest missing chords and use the supported patterns to approximate the feel of a recording. Check any uncertain chords, riffs and timing by ear.
+5. Return to **Import JSON** in Music & Beats. Use **Upload JSON** for the file, or paste the complete JSON and select **Review JSON**. If a section name doesn't match, choose the intended section or repeat, or skip that instruction to keep the lyrics and chords intact.
+6. Review **Running order**. Select a song to edit it. **Preview** plays up to 15 seconds without the count-in. Choose **Save setlist**, then **Play** to start on the first song.
 
-Tap the setlist name to reopen a set under **My setlists**. On phones, open **Songs** first. Choose **Add songs** to extend the current set or **Edit setlist** to rename and reorder it. On desktop, **Edit song** opens the current chart. On phones, tap **Edit setlist**, pick a song and choose **Chart**. The genre button below the title goes straight to the backing styles. Opening the editor pauses playback. Save the draft before leaving the editor.
+Music & Beats checks the JSON locally. The public site has no direct MCP connection. You choose which materials to share with the assistant when you paste the prompt or attach files. Saved arrangements play without an AI connection.
+
+## Edit an existing set
+
+Open **Saved setlists**, select a set and choose **Edit setlist**. Use **Add songs** to arrange more tracks with AI, up to six in total. Older saved sets with more than six songs keep their tracks. Use **AI prompt** for revisions to an existing arrangement. Check the prompt before sharing it, since it can include lyrics and chords. Review any changes and choose **Save setlist** to keep them.
 
 ## Arrange by section
 
-To hear the feature first, [open the arranger](https://jedix420.github.io/musicandbeats/#setlists/arrange) and choose **Import JSON → Try an example**. Select **Chorus · 1** and press **Hear section**, then try **Chorus · 2**. The final pass switches to a rock groove and swell guitar. The [example file](./arrangement-example.json) shows the exact settings.
-
-1. Import a PDF as usual. In the review screen, select a song and press **AI prompt**. This also works in **Edit setlist**. For a fresh chart, use **New setlist → Get AI formatting prompt**.
-2. Choose **This song**, **Full set** or **Template** when a chart is open. A song or set includes lyrics, chords, alternate text and settings. The template leaves your library out. The app contacts no AI service. You decide what to share when you paste.
-3. Leave **Suggest missing chords** on to ask for playable changes where a song only has lyrics. Turn it off to keep those songs drums only. Describe the live part in **How should it feel?** For example, “I'm playing acoustic guitar. Keep the first verse to piano. Bring in a light beat in verse two, build through the bridge, then play the last chorus with full drums. End with eight bars of fading pad.”
-4. Press **Copy formatting prompt**. Paste it into your preferred chat. With a blank template, also supply a PDF or chart there. Ask for the complete JSON response.
-5. Return to **Import JSON**. Upload the file or paste the answer and choose **Review JSON**. If an instruction refers to a missing section, **Match a section** lets you pick a section or a specific repeat. **Skip this instruction** leaves the lyrics and chords intact. A single imported song can replace the selected song. You can also append songs or replace the draft. The saved set stays unchanged until **Save setlist**.
-6. For a drums-only song, use **Add chords** to try a starter progression. In **Feel**, select each section to audition from that point. Check the start and end energy, drums and chord style. Each edit here affects the selected pass. Check timing, repeated sections and inferred chords by ear. **Reset song dynamics** removes all section rules for this song. **Export → Arrangement JSON** saves an editable copy. Live playback and **Current song · WAV** use the same rules.
+In **Feel**, select a verse, chorus or other section and press **Hear section**. Try different drums, energy, chord styles and bass lines for each pass. **Reset song dynamics** clears the section rules for this song. **Export → Arrangement JSON** saves an editable copy. The [example file](./arrangement-example.json) shows a song with two different choruses.
 
 The format is `musicandbeats.arrangement`, version 1. Each song has a title and chart in `source`. Its optional `feel` rules use the section name without brackets. A rule on `Chorus` affects every chorus. Adding `"occurrence": 2` overrides only the second one. The next section returns to the song settings. Keep the targeted headings and repeats aligned when editing or switching lyric versions.
 
@@ -43,13 +42,13 @@ For example, add `{"section":"Chorus","occurrence":2,"groove":"Anthem","line":"D
 
 Drag a song by its number or use the up and down arrows. Use the bin beside a song to remove it. **Undo** restores the previous draft after a move, removal, split, join, starter chord insertion or set-wide genre change. Use it before making another edit.
 
-Review songs marked **Check chart** before performing. A number like `(4)` at the end of a lyric repeats that line four times. Check inferred chords and repeats in **Chart**. If two songs landed in one chart, put the cursor at the beginning of the second song in **Chart** and choose **Split at cursor**. If a song was split in two, select the second part and choose **Join previous**. These tools are available for single-language charts. Check the boundaries of songs spanning pages and books with multiple columns.
+Review songs marked **Check chart** before performing. A number like `(4)` at the end of a lyric repeats that line four times. Check inferred chords and repeats in **Chart**. If two songs landed in one chart, put the cursor at the beginning of the second song in **Chart** and choose **Split at cursor**. If a song was split in two, select the second part and choose **Join previous**. These tools are available for single-language charts.
 
 ## Choose the backing
 
 **Genre** offers 13 starting mixes. Try Ambient worship for sustained pads, Piano worship for arpeggios, Worship anthem for guitar swells or Gospel for organ accents. Acoustic, Pop, Rock, Soul, Funk, Latin, House and Lo-fi offer other combinations of drums, chord voicings, bass, playing style and mix.
 
-New PDF and text charts start with **Worship band**, a flowing grand piano with walking bass and half-time drums. Saved songs keep their own mix. The editor uses the printed BPM when recognized and otherwise starts at 76 BPM. Changing genre keeps the meter, tempo and muted parts. Choose **Use … BPM** to accept a style's suggested tempo. **Apply genre to all songs** changes the whole band's sound across the set and keeps each song's tempo.
+**Worship band** pairs a flowing grand piano with walking bass and half-time drums. Changing genre keeps the meter, tempo and muted parts. Choose **Use … BPM** to accept a style's suggested tempo. **Apply genre to all songs** changes the whole band's sound across the set and keeps each song's tempo.
 
 For a solo guitar part, try muting **Chords** and playing over bass and drums. In the player, tap the speaker beside a part to mute it or the part name to change its sound. Choose a playing style under **Chords** or a bassline under **Bass**. **Mix** controls levels, tone, space and swing. On a phone, the mixer icon opens **Backing band**.
 
@@ -61,22 +60,15 @@ For a rehearsal idea, open **Genre → Add chords**, select a guitar key and one
 
 ### Two lyric versions
 
-For a non-Latin original followed by a transliteration, put a blank line before a standalone heading such as `English`, `Transliteration` or `Romanized`, then begin the alternate lyrics on the next line. When recognized, the running order shows **2 languages**. The two versions come from the supplied text. The app does not translate lyrics.
+For two lyric versions, ask the assistant to put the main chart in `source`, the other version in `alternateSource` and its display name in `alternateLabel`. Keep section names and repeat counts aligned. The player displays the supplied text without translating it.
 
 Switch between **Original** and the alternate label in the editor. Check the chart and timing for each version. They share the band's sound, tempo and arrangement, but the words, chords and individual beat lengths are separate. **Use chords** inserts the pattern into each version that has no chords. In the player, the language button beside the genre switches versions and rewinds the song. Pick the version before starting.
 
 ## Write and time a chart
 
-Use selectable PDF text, plain text or ChordPro. Scanned pages need text recognition first. Put a title above each song, line up chords above the words or place them inline, and use `---` on its own line between songs. One song per page also works well. PDFs can be up to 24 MB and 120 pages. A set holds up to 100 songs.
-
-Paste this example to try a slash chord, two short changes and a repeated chorus.
+Open **Chart** to edit an imported song. Line up chords above the words or place them inline. The passage below uses a slash chord, two short changes and a repeated chorus.
 
 ```text
-Title: Open Road
-Tempo: 92
-Meter: 4/4
-Capo: 2
-
 [Verse]
 G         D/F#
 Open the door
@@ -109,16 +101,16 @@ For live effects, connect and enable monitoring in Jam Studio first. Setlists ke
 ## Before leaving for the venue
 
 - Open the HTTPS app online and let installation finish. Test a reload and playback with the network off. Keep the player visible during the show. Hiding the tab pauses playback and disconnects live inputs.
-- Choose **Export → Download setlist**. The JSON backup includes both lyric versions, song order, timing, tempo, sounds and mixer settings. The PDF stays separate. Use **My setlists → Restore** or **New setlist → Restore backup**, review the draft and save. Browser data belongs to this device, browser and site address. Clearing it removes your sets.
+- Choose **Export → Download setlist**. The `.setlist.json` backup includes lyric versions, song order, timing, tempo, sounds and mixer settings. Use **Saved setlists → Restore backup** for these files. Use **Import JSON** for an AI arrangement. Clearing site data removes the sets stored in that browser.
 - For a fallback player, choose **Export → Current song · WAV** for each song. The stereo backing omits the count-in and live inputs and includes one second of decay. WAV export is limited to 12 minutes per song.
 - Check the last chorus, the ending and the transition to the next song. The player follows the beat lengths you give it. A lyric sheet can leave out pickups, holds or repeats.
 
 ## How it works
 
-The `#setlists` route loads the player on demand. The `#setlists/new` shortcut opens the new-set editor and returns the address to `#setlists`. The [local PDF.js distribution](../setlist/vendor/LICENSE-PDFJS.txt) and worker extract positioned text on the device. No upload, AI service or account is required.
+The `#setlists` route opens the home screen. Use `#setlists/saved` for the library and `#setlists/new` for the AI workflow. Existing `#setlists/arrange` links open the same workflow.
 
 The parser maps chord positions to lyric text and builds a timeline in beats. The live player and WAV renderer use the same arrangement and Studio sounds. Web Audio schedules the band ahead on its audio clock. Lyric cues use the output timestamp when available, with browser latency estimates as a fallback. Actual latency depends on the device and output route.
 
-The browser stores charts and settings separately from the four-bar jam. The application cache includes the editor, player, PDF reader, example book and sounds. The library checks for storage failures and conflicting writes from another tab. If saving fails, export a backup before closing.
+The browser stores charts and settings separately from the four-bar jam. The application caches the editor, player and sounds for offline use. The library checks for storage failures and conflicting writes from another tab. If saving fails, export a backup before closing.
 
-Run the [README test commands](../README.md#development). The four-page example yields 118 chord events including the default intros and outros. Also rehearse a drums-only chart, a language switch, section looping, automatic advance, offline reload, backup restore and WAV export on the target device.
+Run the [README test commands](../README.md#development). Rehearse a drums-only chart, a language switch, section looping, automatic advance, offline reload, backup restore and WAV export on the target device.

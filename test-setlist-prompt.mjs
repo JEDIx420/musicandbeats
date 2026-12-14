@@ -69,3 +69,59 @@ test('The assistant can suggest playable missing harmony or leave the chart to d
   assert.match(off,/drums alone for lyric-only songs/);
   assert.match(on,/Verify every occurrence exists/);
 });
+
+test('The prompt carries the chosen name, a quoted song brief and only the available slots', () => {
+  const name = 'KRC · 14 Dec 2026 · "Evening"';
+  const notes = '1. Morning · acoustic in D\n2. സന്ധ്യ · original key';
+  const prompt = formattingPrompt({name:' '+name+' ',notes,limit:2});
+  assert.ok(prompt.includes('Set the top-level name to '+JSON.stringify(name)));
+  assert.ok(prompt.includes(JSON.stringify(notes)));
+  assert.equal(readArrangement(objects(prompt)[0]).name,name);
+  assert.match(prompt,/Arrange 1–2 songs/);
+  assert.match(prompt,/songs \(1–2 songs\)/);
+  assert.doesNotMatch(prompt,/1–6 songs|1–100 objects/);
+  assert.match(formattingPrompt({limit:1}),/Arrange exactly 1 song/);
+  assert.match(formattingPrompt(),/Arrange 1–6 songs/);
+  assert.match(formattingPrompt({limit:100}),/Arrange 1–6 songs/);
+  assert.throws(()=>formattingPrompt({limit:0}),/Make room/);
+  assert.throws(()=>formattingPrompt({name:'x'.repeat(81)}),/80 characters/);
+});
+
+test('Reference guidance distinguishes version checks and approximations from playable controls', () => {
+  const prompt = formattingPrompt();
+  assert.match(prompt,/title and an identifiable version are enough/);
+  assert.match(prompt,/artist or publisher charts/);
+  assert.match(prompt,/studio and live versions/);
+  assert.match(prompt,/signature riffs.*drum accents/);
+  assert.match(prompt,/Never claim to have heard or verified/);
+  assert.match(prompt,/melody as a guide to harmony and timing/);
+  assert.match(prompt,/cannot reproduce arbitrary melody notes/);
+  assert.match(prompt,/Use only lyrics I supplied/);
+  assert.match(prompt,/downloadable UTF-8 .json file/);
+  assert.match(prompt,/complete raw JSON object only/);
+  assert.match(prompt,/validation error.*whole corrected file/);
+});
+
+test('Revision prompts preserve song count and reject oversized legacy sets without truncation', () => {
+  const set = SongLibrary.makeSet({name:'Earlier', songs:[
+    {title:'First',source:'[Am]First'}, {title:'Second',source:'[E]Second'}
+  ]});
+  const prompt = formattingPrompt({set,name:'Later'});
+  assert.match(prompt,/Return exactly 2 songs/);
+  assert.equal(set.name,'Earlier');
+  const revised = readArrangement(objects(prompt)[1]);
+  assert.equal(revised.name,'Later');
+  assert.deepEqual(Array.from(revised.songs,s=>s.title),['First','Second']);
+  const legacy = {...set,songs:Array(7).fill(set.songs[0])};
+  assert.throws(()=>formattingPrompt({set:legacy}),/one song at a time/);
+  assert.equal(legacy.songs.length,7);
+});
+
+test('Song titles and versions are quoted in order, with the exact requested count', () => {
+  const titles=['First (live, 6/8)', 'സന്ധ്യ · "acoustic"'];
+  const text=formattingPrompt({titles});
+  assert.ok(text.includes(JSON.stringify(titles)));
+  assert.match(text,/Arrange exactly 2 songs/);
+  assert.match(text,/songs \(exactly 2 songs\)/);
+  assert.throws(()=>formattingPrompt({titles,limit:1}),/up to 1/);
+});

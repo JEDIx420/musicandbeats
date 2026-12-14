@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   const storage = 'musicandbeats.setlists.1';
+  const maxSongs = 6;
   const themes = ['dusk','night','palm','dawn','chapel'];
   const meters = ['4/4','3/4','6/8'];
   const partNames = ['drums','chords','bass'];
@@ -204,6 +205,8 @@
       theme:pick(row.theme,themes,themes[i%themes.length]), levels, muted
     };
   }
+  // Drafts may be empty and older saved sets may contain up to 100 songs.
+  // Enforce maxSongs at import and when adding songs, never while reopening.
   function makeSet(input) {
     if (!input || !Array.isArray(input.songs) || input.songs.length > 100)
       throw Error('Use a Music & Beats setlist with up to 100 songs.');
@@ -220,67 +223,6 @@
       throw Error('Choose a Music & Beats setlist backup.');
     return makeSet(data.setlist);
   }
-  function examples() {
-    return makeSet({name:'Acoustic set',songs:[
-      {title:'Coast Road', bpm:92, groove:'Pop', style:'Strum', source:`[Verse 1]
-[G]We took the coast road [D]all the way down
-[Em]Chasing the last light [C]out of our town
-[G]Open the windows, [D]let the wind in
-[Em]One more bend and the [C]sea begins
-
-[Chorus]
-[C]Stay with me [G]out on the line
-[D]One slow mile at a [Em]time
-[C]Under the stars and the [G]radio glow
-[D]We have a long way to [G]go
-
-[Verse 2]
-[G]You drew an island [D]there on the glass
-[Em]I watched the lights of the [C]fishing boats pass
-[G]We pulled over [D]north of the bay
-[Em]Turned the engine off and [C]started to play
-
-[Chorus]
-[C]Stay with me [G]out on the line
-[D]One slow mile at a [Em]time
-[C]Under the stars and the [G]radio glow
-[D]We have a long way to [G]go`},
-      {title:'Windows at Midnight', bpm:78, groove:'Lo-Fi', chords:'reed', bass:'sub',
-       source:`[Verse]
-[Am7]Windows at midnight, a [Fmaj7]kettle of tea
-[Cmaj7]Each little square holds a [G]story for me
-[Am7]A painter in blue, a [Fmaj7]dancer in red
-[Cmaj7]The moon on the sill and the [G]city in bed
-
-[Chorus x2]
-[Fmaj7]Leave one light [C]burning
-[Dm7]Burning for [Am7]me
-[Fmaj7]When the wheels stop [C]turning
-[G]That's where I'll [Am7]be`},
-      {title:'Paper Boats', bpm:104, groove:'Funk', chords:'pluck', style:'Strum', line:'Pocket',
-       source:`[Verse]
-[D]Fold this page along the [A]line
-[Bm]Make a sail of [G]yours and mine
-[D]Send it where the [A]river runs
-[Bm]Past the bridge and [G]through the sun
-
-[Chorus x2]
-[G]Paper boats on a [D]rolling tide
-[A]Side by [Bm]side
-[G]All the way to the [A]other [D]side`},
-      {title:'Morning Song', bpm:72, groove:'Worship', chords:'grand', meter:'6/8', style:'Arp',
-       source:`[Verse]
-[C]Morning spills [G/B]over the hill
-[Am]Every house [F]quiet and still
-[C]Here in the [G/B]gentle light
-[Am]Hope makes a [F]home in the quiet
-
-[Chorus x2]
-[F]Rise, [C]rise
-[G]Open your [Am]eyes
-[F]All of the [C]valley is [G]turning to [C]gold`}
-    ]});
-  }
   // Compare revisions to avoid overwriting edits from another stage tab.
   function openLibrary(store) {
     let last, state, issue = '';
@@ -288,11 +230,11 @@
       last = store.getItem(storage);
       if (last !== null) {
         const data = JSON.parse(last);
-        if (!data.lists?.length) throw Error();
+        if (!Array.isArray(data.lists)) throw Error();
         state = {lists:data.lists.map(makeSet),index:n(data.index,0,data.lists.length-1,0)};
       }
     } catch { issue = 'Storage unavailable. Export a backup before closing.'; }
-    state ||= {lists:[examples()],index:0};
+    state ||= {lists:[],index:0};
     function save() {
       if (issue) return issue;
       try {
@@ -308,6 +250,6 @@
   }
   globalThis.SongLibrary = {
     openLibrary,makeSong,makeSet,backup,restore,voices,lows,themes,meters,genres,applyGenre,starterChart,
-    choices,feelChoices,feelRules
+    choices,feelChoices,feelRules,maxSongs
   };
 })();

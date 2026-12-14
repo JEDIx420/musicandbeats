@@ -9,7 +9,7 @@ export function createEditor({
   modal, modalView, btn, ico, esc, two, pretty, tip, clock, field, number, choice, language,
   makeSet, themes, meters, safeCompile, playable, length, current, pause, commit, removeList
 }){
-  const {genres,applyGenre}=SongLibrary;
+  const {genres,applyGenre,maxSongs}=SongLibrary;
   const find=selector=>modal.querySelector(selector);
   const each=selector=>[...modal.querySelectorAll(selector)];
   const song=()=>draft.songs[draft.selected];
@@ -17,8 +17,8 @@ export function createEditor({
   const keyBeats=s=>s.alternateActive?'alternateDurations':'durations';
   const genre=s=>genres.find(g=>g.id===s.genre);
   let draft, fresh, mode, page, dirty, previous, preview, generation=0, timer, scanner;
-  let message='', warning='', imported=0, mobileDetail=false, key, variant;
-  let cueIndex=0, fromEditor=false;
+  let message='', mobileDetail=false, key, variant;
+  let cueIndex=0, fromEditor=false, originalSize=0;
   function centerCue(){
     const selected=find('.feel-map [aria-pressed=true]');
     if(!selected)return;
@@ -27,12 +27,15 @@ export function createEditor({
   }
   // Keep the active repeat in view on rotation and when switching panes.
   const cueResize=new ResizeObserver(centerCue);
-  function openExchange(tab){
+  function openExchange(purpose){
+    if(purpose!=='new'&&!draft.name.trim()){setError('Give your setlist a name.');find('#bookname')?.focus();return;}
     fromEditor=mode==='edit';
     mode='exchange';
-    exchange.open(draft,tab,fromEditor);
+    exchange.open(draft,purpose);
   }
   function acceptJSON(incoming,placement){
+    if(placement==='append'&&draft.songs.length+incoming.songs.length>maxSongs)
+      throw Error('A setlist holds up to '+maxSongs+' songs.');
     if(draft.songs.length)remember('JSON import');
     else previous=null;
     if(placement==='song')draft.songs[draft.selected]=incoming.songs[0];
@@ -43,7 +46,7 @@ export function createEditor({
     const n=incoming.songs.length;
     const empty=incoming.songs.filter(row=>safeCompile(row).rhythmOnly).length;
     message='JSON loaded · '+n+(n===1?' song':' songs')+(empty?' · '+empty+' drums only':'');
-    warning='';dirty=true;imported=0;cueIndex=0;
+    dirty=true;cueIndex=0;
     page=song()?.feel?.length?'feel':'genre';
     mobileDetail=placement==='song';
     render();
@@ -54,7 +57,7 @@ export function createEditor({
     if(box){box.textContent=err?.message||String(err);box.hidden=false;}
   };
   const exchange=createExchange({find,view,btn,esc,ico,pick,setError,accept:acceptJSON,
-    leave:()=>fromEditor?render():onboarding()});
+    leave:()=>fromEditor?render():finish()});
   const playLabel=()=>preview?.playing?'Stop preview':'Preview';
   const action=(act,id,icon,title,text='',cls='')=>btn(act,icon,title,text,cls).replace('<button ','<button data-i="'+id+'" ');
   const input=()=>find('[data-act=audition]');
@@ -89,94 +92,48 @@ export function createEditor({
     silence();generation++;clearTimeout(scanner);
     modal.close();
   }
-  function start(which,file){
+  function start(which){
     pause();silence();generation++;
-    fresh=['new','import','restore','arrange'].includes(which);
+    fresh=which==='new'||which==='restore';
     draft=makeSet(fresh?{name:'New setlist',songs:[]}:current());
-    previous=null;dirty=false;message=warning='';imported=0;cueIndex=0;mode='start';
-    if(which==='arrange')return openExchange('prompt');
+    originalSize=draft.songs.length;
+    previous=null;dirty=false;message='';cueIndex=0;mode='start';
     mobileDetail=['chart','genre','harmony'].includes(which);
     page=which==='chart'?'chart':'genre';
     if(which==='harmony')return startHarmony();
     if(which==='manage'||mobileDetail)return render();
-    if(which==='paste')return pasteView();
-    onboarding();
-    if(file)read(file);
-    else if(which==='import'||which==='restore')pick(which==='restore');
+    if(which==='restore'){
+      mode='restore';
+      view('Restore backup',tip('Choose a Music & Beats .setlist.json file. You can review it before saving a separate copy.')+
+        btn('pick','upload','Choose backup','Choose backup','mint'),btn('close','back','Back','Back'),'onboard');
+      return;
+    }
+    openExchange(which);
   }
-  function onboarding(){
-    silence();
-    mode='start';
-    const add=!!draft.songs.length || !fresh;
-    view(add?'Add songs':'New setlist',
-      '<div class="welcome"><canvas aria-hidden="true"></canvas><em>01 &nbsp; Import &nbsp; / &nbsp; 02 &nbsp; Arrange &nbsp; / &nbsp; 03 &nbsp; Play</em>'+
-      '<h3>'+(add?'Add to '+esc(draft.name):'Build your setlist')+'</h3>'+
-      '<p>Start with a songbook or bring in a complete arrangement with drums, dynamics and endings.</p></div>'+
-      '<div class="import-pair">'+
-      '<button class="drop-zone" data-act="pick">'+ico('upload')+'<span>Import PDF or chart<small>Drop a songbook here or choose a file</small></span>'+ico('arrow')+'</button>'+
-      '<button class="drop-zone json-zone" data-act="json">'+ico('json')+'<span>Import JSON<small>Upload a file or paste an arrangement</small></span>'+ico('arrow')+'</button></div>'+
-      btn('prompt','wave','Get AI formatting prompt','Get AI formatting prompt','prompt-entry')+
-      '<div class="start-choices">'+btn('paste','lyrics','Paste a songbook','Paste text')+btn('blank','pencil','Write a song','Write a song')+'</div>'+
-      tip('Use a PDF with selectable text, a text file or ChordPro. Scans need text recognition first. Your files stay on this device.')+
-      '<a class="sample" download="Acoustic Set.pdf" href="./setlist/sample.pdf">Download the four-song example</a>',
-      (fresh && !add?btn('restore','save','Restore backup','Restore backup'):btn('back','back','Back to editor','Back'))+
-      (add?'':btn('empty','plus','Start empty','Start empty')),'onboard');
-    drawLandscape(find('.welcome canvas'),'dusk');
-  }
-  function pasteView(){
-    mode='paste';
-    view('Paste a songbook',tip('Put the title above each song. To mark song boundaries, put --- on its own line.')+
-      '<textarea id="paste" aria-label="Songbook text" maxlength="500000" spellcheck="false" placeholder="Title: My song\n[Verse]\n[G]One line of [D]lyrics…"></textarea>',
-      btn('onboard','back','Back','Back')+btn('parse','arrow','Review songs','Review songs','mint'),'onboard');
-    find('#paste').focus();
-  }
-  function pick(backupOnly=false){
+  function pick(){
     const input=find('input[type=file]')||document.createElement('input');
     input.type='file';input.hidden=true;input.value='';
-    input.accept=backupOnly?'.json,application/json':'.pdf,.txt,.cho,.chopro,.pro,.chordpro,.json,application/pdf,text/plain';
+    input.accept='.json,application/json';
     input.onchange=()=>{if(input.files?.length)read(input.files[0]);};
     modal.append(input);
     input.click();
   }
-  function addCharts(pages,name=''){
-    const rows=Charts.split(pages);
-    const tracks=draftTracks(rows,draft.songs.length);
-    if(!draft.songs.length && fresh && draft.name==='New setlist')draft.name=(rows.bookTitle||pages.bookTitle||name||draft.name).slice(0,80);
-    draft.selected=draft.songs.length;
-    draft.songs.push(...tracks);
-    warning=pages.warnings?.join(' ')||'';
-    imported=!draft.selected;
-    message=tracks.length+' song'+(tracks.length===1?'':'s')+(imported?' found':' added');
-    dirty=true;previous=null;page='genre';mobileDetail=false;
-    render();
-  }
   async function read(file){
     if(!file)return;
     const id=++generation;
-    if(mode==='exchange'||/\.json$/i.test(file.name)||file.type==='application/json'){
-      if(mode!=='exchange')openExchange('json');
-      if(file.size>24*1024*1024)return setError('Choose a JSON file under 24 MB.');
-      try{
-        const text=await file.text();
-        if(active()&&generation===id&&mode==='exchange')exchange.parse(text);
-      }catch(err){if(active()&&generation===id)setError(err);}
-      return;
-    }
-    mode='reading';
-    view('Reading songbook','<div class="reading">Finding songs on this device…</div>',btn('onboard','back','Cancel import','Cancel'),'onboard');
-    const valid=()=>active()&&generation===id&&mode==='reading';
+    if(!/\.json$/i.test(file.name)&&file.type!=='application/json')
+      return setError('Choose a JSON file. Share charts with your AI assistant in the chat.');
+    if(file.size>24*1024*1024)return setError('Choose a JSON file under 24 MB.');
     try{
-      if(file.size>24*1024*1024)throw Error('Choose a file under 24 MB.');
-      const pdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
-      if(!pdf && file.size>2000000)throw Error('Choose a smaller text file.');
-      const pages=pdf?await readSongPDF(file,(i,total)=>{
-        if(valid())find('.reading').textContent='Reading page '+Math.min(i+1,total)+' of '+total+'…';
-      }):[await file.text()];
-      if(valid())addCharts(pages,file.name.replace(/\.[^.]+$/,''));
-    }catch(e){
-      if(!valid())return;
-      onboarding();setError(e instanceof SyntaxError?'Choose a valid setlist backup.':e);
-    }
+      const text=await file.text();
+      if(!active()||generation!==id)return;
+      if(mode==='restore'){
+        const data=SongLibrary.restore(text);
+        if(!data.songs.length)throw Error('This backup has no songs.');
+        originalSize=data.songs.length;
+        acceptJSON(data,'set');
+      }else if(mode==='exchange')exchange.parse(text);
+    }catch(err){if(active()&&generation===id)setError(err instanceof SyntaxError?'Choose a valid setlist backup.':err);}
   }
 
   function status(s,c){
@@ -200,10 +157,9 @@ export function createEditor({
     const scores=draft.songs.map(safeCompile);
     durations=scores.map((c,i)=>length(draft.songs[i],c));
     return '<section class="queue"><div class="queue-title"><div><em>Running order</em><b>'+totalTime()+'</b></div>'+
-      btn('onboard','plus','Add songs','Add songs')+'</div>'+
-      (message?'<div class="scan-status" role="status">'+ico('check')+'<span>'+esc(message)+(imported?' · '+scores.filter(c=>playable(c)&&!c.rhythmOnly).length+' with chords · '+scores.filter(c=>c.rhythmOnly).length+' drums only':'')+'</span></div>':'')+
-      (warning?'<p class="warn-book">'+esc(warning)+'</p>':'')+
-      '<p class="queue-hint">'+(scores.length?'Tap a song to set its genre, tempo and chords.':'Use Add songs to import a PDF or write your first song.')+'</p>'+
+      (scores.length<maxSongs?btn('onboard','plus','Add songs','Add songs'):'<em>Set full</em>')+'</div>'+
+      (message?'<div class="scan-status" role="status">'+ico('check')+'<span>'+esc(message)+'</span></div>':'')+
+      '<p class="queue-hint">'+(scores.length?'Tap a song to set its genre, tempo and chords.':'Choose Add songs to arrange tracks with AI.')+'</p>'+
       '<div class="track-order">'+draft.songs.map((s,i)=>rowHTML(s,i,scores[i])).join('')+'</div>'+
       (previous?btn('undo','back','Undo last change','Undo '+previous.what,'undo-last'):'')+
       '<label class="toggle"><input type="checkbox" id="auto" '+(draft.continuous?'checked':'')+'>Play the next song automatically</label></section>';
@@ -225,7 +181,7 @@ export function createEditor({
     const locked=!!s.alternateSource;
     return '<textarea id="source" aria-label="Chords and lyrics" spellcheck="false" wrap="off" maxlength="100000" placeholder="[Verse]\n[G]One line of [D]lyrics…">'+esc(s[keySource(s)])+'</textarea>'+
       (locked?tip('Edit each language separately. Both versions stay in this song.'):
-      '<div class="split">'+btn('split',null,'Split song at cursor','Split at cursor')+
+      '<div class="split">'+(draft.songs.length<maxSongs?btn('split',null,'Split song at cursor','Split at cursor'):'')+
       (draft.selected&&!draft.songs[draft.selected-1]?.alternateSource?btn('merge',null,'Join previous song','Join previous'):'')+'</div>')+
       '<details><summary>How to write a chart</summary>'+tip('Use chords above the words or inline in brackets. [Chorus x2] repeats the section. [Em:2] holds for two beats. Editing the text resets timing overrides for this version.')+
       '<pre>[Verse]\nG            D/F#\nTake the long way home\n[Em:2]We can [C:2]go tonight</pre></details>';
@@ -262,7 +218,7 @@ export function createEditor({
   const alerts=c=>c.warnings.filter(w=>!c.rhythmOnly||!/lyric|drums|rhythm/i.test(w)).join(' ');
   function songPane(){
     const s=song();
-    if(!s)return '<section class="no-tracks"><h3>Add your first song</h3>'+tip('Start with one PDF, a pasted chart or a blank song.')+btn('onboard','plus','Choose a source','Add songs','mint')+'</section>';
+    if(!s)return '<section class="no-tracks"><h3>Add your first song</h3>'+tip('Create a backing track with AI.')+btn('onboard','plus','Add songs','Add songs','mint')+'</section>';
     const c=safeCompile(s);
     const data=s.alternateSource?'<div class="languages">'+['Original',s.alternateLabel||'Alternate'].map((v,i)=>
       '<button data-act="language" aria-pressed="'+(!!i===s.alternateActive)+'" data-i="'+i+'">'+esc(v)+'</button>').join('')+'</div>':'';
@@ -283,11 +239,11 @@ export function createEditor({
     const rowsY=find('.track-order')?.scrollTop||0;
     mode='edit';
     const editing=mobileDetail?' detail-open':'';
-    const title=imported||message.startsWith('JSON loaded')?'Review setlist':fresh?'New setlist':'Edit setlist';
+    const title=message.startsWith('JSON loaded')?'Review setlist':fresh?'New setlist':'Edit setlist';
     const empty=!draft.songs.length;
     view(title,
       '<div class="queue-layout">'+queue()+songPane()+'</div>',
-      btn('prompt','wave','AI prompt and JSON','AI prompt','exchange-entry')+
+      (empty?'':btn('prompt','wave','AI prompt','AI prompt','exchange-entry'))+
       '<small class="estimate">Check tempo and timing before playing.</small>'+
       (!fresh?btn('delete','trash','Delete setlist','','danger delete-set'):'')+
       (empty?'':btn('audition',preview?.playing?'stop':'play',playLabel(),playLabel(),'preview'))+
@@ -355,7 +311,7 @@ export function createEditor({
     remember('removal');
     draft.songs.splice(i,1);
     draft.selected=Math.max(0,Math.min(draft.songs.length-1,draft.selected-(i<draft.selected?1:0)));
-    mobileDetail=false;dirty=true;message='Song removed';imported=0;
+    mobileDetail=false;dirty=true;message='Song removed';
     render();
   }
   function split(){
@@ -366,7 +322,7 @@ export function createEditor({
     remember('split');
     s.source=a;s.durations={};
     draft.songs.splice(++draft.selected,0,...additions);
-    message='Song split';imported=0;dirty=true;render();
+    message='Song split';dirty=true;render();
   }
   function merge(){
     const i=draft.selected,a=draft.songs[i-1],b=song();
@@ -375,7 +331,7 @@ export function createEditor({
     remember('join');
     a.source+='\n\n'+b.source;
     a.durations={};draft.songs.splice(i,1);draft.selected--;
-    message='Songs joined';imported=0;dirty=true;render();
+    message='Songs joined';dirty=true;render();
   }
   function validate(){
     for(const el of each('input[type=number]')){
@@ -385,6 +341,9 @@ export function createEditor({
     return true;
   }
   function save(){
+    if(!draft.name.trim()){setError('Give your setlist a name.');find('#bookname').focus();return;}
+    if(!draft.songs.length){setError('Add at least one song to save a setlist.');return;}
+    if(draft.songs.length>Math.max(originalSize,maxSongs)){setError('A setlist holds up to '+maxSongs+' songs.');return;}
     const missing=draft.songs.findIndex(s=>!playable(safeCompile(s)));
     if(missing>=0){
       draft.selected=missing;page='chart';mobileDetail=true;render();
@@ -414,8 +373,7 @@ export function createEditor({
   function close(){
     silence();
     if(mode==='exchange'){generation++;exchange.act('close');return;}
-    if(mode==='confirm'||mode==='harmony'||(mode==='start'&&draft.songs.length))return render();
-    if(['reading','paste'].includes(mode))return onboarding();
+    if(mode==='confirm'||mode==='harmony')return render();
     if(dirty)return confirm('close');
     finish();
   }
@@ -426,25 +384,12 @@ export function createEditor({
     if(mode==='edit'&&!validate())return;
     if(k==='audition'){audition();return;}
     const hear=!!preview?.playing;
-    if(['blank','language','style','suggest','reset-time'].includes(k))forgetUndo();
+    if(['language','style','suggest','reset-time'].includes(k))forgetUndo();
     if(k!=='style' && k!=='feel-change')silence();
     switch(k){
-      case 'prompt':case 'json':openExchange(k);break;
-      case 'onboard': onboarding();break;
-      case 'pick': pick();break;
-      case 'restore': pick(true);break;
-      case 'paste': pasteView();break;
-      case 'parse': {
-        const text=find('#paste').value;
-        if(/^\s*(?:\{\s*"|\x60{3}json)/i.test(text)){openExchange('json');exchange.parse(text);}
-        else addCharts([text]);
-        break;
-      }
-      case 'empty': render();find('#bookname').focus();find('#bookname').select();break;
-      case 'blank':
-        draft.songs.push(...draftTracks([{title:'New song',source:''}],draft.songs.length));
-        draft.selected=draft.songs.length-1;dirty=true;page='chart';imported=0;message='';mobileDetail=true;
-        render();find('#title').focus();find('#title').select();break;
+      case 'prompt':openExchange('revise');break;
+      case 'onboard':if(draft.songs.length<maxSongs)openExchange('add');break;
+      case 'pick':pick();break;
       case 'back':render();break;
       case 'save':save();break;
       case 'delete':confirm('delete');break;
@@ -456,7 +401,7 @@ export function createEditor({
       case 'down':reorder(i,i+1);break;
       case 'remove':dropSong(i);break;
       case 'undo':
-        draft=previous.value;previous=null;message='Change undone';imported=0;dirty=true;render();break;
+        draft=previous.value;previous=null;message='Change undone';dirty=true;render();break;
       case 'split':split();break;
       case 'merge':merge();break;
       case 'genre':case 'chart':case 'settings':case 'beats':case 'feel':page=k;render();break;
@@ -471,7 +416,7 @@ export function createEditor({
         dirty=true;render(true);break;
       }
       case 'reset-feel':
-        remember('dynamics reset');delete s.feel;dirty=true;message='Using the song mix in every section';imported=0;render(true);break;
+        remember('dynamics reset');delete s.feel;dirty=true;message='Using the song mix in every section';render(true);break;
       case 'language':s.alternateActive=!!i;dirty=true;render();break;
       case 'style':
         draft.songs[draft.selected]=applyGenre(s,genres[i].id);
@@ -482,14 +427,14 @@ export function createEditor({
       case 'all-style':
         remember('genre change');
         draft.songs=draft.songs.map(row=>applyGenre(row,s.genre));
-        message='Genre applied · tempos kept';imported=0;dirty=true;render(true);break;
+        message='Genre applied · tempos kept';dirty=true;render(true);break;
       case 'reset-time':s[keyBeats(s)]={};dirty=true;render(true);break;
       case 'harmony':startHarmony();break;
       case 'root':key=el.dataset.k;harmony();break;
       case 'pattern':variant=i;harmony();break;
       case 'insert':
         remember('starter chords');draft.songs[draft.selected]=starter(s,key,variant,safeCompile(s).sections);
-        dirty=true;message='Starter chords added · check the chart';imported=0;page='chart';render();break;
+        dirty=true;message='Starter chords added · check the chart';page='chart';render();break;
     }
   }
   modal.addEventListener('click',e=>{
@@ -587,7 +532,7 @@ export function createEditor({
     e.preventDefault();e.stopPropagation();clearDrag();
     const to=e.target.closest('[data-row]'), file=e.dataTransfer.files[0];
     if(dragged>=0&&to)reorder(dragged,+to.dataset.row);
-    else if(file&&['start','edit','exchange'].includes(mode)&&validate()){silence();read(file);}
+    else if(file&&(mode==='restore'||(mode==='exchange'&&find('#raw-json'))))read(file);
     dragged=-1;
   });
   matchMedia('(max-width:760px)').addEventListener('change',()=>{

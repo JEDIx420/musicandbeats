@@ -1,7 +1,7 @@
 // Keep the import draft separate from every saved set, including its song objects.
 export function draftTracks(rows, offset = 0) {
-  if (!rows.length) throw Error('No songs found. Try pasting the chart as text.');
-  if (rows.length + offset > 100) throw Error('A set holds up to 100 songs. Split this book into smaller sets.');
+  if (!rows.length) throw Error('No songs found. Check the chart.');
+  if (rows.length + offset > SongLibrary.maxSongs) throw Error('A set holds up to '+SongLibrary.maxSongs+' songs. Split this into smaller sets.');
   return rows.map((r,i) => {
     const song=SongLibrary.makeSong(r,offset+i);
     const style=r.genre || 'worship-band';

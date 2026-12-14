@@ -26,6 +26,12 @@ function storage() {
   };
 }
 
+function rehearsal(store) {
+  const lib = openLibrary(store);
+  lib.state.lists.push(makeSet({name:'Rehearsal', songs:[{source:'[C]Home'}]}));
+  return lib;
+}
+
 test('expanded choices are local to Setlists and retain the previous defaults',()=>{
   const {choices}=world.SongLibrary;
   const legacy=makeSong({source:'[C]Home'});
@@ -60,9 +66,28 @@ test('song and section controls respect custom hits, explicit silence and drums-
   }
 });
 
-test('the example set opens offline with playable instruments and timed lyrics', () => {
-  const { lists, index } = openLibrary(storage()).state;
-  assert(lists[index].songs.length >= 4);
+test('the first visit and deleting the final set both leave the library empty and writable', () => {
+  const store = storage();
+  const first = openLibrary(store);
+  assert.deepEqual(structuredClone(first.state),{lists:[],index:0});
+  assert.equal(store.data.size,0);
+  first.state.lists.push(makeSet({name:'Live',songs:[{source:'[G]Here'}]}));
+  assert.equal(first.save(),'');
+  first.state.lists.pop();
+  assert.equal(first.save(),'');
+  const empty = openLibrary(store);
+  assert.deepEqual(structuredClone(empty.state),{lists:[],index:0});
+  assert.equal(empty.save(),'');
+});
+
+test('older sets over six songs still open, play, save edits and back up intact', () => {
+  const store = storage();
+  const songs = Array.from({length:8},(_,i)=>({title:'Track '+(i+1),source:'[Verse]\n[G]We sing [D]together'}));
+  store.setItem('musicandbeats.setlists.1',JSON.stringify({lists:[{name:'Old show',selected:7,songs}],index:0}));
+  const lib = openLibrary(store);
+  const { lists, index } = lib.state;
+  assert.equal(lists[index].songs.length,8);
+  assert.equal(lists[index].selected,7);
   for (const s of lists[index].songs) {
     assert(voices.some(v => v.id === s.chords));
     assert(lows.some(v => v.id === s.bass));
@@ -76,11 +101,18 @@ test('the example set opens offline with playable instruments and timed lyrics',
     assert.equal(chart.sections[0].name,'Intro');
     assert.equal(chart.sections.at(-1).name,'Outro');
   }
+  const edited = makeSet(lists[index]);
+  edited.songs[7].bpm=99;
+  lists[index]=edited;
+  assert.equal(lib.save(),'');
+  const reopened=openLibrary(store).state.lists[0];
+  assert.equal(backup(reopened),backup(edited));
+  assert.equal(backup(restore(backup(reopened))),backup(edited));
 });
 
 test('a second set retains edits, song order, auto-advance and selection across reloads', () => {
   const store = storage();
-  const lib = openLibrary(store);
+  const lib = rehearsal(store);
   const original = backup(lib.state.lists[0]);
   const gig = makeSet({name:'Acoustic', songs:split([
     'Rooftop\nTempo: 72\n[Dm]Lights [G/B]above',
@@ -166,7 +198,7 @@ test('Bilingual charts, independent timing and a customized genre survive storag
     durations:{0:2,1:2},alternateDurations:{0:1,1:3}}),'acoustic');
   song.chords='glass';
   song.levels.drums=19;
-  state.lists[0].songs.push(song);
+  state.lists.push(makeSet({name:'Two languages',songs:[song]}));
   assert.equal(save(),'');
   const saved=openLibrary(store).state.lists[0];
   assert.deepEqual(saved.songs.at(-1),song);
@@ -212,7 +244,7 @@ test('A starter never replaces existing chords, adds notes to blanks, or runs on
 });
 
 test('malformed sets, unsupported formats and oversized imports cannot replace a working list', () => {
-  const lib = openLibrary(storage());
+  const lib = rehearsal(storage());
   const original = backup(lib.state.lists[0]);
   const chart = {source:'C'.repeat(100000)};
   assert.equal(makeSong(chart).source.length,100000);
@@ -236,7 +268,7 @@ test('empty sets and out-of-range imported values normalize before playback', ()
 });
 
 test('quota failure keeps the previous snapshot and the current set can still be exported or retried', () => {
-  const store = storage(), lib = openLibrary(store);
+  const store = storage(), lib = rehearsal(store);
   assert.equal(lib.save(),'');
   const old = lib.state.lists[0].name;
   lib.state.lists[0].name = 'Long rehearsal';
@@ -251,10 +283,10 @@ test('quota failure keeps the previous snapshot and the current set can still be
 });
 
 test('blocked or unreadable storage never silently overwrites a previous library', () => {
-  for (const getItem of [() => {throw Error('blocked');}, () => '{', () => '{"lists":[]}']) {
+  for (const getItem of [() => {throw Error('blocked');}, () => '{', () => '{"lists":{}}']) {
     let writes = 0;
     const library = openLibrary({getItem,setItem(){writes++;}});
-    assert(library.state.lists.length > 0);
+    assert.equal(library.state.lists.length,0);
     assert.match(library.save(),/export/i);
     assert.equal(writes,0);
   }
@@ -262,7 +294,7 @@ test('blocked or unreadable storage never silently overwrites a previous library
 });
 
 test('a stale tab cannot overwrite a saved change or repopulate cleared site data', () => {
-  const store = storage(), a = openLibrary(store);
+  const store = storage(), a = rehearsal(store);
   assert.equal(a.save(),'');
   const b = openLibrary(store);
   a.state.lists[0].name = 'Afternoon';

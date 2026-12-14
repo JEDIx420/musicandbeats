@@ -1,4 +1,5 @@
 import './session-samples.js';
+import {createHub} from './hub.mjs';
 import {createEditor} from './editor.mjs';
 import {writeArrangement,validateSongFeel} from './format.mjs';
 import {sectionMap} from './feel.mjs';
@@ -52,15 +53,16 @@ function download(name, bytes, type) {
   a.remove();
   setTimeout(()=> URL.revokeObjectURL(a.href),60000);
 }
+const logo='<div class="logo"><i><b></b><b></b><b></b><b></b><b></b></i>music&amp;beats</div>';
 const chrome = `
-<div class="deck">
+<section class="hub" hidden></section>
+<div class="deck" hidden>
   <header>
-    <div class="logo"><i><b></b><b></b><b></b><b></b><b></b></i>music&amp;beats</div>
-    ${btn('studio','back','Return to Jam Studio','Studio','return')}
+    ${logo}
+    ${btn('home','back','Back to Setlists','Setlists','return')}
     <div class="grill"></div>
     <button class="saved" data-act="saved"></button>
     ${btn('new','plus','New setlist','New setlist','mint new-set')}
-    ${btn('import','upload','Import PDF, chart or JSON','Import','quick-import')}
     ${btn('export','save','Export setlist or WAV','Export','export')}
   </header>
   <div class="desk">
@@ -126,12 +128,14 @@ export async function mount() {
   css.href=new URL('stage.css',import.meta.url).href;
   await new Promise((resolve,reject)=>{css.onload=resolve;css.onerror=reject;root.prepend(css);});
   const q=sel=>root.querySelector(sel), all=sel=>[...root.querySelectorAll(sel)];
-  const control=k=>q('[data-act="'+k+'"]');
+  const control=k=>deck.querySelector('[data-act="'+k+'"]');
   const deck=q('.deck'), modal=q('dialog'), sheet=q('.sheet'), slider=q('.timeline input');
   const {openLibrary,makeSet,backup,voices,lows,themes,meters,choices}=SongLibrary;
   let store;
   try {store=window.localStorage;} catch {}
   const library=openLibrary(store), db=library.state;
+  const hubElement=q('.hub');
+  const hub=createHub(hubElement,{btn,esc,ico,logo,db});
   let list, item, chart, charts, activeLine, activeChord, activeSection, trackMap=[], looping=false;
   let follow=true, scale=1, toastTimer, issues='', raf, lastFrame=0, wake;
   let rendering=false;
@@ -153,7 +157,8 @@ export async function mount() {
   }
   // Keep any active Studio monitors available, with a visible off switch even in Stage view.
   function showInput(){
-    const status=control('disconnect');
+    const status=deck.hidden?q('.hub-monitor'):control('disconnect');
+    if(!status)return;
     const active=liveKinds.filter(k=>strips[k].node);
     status.hidden=!active.length && !pendingInput;
     if(status.hidden)return;
@@ -170,6 +175,7 @@ export async function mount() {
     raf=requestAnimationFrame(frame);
   }
   function paint(t=0) {
+    if(deck.hidden)return hub.paint(t);
     drawLandscape(q('.hero canvas'),item?.theme||'dusk',Math.floor(engine.position||0),t);
   }
   function paintCovers() {
@@ -196,10 +202,14 @@ export async function mount() {
   const length=(s,c)=>c.beats*60/s.bpm;
   const playable=score=>score?.beats>0 && (score.rhythmOnly || score.events.some(e=>e.chord));
   function openSet(index=db.index) {
+    hubElement.hidden=true;
+    deck.hidden=false;
+    if(deck.classList.contains('stage-view'))focus();
     db.index=index;
     list=db.lists[index];
     charts=list.songs.map(safeCompile);
     selectSong(list.selected);
+    showInput();
   }
   function selectSong(i, start=false) {
     if(i<0 || (i>=list.songs.length && i!==0))return;
@@ -224,6 +234,7 @@ export async function mount() {
     if(start && playable(chart))togglePlay();
   }
   function drawList() {
+    control('add').hidden=list.songs.length>=SongLibrary.maxSongs;
     q('.listname b').textContent=list.name;
     q('.listname').title='My setlists · '+list.name;
     const songs=q('.songs');
@@ -231,7 +242,7 @@ export async function mount() {
       <small>${two(i+1)}</small><canvas data-cover="${i}" aria-hidden="true"></canvas>
       <span><b>${esc(s.title)}</b><small>${playable(charts[i])?s.bpm+' BPM &nbsp;·&nbsp; '+(charts[i].rhythmOnly?'Drums only':s.meter):'Needs chords'}</small></span>
       <small class="duration">${clock(length(s,charts[i]))}</small>
-    </button>`).join('')||'<p>Import a PDF or paste a chart to add your first song.</p>';
+    </button>`).join('')||'<p>Add a song with AI to begin.</p>';
     setDuration();
     paintCovers();
     scrollToCurrent();
@@ -318,8 +329,8 @@ export async function mount() {
     const fragments=[];
     if(!item || !valid) {
       fragments.push('<div class="first"><b>'+(item?'Add chords to play this song':'Your first song')+'</b><p>'+
-        (item?'Open the editor to place chords above the lyrics, or type them inline like [G]Home.':'Choose a PDF with selectable text or paste lyrics with chords.')+
-        '</p>'+(item?btn('edit','pencil','Edit song','Edit song','mint'):btn('import','upload','Import a songbook','Import PDF','mint')+btn('paste','lyrics','Paste chords','Paste chart'))+'</div>');
+        (item?'Open the editor to place chords above the lyrics, or type them inline like [G]Home.':'Create a backing track with your AI assistant.')+
+        '</p>'+(item?btn('edit','pencil','Edit song','Edit song','mint'):btn('add','plus','Add songs','Add songs','mint'))+'</div>');
     }
     if(valid && chart.warnings.length && !chart.rhythmOnly)fragments.push(btn('edit',null,'Check chart','Review chart · '+chart.warnings.length+' note'+(chart.warnings.length===1?'':'s'),'notice'));
     if(valid) {
@@ -491,16 +502,23 @@ export async function mount() {
   function options(title,txt,buttons){
     modalView(title,tip(txt)+'<div class="menu">'+buttons.map(([a,k,n])=>btn(a,k,n,n)).join('')+'</div>');
   }
-  const lib=()=>{
-    modalView('My setlists','<div class="menu">'+db.lists.map((l,i)=>'<button data-act="list" data-id="'+i+'">'+ico('list')+
-      '<span>'+esc(l.name)+'</span><small>'+l.songs.length+' songs</small>'+(db.index===i?ico('check'):'')+'</button>').join('')+'</div>'+
-      tip('Setlists live in this browser. Export a backup to move devices or protect your charts before clearing site data.'),
-      btn('restore','upload','Restore backup','Restore')+btn('new','plus','New setlist','New setlist','mint'));
-  };
+  function showHub(saved=false){
+    if(engine.playing)engine.pause();
+    screenLock();
+    deck.hidden=true;
+    hub.show(saved);
+    showInput();
+  }
+  function enterPlayer(index){
+    if(location.hash!=='#setlists/play')history.pushState(null,'','#setlists/play');
+    openSet(index);
+  }
   function removeList(){
     db.lists.splice(db.index,1);
-    if(!db.lists.length)db.lists.push(makeSet({songs:[]}));
-    modal.close();openSet(0);
+    db.index=0;
+    save();
+    history.replaceState(null,'','#setlists/saved');
+    showHub(true);
   }
   function bandMenu(){
     modalView('Backing band','<div class="band">'+q('.band').innerHTML+'</div>',btn('mix','mix','Open mixer','Mixer'));
@@ -551,7 +569,7 @@ export async function mount() {
     commit:(set,fresh)=>{
       if(fresh)db.index=db.lists.push(set)-1;
       else db.lists[db.index]=set;
-      openSet();
+      enterPlayer(db.index);
       if(!issues)notify(set.name+' · '+set.songs.length+(set.songs.length===1?' song':' songs')+' saved');
     },
     removeList
@@ -580,9 +598,11 @@ export async function mount() {
   const act={
     disconnect:()=>disconnectInputs(),
     studio:()=>{location.hash='';},
-    drawer:()=>drawer(!deck.classList.contains('drawer')), focus,library:lib,
+    home:()=>{location.hash='setlists';},
+    library:()=>{modal.close();location.hash='setlists/saved';},
+    drawer:()=>drawer(!deck.classList.contains('drawer')), focus,
     new:()=>editor.start('new'),manage:()=>editor.start('manage'),
-    list:b=>{modal.close();openSet(+b.dataset.id);},
+    list:b=>{modal.close();enterPlayer(+b.dataset.id);},
     song:b=>{selectSong(+b.dataset.id);},
     prev:()=>selectSong(list.selected-1), next:()=>selectSong(list.selected+1),
     play:togglePlay,stop,
@@ -601,8 +621,7 @@ export async function mount() {
     saved:()=>options(issues?'Back up your edits':'Saved on this device',issues||'Your setlists save automatically in this browser. Download a backup before clearing its data or changing devices.',
       [['library','list','My setlists'],['backup','save','Download setlist']]),
     close:()=>modal.close(),cancel:()=>modal.close(),
-    import:()=>editor.start('import'),restore:()=>editor.start('restore'),
-    paste:()=>editor.start('paste'),add:()=>editor.start('add'),
+    restore:()=>editor.start('restore'),add:()=>editor.start('add'),
     edit:()=>editor.start('chart'),genre:()=>editor.start('genre'),
     harmony:()=>editor.start('harmony'),
     language:()=>{
@@ -661,12 +680,13 @@ export async function mount() {
   sheet.addEventListener('wheel',manual,{passive:true});
   sheet.addEventListener('touchmove',manual,{passive:true});
   host.addEventListener('dragover',e=>{if(!modal.open)e.preventDefault();});
-  host.addEventListener('drop',e=>{
-    e.preventDefault();
-    if(!modal.open && e.dataTransfer.files[0])editor.start('import',e.dataTransfer.files[0]);
-  });
+  host.addEventListener('drop',e=>e.preventDefault());
   document.addEventListener('keydown',e=>{
     if(host.hidden||modal.open||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
+    if(deck.hidden){
+      if(e.key==='Escape' && location.hash==='#setlists/saved')location.hash='setlists';
+      return;
+    }
     const node=e.composedPath()[0];
     if(node.matches('input,textarea'))return;
     if(e.key==='Escape'){
@@ -690,17 +710,19 @@ export async function mount() {
     if(document.hidden && engine.playing)engine.pause();
     drawTransport();
   });
-  let first=true;
   return {
-    show(startNew=false){
+    show(route='home'){
+      if(modal.open){editor.silence();modal.close();}
       host.hidden=false;
-      showInput();
       document.body.style.overflow='hidden';
-      if(first){openSet();first=false;}
-      else {paint();paintCovers();drawTransport();}
+      if(route==='play'&&db.lists[db.index])openSet();
+      else {
+        if(route==='play')history.replaceState(null,'','#setlists');
+        showHub(route==='saved');
+        if(route==='new'||route==='arrange')editor.start('new');
+      }
       cancelAnimationFrame(raf);
       raf=requestAnimationFrame(frame);
-      if(startNew)editor.start(startNew==='arrange'?'arrange':'new');
     },
     hide(){
       editor.silence();

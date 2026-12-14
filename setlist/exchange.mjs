@@ -1,98 +1,131 @@
 import {formattingPrompt} from './prompt.mjs';
-import {reviewArrangement, exampleArrangement} from './format.mjs';
+import {reviewArrangement} from './format.mjs';
 
-// There is no provider API here. Only an explicit click writes to the clipboard.
-// Incoming songs stay in a temporary editor draft until Save setlist.
+export const datedName=(date=new Date())=>'KRC · '+date.toLocaleDateString('en-GB',{
+  day:'numeric',month:'short',year:'numeric'
+});
+export const titlesOf=text=>text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+
+// All song data stays in the dialog. Only an explicit copy writes the brief.
+// External links never contain titles, lyrics or the generated prompt.
 export function createExchange({find, view, btn, esc, ico, pick, setError, accept, leave}) {
-  let draft, scope, notes, raw, tab, pending, copied, review, suggest;
+  const {maxSongs}=SongLibrary;
+  let draft, scope, notes, raw, tab, copied, review, suggest;
+  let name, names, rename, adding, fromChat;
   const song=()=>draft.songs[draft.selected];
   const control=(id,label,active)=>'<button data-act="'+id+'" aria-pressed="'+active+'">'+label+'</button>';
-  const wave=()=>'<div class="contour" aria-hidden="true">'+Array.from({length:42},(_,i)=>{
-    const peak=[30,38,46,38,60,78,96,77,55,32,18][Math.floor(i/4)];
-    return '<i style="height:'+Math.floor(peak*(.58+.42*Math.abs(Math.cos(i*1.77))))+'%"></i>';
-  }).join('')+'</div>';
+  const capacity=()=>adding?maxSongs-draft.songs.length:maxSongs;
+  const titles=()=>scope==='blank'?titlesOf(names):[];
   function prompt(){
-    const set=scope==='single'?{name:song().title,songs:[song()],selected:0,continuous:false}:scope==='set'?draft:null;
-    return formattingPrompt({set,notes:notes.trim(),suggest});
+    const set=scope==='single'?{name,songs:[song()],selected:0,continuous:false}:scope==='set'?draft:null;
+    return formattingPrompt({set,name,notes,suggest,titles:titles(),limit:capacity()});
   }
-  function open(set, start, fromChart=false){
+  function open(set, purpose){
+    const revise=purpose==='revise';
     draft=set;
-    scope=song() && fromChart?'single':'blank';
-    notes=raw='';pending=review=null;copied=false;suggest=true;
-    draw(start);
+    adding=purpose==='add';
+    scope=song() && revise?'single':'blank';
+    name=adding||revise?draft.name:datedName();
+    names=notes=raw='';
+    review=null;
+    copied=rename=fromChat=false;
+    suggest=true;
+    draw('prompt');
+  }
+  const steps=step=>'<div class="journey">'+['Your set','Ask AI','Import JSON'].map((text,i)=>
+    '<span '+(i===step?'aria-current="step"':'')+'><b>'+(i+1)+'</b>'+text+'</span>').join('')+'</div>';
+  const inspect=()=>'<details class="inspect"><summary>View prompt</summary><textarea readonly aria-label="AI prompt" spellcheck="false"></textarea></details>';
+  function details(){
+    const sources=scope==='blank'?'':'<div class="sources">'+control('scope-single','This song',scope==='single')+
+      (draft.songs.length<=maxSongs?control('scope-set','Full set',scope==='set'):'')+'</div>'+
+      '<p class="privacy">'+ico('shield')+'<span>Includes the chords and lyrics for '+
+      (scope==='set'?draft.songs.length+' songs':'“'+esc(song().title)+'”')+'. Only paste into a service you trust.</span></p>';
+    const count=capacity();
+    return steps(0)+
+      (scope==='blank'&&!adding?'<label class="field"><em>Setlist name</em><input id="ai-name" maxlength="80" required value="'+esc(name)+'"></label>':
+        '<h3 class="brief-title">'+esc(name)+'</h3>')+sources+
+      (scope==='blank'?'<label class="field"><em>Songs <output id="song-count">'+titles().length+' / '+count+'</output></em>'+
+        '<textarea id="ai-songs" aria-label="Song titles" maxlength="2400" placeholder="One song per line, with artist or version&#10;E.g. How Great Thou Art — live, G, 72 BPM">'+esc(names)+'</textarea></label>'+
+        '<p class="tip">Or give your song list or chart directly to ChatGPT.</p>':'')+
+      '<label class="field"><em>Arrangement notes · Optional</em><textarea id="brief" maxlength="2400" '+
+        'placeholder="Start with piano, bring in the drums on verse two and lift the last chorus.">'+esc(notes)+'</textarea></label>'+
+      '<label class="suggest-chords"><input id="suggest-chords" type="checkbox" '+(suggest?'checked':'')+'>'+
+      '<span>Suggest missing chords</span></label>'+inspect();
+  }
+  function ask(){
+    return steps(1)+'<div class="arrange-lead"><em>AI arrangement</em><h3>'+esc(name)+'</h3>'+
+      '<p>Paste the prompt into ChatGPT or another assistant. Add your chart or a reference recording there if you have one.</p></div>'+
+      '<div class="chat-actions">'+btn('copy',copied?'check':'copy','Copy prompt',copied?'Copy again':'Copy prompt')+
+      '<a class="open-chat" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Open ChatGPT ↗</a></div>'+
+      '<p class="copied" role="status">'+(copied?'Prompt copied. Paste it into your chat.':'')+'</p>'+
+      '<p class="tip">Return here with the JSON file or the complete JSON text. Nothing is sent automatically.</p>'+inspect();
   }
   function draw(next){
     tab=next;
-    const intro=tab==='prompt';
-    const steps='<div class="views exchange-tabs">'+control('template','1 &nbsp; Formatting prompt',intro)+
-      control('incoming','2 &nbsp; Import JSON',!intro)+'</div>';
-    const sources=song()?'<div class="sources">'+control('scope-single','This song',scope==='single')+
-      control('scope-set','Full set',scope==='set')+control('scope-blank','Template',scope==='blank')+'</div>':'';
-    const sharing=scope==='blank'?'No lyrics included. Add your PDF or chart in the chat.':
-      'Includes chords and lyrics for '+(scope==='set'?draft.songs.length+' songs':'“'+song().title+'”')+'. Only paste into a service you trust.';
-    const out='<div class="arrange-lead">'+wave()+'<em>Song dynamics</em><h3>Shape the backing</h3>'+
-      '<p>Paste the prompt into ChatGPT, Claude or another assistant. Bring its JSON back here to hear the arrangement.</p></div>'+
-      sources+'<p class="privacy">'+ico('shield')+'<span>'+esc(sharing)+'</span></p>'+
-      '<label class="suggest-chords"><input id="suggest-chords" type="checkbox" '+(suggest?'checked':'')+'>'+
-        '<span>Suggest missing chords<small>For lyrics without chords. Turn off for drums only.</small></span></label>'+
-      '<label class="field"><em>How should it feel? &nbsp;·&nbsp; Optional</em>'+
-      '<textarea id="brief" maxlength="2400" placeholder="Start with just piano. Bring the drums in for the second verse, lift the last chorus and fade over eight bars.">'+esc(notes)+'</textarea></label>'+
-      '<details class="inspect"><summary>View formatting prompt</summary><textarea readonly aria-label="Formatting prompt" spellcheck="false"></textarea></details>'+
-      '<p class="copied" role="status">'+(copied?'Copied. Paste it into your chat, then choose Import JSON.':'')+'</p>';
-    const incoming='<button class="drop-zone" data-act="pick-json">'+ico('upload')+
-      '<span>Upload JSON<small>Drop your .json file here or browse</small></span>'+ico('arrow')+'</button>'+
-      '<label class="field"><em>Or paste the response</em><textarea id="raw-json" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste the complete JSON from your chat here…">'+esc(raw)+'</textarea></label>'+
-      '<div class="example-link">'+btn('demo', 'play', 'Try example arrangement', 'Try an example', 'subtle')+
-      '<small>Hear the band build across two choruses.</small></div>'+
-      '<p class="tip">Your file is checked locally. You can preview and edit every song before saving.</p>';
-    view('Arrange with JSON', steps+(intro?out:incoming),
-      btn('exit-exchange','back','Back','Back')+
-      (intro?btn('copy','copy','Copy formatting prompt','Copy formatting prompt','mint'):
-        btn('parse-json','arrow','Review JSON','Review JSON','mint')),'exchange');
-    if(intro)find('.inspect').ontoggle=()=>{if(find('.inspect')?.open)showPrompt();};
+    const title=adding?'Add songs':draft.songs.length?'Arrange with AI':'New setlist';
+    if(tab==='prompt'){
+      view(title,details(),btn('incoming','json','Import JSON','Import JSON','subtle')+
+        btn('copy','copy','Copy prompt','Copy prompt','mint'),'exchange wizard');
+    }else if(tab==='ask'){
+      fromChat=true;
+      view(title,ask(),btn('template','back','Edit details','Edit details')+
+        btn('incoming','arrow','Import JSON','Import JSON','mint'),'exchange wizard');
+    }else{
+      const incoming=steps(2)+'<button class="drop-zone" data-act="pick-json">'+ico('upload')+
+        '<span>Upload JSON<small>Choose your .json file or drop it here</small></span>'+ico('arrow')+'</button>'+
+        '<label class="field"><em>Or paste the response</em><textarea id="raw-json" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste the complete JSON from your chat here…">'+esc(raw)+'</textarea></label>'+
+        '<p class="tip">Check the running order and preview each track before saving. Your file stays on this device.</p>';
+      view(title,incoming,btn('previous','back','Back','Back')+btn('parse-json','arrow','Review JSON','Review JSON','mint'),'exchange wizard');
+    }
+    const panel=find('.inspect');
+    if(panel)panel.ontoggle=()=>{if(panel.open&&panel.isConnected)showPrompt();};
   }
   function showPrompt(){
     const area=find('.inspect textarea');
-    try {area.value=prompt();}
-    catch (err){area.value=''; setError(err);}
-  }
-  function feedback(text){
-    const status=find('.copied');
-    if(status){status.textContent=text; status.scrollIntoView({block:'nearest'});}
+    try{area.value=prompt();}
+    catch(err){area.value='';setError(err);}
   }
   async function copy(){
     const button=find('[data-act=copy]');
     let text;
+    if(!name.trim()){setError('Give your setlist a name.');find('#ai-name')?.focus();return;}
     try{text=prompt();}catch(err){setError(err);return;}
     try{
       await navigator.clipboard.writeText(text);
-      if(!button.isConnected || tab!=='prompt')return;
-      copied=true;
-      button.innerHTML=ico('check')+'<span>Copied</span>';
-      feedback('Paste it into your chat, then choose Import JSON above.');
+      if(!button.isConnected||text!==prompt())return;
+      copied=true;draw('ask');
     }catch{
       if(!button.isConnected)return;
+      copied=false;draw('ask');
       const area=find('.inspect textarea');
       find('.inspect').open=true;
       area.value=text;area.focus();area.select();
-      feedback('Clipboard unavailable. Copy the selected text manually.');
+      find('.copied').textContent='Copy the selected text manually, then paste it into your chat.';
     }
   }
   function preview(result){
-    if(!draft.songs.length)return accept(result,'set');
-    if(!result.songs.length)throw Error('The imported set has no songs to add.');
-    pending=result;tab='placement';
-    const count=pending.songs.length;
-    const first=esc(pending.songs[0].title);
-    const choice=(k,icon,name,description)=>'<button data-act="'+k+'">'+ico(icon)+'<span>'+name+
-      '<small>'+esc(description)+'</small></span>'+ico('arrow')+'</button>';
-    view('Review import','<div class="arrange-lead">'+wave()+'<em>JSON checked · '+count+(count===1?' song':' songs')+
-      '</em><h3>'+first+(count>1?' + '+(count-1):'')+'</h3></div><div class="destination-list">'+
-      (count===1?choice('replace-one','music','Replace this song',song().title+' · keep its place in the set'):'')+
-      (count+draft.songs.length<=100?choice('append','plus','Add to end','Keep every song in '+draft.name):'')+
-      choice('replace-set','list','Replace entire draft','Use the imported set instead of '+draft.name)+'</div>'+
-      '<p class="tip">Review the changes in the editor. Your saved set stays as it is until you choose Save setlist.</p>',
-      btn('incoming','back','Back to JSON','Back'),'exchange');
+    const n=result.songs.length;
+    const requested=scope==='set'?draft.songs.length:titles().length;
+    if(requested && n!==requested){
+      const songs=count=>count+(count===1?' song':' songs');
+      throw Error('Expected '+songs(requested)+' but received '+songs(n)+'. Ask for the complete set in one JSON file.');
+    }
+    if(scope==='blank'&&!adding){
+      if(rename||fromChat||requested)result.name=name.trim();
+      return accept(result,'set');
+    }
+    if(adding){
+      if(n>capacity())throw Error('Only '+capacity()+(capacity()===1?' more song fits.':' more songs fit.')+' Ask for a smaller arrangement.');
+      return accept(result,'append');
+    }
+    if(scope==='single'){
+      if(n!==1)throw Error('Ask for just the selected song, or choose Full set in Your set.');
+      return accept(result,'song');
+    }
+    result.name=draft.name;
+    result.selected=draft.selected;
+    result.continuous=draft.continuous;
+    return accept(result,'set');
   }
   function match(result){
     if(result.set)return preview(result.set);
@@ -114,36 +147,44 @@ export function createExchange({find, view, btn, esc, ico, pick, setError, accep
   }
   function parse(text){
     raw=text;
-    try{review=reviewArrangement(text);match(review.next());}
-    catch(err){draw('json');setError(err);}
+    try{
+      review=reviewArrangement(text);
+      match(review.next());
+    }catch(err){draw('json');setError(err);}
   }
   function act(action){
-    if(action==='exit-exchange'||action==='close'){
-      if(tab==='placement'||tab==='match')draw('json');else leave();
-    }else if(action==='template')draw('prompt');
-    else if(action==='incoming')draw('json');
-    else if(action==='copy')copy();
-    else if(action==='pick-json')pick(true);
+    if(action==='close')return leave();
+    if(action==='template')draw('prompt');
+    else if(action==='previous')draw(fromChat?'ask':'prompt');
+    else if(action==='incoming'||action==='pick-json'){
+      try{
+        if(!name.trim())throw Error('Give your setlist a name.');
+        if(titles().length>capacity())throw Error('Choose up to '+capacity()+' songs.');
+        if(action==='incoming')draw('json');else pick();
+      }catch(err){setError(err);}
+    }else if(action==='copy')copy();
     else if(action==='parse-json')parse(raw);
-    else if(action==='demo')parse(exampleArrangement());
-    else if(action.startsWith('match-')&&tab==='match')match(review.resolve(action.slice(6)));
-    else if(action.startsWith('scope-')){
-      scope=action.slice(6);copied=false;draw('prompt');
-    }else if(action==='replace-one')accept(pending,'song');
-    else if(action==='replace-set')accept(pending,'set');
-    else if(action==='append')accept(pending,'append');
+    else if(action.startsWith('match-')&&tab==='match'){
+      try{match(review.resolve(action.slice(6)));}
+      catch(err){draw('json');setError(err);}
+    }else if(action.startsWith('scope-')){
+      scope=action.slice(6);copied=fromChat=false;draw('prompt');
+    }
   }
   function edit(el){
     find('.editor-error').hidden=true;
-    if(el.id==='brief'||el.id==='suggest-chords'){
-      if(el.id==='brief')notes=el.value;
-      else suggest=el.checked;
-      copied=false;
-      find('.copied').textContent='';
-      find('[data-act=copy]').innerHTML=ico('copy')+'<span>Copy formatting prompt</span>';
-      if(find('.inspect').open)showPrompt();
-    }
-    if(el.id==='raw-json')raw=el.value;
+    if(el.id==='raw-json'){raw=el.value;return;}
+    if(el.id==='ai-name'){name=el.value;rename=true;}
+    else if(el.id==='ai-songs'){
+      names=el.value;
+      const n=titles().length;
+      find('#song-count').textContent=n+' / '+capacity();
+      if(n>capacity())setError('Choose up to '+capacity()+' songs. Put any musical directions in Arrangement notes.');
+    }else if(el.id==='brief')notes=el.value;
+    else if(el.id==='suggest-chords')suggest=el.checked;
+    else return;
+    copied=fromChat=false;
+    if(find('.inspect')?.open)showPrompt();
   }
   return {open,act,edit,parse};
 }

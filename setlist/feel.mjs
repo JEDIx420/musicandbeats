@@ -82,7 +82,7 @@ export function feelPanel(song, chart, index, {btn,esc,clock}){
   const hits=rule.pattern?'<div class="beat-grid" aria-label="Custom drum pattern">'+
     rule.pattern.map((lane,i)=>'<div><small>'+['Kick','Snare','Hi-hat','Rim'][i]+'</small>'+
       [...lane].map(hit=>'<i class="'+(hit==='1'?'hit':'')+'"></i>').join('')+'</div>').join('')+'</div>':'';
-  return '<div class="feel-heading"><em>Section dynamics</em>'+btn('prompt','copy','Get formatting prompt','AI prompt','subtle')+'</div>'+
+  return '<div class="feel-heading"><em>Section dynamics</em></div>'+
     '<div class="feel-map">'+cues.map((c,i)=>
       '<button data-act="cue" data-i="'+i+'" aria-label="Select '+esc(c.label)+'" aria-pressed="'+(cue===c)+'">'+
       '<b>'+esc(c.label)+'</b><span style="--from:'+c.initial+'%;--to:'+c.final+'%"></span><small>'+clock(c.start*60/song.bpm)+'</small></button>').join('')+'</div>'+

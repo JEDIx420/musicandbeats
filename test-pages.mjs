@@ -12,8 +12,9 @@ const classic = file('classic.html');
 // dependency must be included in the installed app before a release passes.
 const setlist = readdirSync(new URL('./setlist/', import.meta.url), {recursive:true})
   .filter(name => /\.(?:m?js|css)$/.test(name))
-  .map(name => 'setlist/' + name.replaceAll('\\','/'));
-setlist.push('setlist/sample.pdf');
+  .map(name => 'setlist/' + name.replaceAll('\\','/'))
+  .filter(path=>!path.startsWith('setlist/vendor/') && path!=='setlist/pdf.js');
+
 const icons = ['studio-icon.svg','studio-180.png','studio-192.png','studio-512.png'];
 
 test('Jam Studio and Setlists share a page and old bookmarks return to it', () => {
@@ -24,7 +25,7 @@ test('Jam Studio and Setlists share a page and old bookmarks return to it', () =
   assert.match(studio, /#setlists\/arrange/);
   assert.match(file('setlist/stage.mjs'), /from '\.\/editor\.mjs'/);
   assert.match(studio, /import\('\.\/setlist\/stage\.mjs'\)/);
-  assert.equal(bytes('setlist/sample.pdf').toString('ascii',0,5),'%PDF-');
+  assert.doesNotMatch(worker,/pdf\.js|pdf\.min|sample\.pdf/);
   assert.doesNotMatch(classic, /mb-booting|<script|<iframe/);
   assert.match(classic, /http-equiv="refresh" content="0; url=\.\/"/);
   assert.match(classic, /<a href="\.\/">Open Jam Studio<\/a>/);
@@ -50,7 +51,7 @@ test('The installation manifest and mobile icons work at either hosting path', (
 });
 
 for (const scope of ['https://jedix420.github.io/musicandbeats/', 'https://example.com/']) {
-  test('Jam Studio, Setlists and PDF import work offline at ' + scope, async () => {
+  test('Jam Studio and the AI setlist editor work offline at ' + scope, async () => {
     const handlers = {};
     const store = new Map();
     const cache = {

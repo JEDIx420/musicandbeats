@@ -20,6 +20,30 @@ const doc = (row={}, set={})=>JSON.stringify({format:'musicandbeats.arrangement'
   name:'Tonight',songs:[{...song,...row}],...set});
 const digits = steps => ['1000','0001','1010','0000'].map(bits=>bits.repeat(steps/4));
 
+test('new AI imports accept one through six songs, including setlist backups',()=>{
+  assert.equal(SongLibrary.maxSongs,6);
+  const name='KRC · 14 Dec 2026';
+  for(const count of [1,2,3,4,5,6]){
+    const songs=Array.from({length:count},(_,i)=>({...song,title:'Song '+(i+1)}));
+    const input={name,songs,selected:count-1};
+    for(const text of [doc({},input),backup(input)]){
+      const result=readArrangement(text);
+      assert.equal(result.name,name);
+      assert.equal(result.selected,count-1);
+      assert.deepEqual(Array.from(result.songs,s=>s.title),songs.map(s=>s.title));
+      assert.deepEqual(reviewArrangement(text).next().set,result);
+    }
+  }
+  for(const count of [0,7,100]){
+    const input={name,songs:Array(count).fill(song)};
+    for(const text of [doc({},input),backup(input)]){
+      const message=count?new RegExp(count+' songs.*up to 6 songs'):/1 to 6 songs/;
+      assert.throws(()=>readArrangement(text),message);
+      assert.throws(()=>reviewArrangement(text),message);
+    }
+  }
+});
+
 test('the prompt example imports, including a distinct last chorus and a four-bar ending',()=>{
   const json = exampleArrangement();
   assert.deepEqual(JSON.parse(read('docs/arrangement-example.json')),JSON.parse(json));

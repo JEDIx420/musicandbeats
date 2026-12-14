@@ -8,7 +8,7 @@
   <p>
     <a href="https://jedix420.github.io/musicandbeats/"><strong>🎵 Play Jam Studio</strong></a>
     &nbsp;•&nbsp;
-    <a href="https://jedix420.github.io/musicandbeats/#setlists"><strong>Play Setlists</strong></a>
+    <a href="https://jedix420.github.io/musicandbeats/#setlists"><strong>Open Setlists</strong></a>
     &nbsp;•&nbsp;
     <a href="https://github.com/JEDIx420/musicandbeats"><strong>GitHub repo</strong></a>
     &nbsp;•&nbsp;
@@ -27,17 +27,14 @@
 
 ## Setlists for live backing tracks
 
-[Create a setlist](https://jedix420.github.io/musicandbeats/#setlists/new) or [open the player](https://jedix420.github.io/musicandbeats/#setlists) and press **Play** to try the four-song example. **Studio** returns to your jam.
+[Open Setlists](https://jedix420.github.io/musicandbeats/#setlists) and choose [Create setlist](https://jedix420.github.io/musicandbeats/#setlists/new) or [Saved setlists](https://jedix420.github.io/musicandbeats/#setlists/saved).
 
-[Arrange with JSON](https://jedix420.github.io/musicandbeats/#setlists/arrange) to give each verse, chorus and ending its own backing. Choose **Import JSON → Try an example** to hear the difference between two choruses. For your own song, open **Edit setlist → AI prompt**. Copy the formatting instructions into a chat of your choice and bring the answer back as a file or pasted JSON. **Feel** also works entirely by hand. [See the arrangement guide](./docs/SETLISTS.md#arrange-by-section).
+1. Name your set and choose **one to six songs**. Enter one title per line, or give your chart to the assistant in the next step. Include the artist, recording, key and tempo if you know them.
+2. Choose **Copy prompt** and **Open ChatGPT**, then paste the prompt into the chat. You can also use another assistant. Attach any songbook or reference material there. Ask for the complete arrangement JSON.
+3. Return to **Import JSON**. Choose **Upload JSON** for a file, or paste the response and select **Review JSON**.
+4. Check the order and **Preview** each song. Use **Feel** to shape the drums, piano riffs and bass for a section. Choose **Save setlist**, then **Play**.
 
-1. Choose **Import PDF or chart**, **Paste text** or **Write a song**. Try the [sample PDF](https://jedix420.github.io/musicandbeats/setlist/sample.pdf). Files stay on your device. Scans need text recognition first.
-2. Name the set and review the **Running order**. Drag a song number or use the arrows to move it. On phones, tap a title to edit it and **Order** to return.
-3. Press **Preview** and try the 13 backing styles under **Genre**. New charts start with **Worship band**. Try **Feel** for drum dynamics, piano riffs and bass lines in each section. Switching genres keeps the tempo. Change BPM directly or accept the suggested tempo. Lyrics without chords play with **Drums only**. Use **Add chords** to try a repeating pattern, then edit it in **Chart**.
-4. Choose the meter, capo, count-in, intro and outro in **Arrangement**. Use **Timing** to set beats per chord or lyric line. When two lyric versions are detected, check each language separately.
-5. Choose **Save setlist**, then **Play**. Tap a lyric, chord or section to jump there. **Stage** enlarges the chart. Adjust **Drums**, **Chords**, **Bass** and **Mix** while rehearsing. Open **Edit setlist** to reorder songs or turn on automatic advance.
-
-The setlist name opens **My setlists**. On phones, open **Songs** first. Sets live in this browser on this device. Use **Export → Download setlist** for a portable backup or **Current song · WAV** for audio. [Read the performance and offline guide](./docs/SETLISTS.md).
+Your library lives in this browser. Use **Export → Download setlist** to keep a backup and **Saved setlists → Restore backup** to bring it back. [See the arrangement and performance guide](./docs/SETLISTS.md).
 
 ## Jam Studio
 

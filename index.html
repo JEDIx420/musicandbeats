@@ -4586,7 +4586,7 @@ dialog:has(.chord-box) .end-row {
           <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span
           >music<span>&amp;</span>beats
         </h1>
-        <button class="switch" id="setlists" aria-label="Setlists" title="Setlists and PDF songbooks">
+        <button class="switch" id="setlists" aria-label="Setlists" title="Setlists and backing tracks">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 5h17M3 11h9M3 17h7"/><path fill="currentColor" d="M16 12v9l6-4.5Z"/>
           </svg><span>Setlists</span>
@@ -11358,7 +11358,7 @@ function settings() {
   content.innerHTML =
     '<div class="row"><b>Lead MIDI input</b><button class="small" id="midi-connect"></button></div>' +
     '<p id="midi-status"></p>' +
-    '<button class="switch" id="manage-setlists">Setlists &amp; PDF songbooks</button>' +
+    '<button class="switch" id="manage-setlists">Setlists &amp; backing tracks</button>' +
     '<details class="install-guide"><summary>Guitar &amp; vocals</summary>' +
     '<p>Plug in your interface and headphones, then choose Guitar or Vocals. Tap Connect and allow microphone access. Use Input to pick the device and channel. Swipe to change sounds or open Gallery to compare effects. Star your favorites for quick access.</p>' +
     '<p>Monitor plays live effects. Leave it off when using direct monitoring on your interface. Bluetooth can delay what you hear.</p>' +
@@ -11514,9 +11514,10 @@ sync();
 // on request, keeping the Jam Studio file playable on its own.
 (() => {
   const entry = $('#setlists');
+  const routes = ['#setlists','#setlists/new','#setlists/arrange','#setlists/saved','#setlists/play'];
   let ready, stage;
   async function loadStage() {
-    await Promise.all(['charts','transport','pdf','library'].map(name => new Promise((resolve,reject) => {
+    await Promise.all(['charts','transport','library'].map(name => new Promise((resolve,reject) => {
       const script = document.createElement('script');
       script.src = './setlist/' + name + '.js';
       script.onload = resolve;
@@ -11527,7 +11528,7 @@ sync();
     return mount();
   }
   async function route() {
-    if (!['#setlists','#setlists/new','#setlists/arrange'].includes(location.hash)) {
+    if (!routes.includes(location.hash)) {
       if (stage && main.hidden) {
         stage.hide();
         main.hidden = false;
@@ -11545,15 +11546,15 @@ sync();
     entry.setAttribute('aria-busy','true');
     try {
       stage = await (ready ||= loadStage());
-      if (!['#setlists','#setlists/new','#setlists/arrange'].includes(location.hash)) return;
+      if (!routes.includes(location.hash)) return;
       if (dialog.open) dialog.close();
       player.stop();
       clearExpression();
       main.hidden = true;
       document.title = 'Music & Beats · Setlists';
-      const create = location.hash === '#setlists/arrange' ? 'arrange' : location.hash === '#setlists/new';
-      if (create) history.replaceState(null, '', '#setlists');
-      stage.show(create);
+      const page = location.hash.split('/')[1] || 'home';
+      if (page === 'new' || page === 'arrange') history.replaceState(null, '', '#setlists');
+      stage.show(page);
     } catch (error) {
       ready = null;
       main.hidden = false;

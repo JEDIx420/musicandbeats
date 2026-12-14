@@ -126,6 +126,16 @@ function arrangementSong(row, i, review) {
   return song;
 }
 
+// Both file types pass through the same new-set flow. Check the count before
+// normalizing songs so a longer set is never silently trimmed to fit.
+function checkSongCount(songs) {
+  const {maxSongs} = SongLibrary;
+  if (!Array.isArray(songs) || !songs.length)
+    throw Error('Include 1 to '+maxSongs+' songs in the songs array.');
+  if (songs.length > maxSongs)
+    throw Error('This file has '+songs.length+' songs. Split it into setlists of up to '+maxSongs+' songs each.');
+}
+
 function decode(text,review) {
   if (typeof text !== 'string' || !text.trim()) throw Error('Choose an arrangement file or paste its JSON.');
   if (text.length > 24 * 1024 * 1024) throw Error('Choose a JSON file under 24 MB.');
@@ -146,6 +156,7 @@ function decode(text,review) {
     // A backup can contain two lyric versions with different headings.
     // Preserve every rule so the musician can select the matching version
     // or revise the section names during review, before saving.
+    checkSongCount(data.setlist?.songs);
     try { return SongLibrary.restore(json); }
     catch (error) { throw Error('Invalid setlist backup. '+error.message); }
   }
@@ -153,8 +164,7 @@ function decode(text,review) {
   if (data.version !== 1) throw Error('Set version to 1 for Music & Beats arrangements.');
   object(data,'Arrangement',fields);
   string(data.name,'name',80,true);
-  if (!Array.isArray(data.songs) || !data.songs.length || data.songs.length > 100)
-    throw Error('songs must be an array of 1 to 100 songs.');
+  checkSongCount(data.songs);
   if (Object.hasOwn(data,'selected')) integer(data.selected,'selected',0,data.songs.length-1);
   if (Object.hasOwn(data,'continuous')) boolean(data.continuous,'continuous');
   return SongLibrary.makeSet({...data,songs:data.songs.map((s,i)=>arrangementSong(s,i,review))});
