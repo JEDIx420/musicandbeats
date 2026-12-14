@@ -585,6 +585,13 @@ dialog.workbench{width:min(1160px,100% - 24px);height:min(855px,100dvh - 28px)}
 .privacy,.example-link{display:flex;gap:9px;align-items:center;color:#c6c7cf;font-size:13px}
 .privacy{margin:13px 0 18px!important;overflow-wrap:anywhere}
 .privacy svg{width:16px;flex:none;stroke:var(--mint);stroke-width:1.7;fill:none}
+.suggest-chords{display:flex;align-items:center;gap:12px;border-radius:10px;padding:10px 13px;margin:0 0 15px;
+ background:#24292d;border:1px solid #ffffff19;cursor:pointer;font-size:14px;font-weight:680}
+.suggest-chords input{width:19px;height:19px;accent-color:var(--mint);cursor:pointer;flex:none}
+.suggest-chords small{display:block;font:500 13px/1.4 var(--sans);color:#ccced7;margin-top:3px}
+.match-lead em,.match-lead p,.match-lead h3{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.match-grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));margin:14px 0}
+.match-grid button{min-height:46px;padding:8px;color:var(--mint);font-size:14px;white-space:normal;overflow-wrap:anywhere}
 .exchange textarea{white-space:pre-wrap;overflow-wrap:anywhere;resize:vertical;font-size:14px}
 #brief{height:98px;font:500 15px/1.4 var(--sans)}
 .exchange textarea::placeholder{color:#acb1bc}

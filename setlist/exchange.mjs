@@ -1,10 +1,10 @@
 import {formattingPrompt} from './prompt.mjs';
-import {readArrangement, exampleArrangement} from './format.mjs';
+import {reviewArrangement, exampleArrangement} from './format.mjs';
 
 // There is no provider API here. Only an explicit click writes to the clipboard.
 // Incoming songs stay in a temporary editor draft until Save setlist.
 export function createExchange({find, view, btn, esc, ico, pick, setError, accept, leave}) {
-  let draft, scope, notes, raw, tab, pending, copied;
+  let draft, scope, notes, raw, tab, pending, copied, review, suggest;
   const song=()=>draft.songs[draft.selected];
   const control=(id,label,active)=>'<button data-act="'+id+'" aria-pressed="'+active+'">'+label+'</button>';
   const wave=()=>'<div class="contour" aria-hidden="true">'+Array.from({length:42},(_,i)=>{
@@ -13,12 +13,12 @@ export function createExchange({find, view, btn, esc, ico, pick, setError, accep
   }).join('')+'</div>';
   function prompt(){
     const set=scope==='single'?{name:song().title,songs:[song()],selected:0,continuous:false}:scope==='set'?draft:null;
-    return formattingPrompt({set,notes:notes.trim()});
+    return formattingPrompt({set,notes:notes.trim(),suggest});
   }
   function open(set, start, fromChart=false){
     draft=set;
     scope=song() && fromChart?'single':'blank';
-    notes=raw='';pending=null;copied=false;
+    notes=raw='';pending=review=null;copied=false;suggest=true;
     draw(start);
   }
   function draw(next){
@@ -33,6 +33,8 @@ export function createExchange({find, view, btn, esc, ico, pick, setError, accep
     const out='<div class="arrange-lead">'+wave()+'<em>Song dynamics</em><h3>Shape the backing</h3>'+
       '<p>Paste the prompt into ChatGPT, Claude or another assistant. Bring its JSON back here to hear the arrangement.</p></div>'+
       sources+'<p class="privacy">'+ico('shield')+'<span>'+esc(sharing)+'</span></p>'+
+      '<label class="suggest-chords"><input id="suggest-chords" type="checkbox" '+(suggest?'checked':'')+'>'+
+        '<span>Suggest missing chords<small>For lyrics without chords. Turn off for drums only.</small></span></label>'+
       '<label class="field"><em>How should it feel? &nbsp;·&nbsp; Optional</em>'+
       '<textarea id="brief" maxlength="2400" placeholder="Start with just piano. Bring the drums in for the second verse, lift the last chorus and fade over eight bars.">'+esc(notes)+'</textarea></label>'+
       '<details class="inspect"><summary>View formatting prompt</summary><textarea readonly aria-label="Formatting prompt" spellcheck="false"></textarea></details>'+
@@ -92,20 +94,39 @@ export function createExchange({find, view, btn, esc, ico, pick, setError, accep
       '<p class="tip">Review the changes in the editor. Your saved set stays as it is until you choose Save setlist.</p>',
       btn('incoming','back','Back to JSON','Back'),'exchange');
   }
+  function match(result){
+    if(result.set)return preview(result.set);
+    tab='match';
+    const {song,number,rule,targets,step,total}=result;
+    const name=rule.section+(rule.occurrence?' · '+rule.occurrence:'');
+    const details=[rule.drums&&'Drums '+rule.drums,rule.groove,rule.pattern&&'Custom beat',
+      rule.style,rule.energy&&'Energy '+rule.energy,rule.endEnergy&&'End '+rule.endEnergy,
+      rule.chords&&'Chords '+rule.chords,rule.bass&&'Bass '+rule.bass,rule.line,
+      rule.swing!=null&&'Swing '+rule.swing,rule.fill!=null&&(rule.fill?'Fill':'No fill')].filter(Boolean);
+    view('Match a section','<div class="arrange-lead match-lead"><em>Song '+number+' · '+esc(song)+'</em>'+
+      '<h3>'+esc(name)+'</h3><p>'+esc(details.join(' · '))+'</p></div>'+
+      '<p class="tip">This instruction has no matching section in the chart. '+(targets.length?
+        'Choose where to play it. Sections with their own instructions are left alone.':
+        'All sections already have instructions. You can skip this one or go back to the JSON.')+'</p>'+
+      '<div class="match-grid">'+targets.map((t,i)=>btn('match-'+i,null,t.label,t.label)).join('')+'</div>'+
+      '<p class="tip">Match '+step+' of '+total+' · Skipping keeps all lyrics and chords.</p>',
+      btn('incoming','back','Back to JSON','Back')+btn('match-skip',null,'Skip this instruction','Skip this instruction','subtle'),'exchange');
+  }
   function parse(text){
     raw=text;
-    try{preview(readArrangement(text));}
+    try{review=reviewArrangement(text);match(review.next());}
     catch(err){draw('json');setError(err);}
   }
   function act(action){
     if(action==='exit-exchange'||action==='close'){
-      if(tab==='placement')draw('json');else leave();
+      if(tab==='placement'||tab==='match')draw('json');else leave();
     }else if(action==='template')draw('prompt');
     else if(action==='incoming')draw('json');
     else if(action==='copy')copy();
     else if(action==='pick-json')pick(true);
     else if(action==='parse-json')parse(raw);
     else if(action==='demo')parse(exampleArrangement());
+    else if(action.startsWith('match-')&&tab==='match')match(review.resolve(action.slice(6)));
     else if(action.startsWith('scope-')){
       scope=action.slice(6);copied=false;draw('prompt');
     }else if(action==='replace-one')accept(pending,'song');
@@ -114,8 +135,10 @@ export function createExchange({find, view, btn, esc, ico, pick, setError, accep
   }
   function edit(el){
     find('.editor-error').hidden=true;
-    if(el.id==='brief'){
-      notes=el.value;copied=false;
+    if(el.id==='brief'||el.id==='suggest-chords'){
+      if(el.id==='brief')notes=el.value;
+      else suggest=el.checked;
+      copied=false;
       find('.copied').textContent='';
       find('[data-act=copy]').innerHTML=ico('copy')+'<span>Copy formatting prompt</span>';
       if(find('.inspect').open)showPrompt();

@@ -73,7 +73,7 @@ function preset(genre, index) {
   return genre ? SongLibrary.applyGenre(base,genre,{tempo:true}) : base;
 }
 
-function arrangementSong(row, i) {
+function arrangementSong(row, i, review) {
   const path = 'songs['+i+']';
   const {choices} = SongLibrary;
   object(row,path,[...Object.keys(ranges),...Object.keys(lengths),...Object.keys(choices),
@@ -116,11 +116,17 @@ function arrangementSong(row, i) {
   const song = {...base, ...row, levels:{...base.levels,...row.levels}};
   const primary = checkChart(song,path,false);
   const alternate = song.alternateSource.trim() && checkChart(song,path,true);
-  validateSongFeel(song,path,song.alternateActive ? alternate : primary);
+  const active = song.alternateActive ? alternate : primary;
+  if (review && song.feel !== undefined) {
+    // Only section references can be resolved by the musician. Validate
+    // every other setting before offering to move an instruction.
+    song.feel = SongLibrary.feelRules(song.feel,song.meter,path+'.feel');
+    review[i] = active.sections.map(s=>s.name);
+  } else validateSongFeel(song,path,active);
   return song;
 }
 
-export function readArrangement(text) {
+function decode(text,review) {
   if (typeof text !== 'string' || !text.trim()) throw Error('Choose an arrangement file or paste its JSON.');
   if (text.length > 24 * 1024 * 1024) throw Error('Choose a JSON file under 24 MB.');
   let json = text.trim();
@@ -151,7 +157,73 @@ export function readArrangement(text) {
     throw Error('songs must be an array of 1 to 100 songs.');
   if (Object.hasOwn(data,'selected')) integer(data.selected,'selected',0,data.songs.length-1);
   if (Object.hasOwn(data,'continuous')) boolean(data.continuous,'continuous');
-  return SongLibrary.makeSet({...data,songs:data.songs.map(arrangementSong)});
+  return SongLibrary.makeSet({...data,songs:data.songs.map((s,i)=>arrangementSong(s,i,review))});
+}
+
+export function readArrangement(text) {
+  return decode(text);
+}
+
+const headingKey = name => name.normalize('NFC').trim().toLowerCase()
+  .replace(/^\[(.+)\]$/,'$1').replace(/[\s_\-‐‑–—/]+/gu,' ').trim();
+
+// The strict reader above is also used outside the UI. Only the interactive
+// importer can ask where a genuinely unmatched rule belongs. Never infer a
+// final chorus from a title, or overwrite a different instruction.
+export function reviewArrangement(text) {
+  const order=[];
+  const set=decode(text,order);
+  const pending=[];
+  order.forEach((names,index)=>{
+    const song=set.songs[index], groups=new Map();
+    for(const name of names){
+      const key=name.toLowerCase();
+      if(!groups.has(key))groups.set(key,{name,count:0});
+      groups.get(key).count++;
+    }
+    const taken=(name,pass)=>song.feel.some(r=>r.section.toLowerCase()===name.toLowerCase() && r.occurrence===pass);
+    for(const rule of song.feel){
+      const exact=groups.get(rule.section.toLowerCase());
+      if(exact && (rule.occurrence||1)<=exact.count)continue;
+      if(!exact){
+        const key=headingKey(rule.section);
+        const matches=[...groups.values()].filter(g=>headingKey(g.name)===key);
+        if(matches.length===1 && (rule.occurrence||1)<=matches[0].count && !taken(matches[0].name,rule.occurrence)){
+          rule.section=matches[0].name;
+          continue;
+        }
+      }
+      pending.push({index,rule,groups,taken});
+    }
+  });
+  let cursor=0, targets=[];
+  function next(){
+    if(cursor===pending.length)return {set};
+    const {index,rule,groups,taken}=pending[cursor];
+    targets=[];
+    for(const {name,count} of groups.values()){
+      if(!taken(name,undefined))targets.push({name,label:count===1?name:name+' · all'});
+      if(count>1)for(let n=1;n<=count;n++){
+        if(!taken(name,n))targets.push({name,occurrence:n,label:name+' · '+n});
+      }
+    }
+    return {song:set.songs[index].title,number:index+1,rule,targets,step:cursor+1,total:pending.length};
+  }
+  function resolve(id){
+    const {index,rule}=pending[cursor];
+    const song=set.songs[index];
+    if(id==='skip')song.feel.splice(song.feel.indexOf(rule),1);
+    else {
+      const target=targets[id];
+      if(!target)throw Error('Choose an available section.');
+      rule.section=target.name;
+      if(target.occurrence)rule.occurrence=target.occurrence;
+      else delete rule.occurrence;
+    }
+    cursor++;
+    return next();
+  }
+  return {next,resolve};
 }
 
 export function writeArrangement(input) {

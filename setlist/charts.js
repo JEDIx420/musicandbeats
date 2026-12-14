@@ -127,6 +127,16 @@
       .replace(/[\u200B\uFEFF]/g,'').replace(/\t/g,'    ');
   }
   const heading = /^(intro(?:duction)?|verse|chorus|pre[ -]?chorus|post[ -]?chorus|bridge|refrain|instrumental|interlude|solo|break(?:down)?|vamp|tag|ending|outro|coda|hook|turnaround|v|ch)(?:\s*(\d{1,2}|[ivx]{1,4}|[a-d]))?$/i;
+  // A descriptive title is a cue only inside explicit section markup.
+  // Keep the complete label (including dash style) for arrangement rules.
+  // Check the musical part before a qualifier such as " / Reprise".
+  function descriptiveHeading(name) {
+    if (name.length > 64 || /[\[\]{}]/.test(name)) return false;
+    const core = name.split(/\s*[/–—(:]|\s+-\s+/,1)[0].trim()
+      .replace(/^(?:(?:first|last|final|opening|closing|quiet|soft|big|full|short|extended|instrumental|acoustic|guitar|piano|drum|bass|vocal)\s+)+/i,'')
+      .replace(/\s+reprise$/i,'');
+    return heading.test(core) || /^(?:prelude|postlude|reprise|finale|build|drop|middle 8|transition)$/i.test(core);
+  }
   function section(line) {
     let s = line.trim().replace(/^\{(?:comment|c|section)\s*:\s*([^}]+)\}$/i,'$1')
       .replace(/^\{(?:start_of_chorus|soc)\}$/i,'Chorus')
@@ -134,13 +144,19 @@
       .replace(/^\{(?:chorus|chorus:.*)\}$/i,'Chorus')
       .replace(/^repeat\s+/i,'').replace(/^#+\s*/,'');
     const outer = repeated(s);
-    s = outer.body.trim().replace(/[:\-–—]\s*$/, '').trim().replace(/^\[([^\]]+)\]$/, '$1');
-    const inner = repeated(s.replace(/^repeat\s+/i,''));
-    const m = inner.body.trim().replace(/:$/,'').match(heading);
-    if (!m) return null;
+    s = outer.body.trim().replace(/[:\-–—]\s*$/, '').trim();
+    const bracketed = s.match(/^\[([^\]]+)\]$/);
+    const inner = repeated((bracketed ? bracketed[1] : s).trim().replace(/^repeat\s+/i,''));
+    const label = inner.body.trim().replace(/:$/,'').trim();
+    const times = Math.max(outer.times, inner.times);
+    const m = label.match(heading);
+    if (!m) {
+      const marked = bracketed || /^\{section\s*:/i.test(line.trim());
+      return marked && descriptiveHeading(label) ? {name:label,times} : null;
+    }
     const name = ({v:'Verse', ch:'Chorus', introduction:'Intro'})[m[1].toLowerCase()] ||
       m[1][0].toUpperCase() + m[1].slice(1).toLowerCase();
-    return { name:name + (m[2] ? ' ' + m[2] : ''), times:Math.max(outer.times, inner.times) };
+    return { name:name + (m[2] ? ' ' + m[2] : ''), times };
   }
   function metadata(line) {
     const result = {};
@@ -459,7 +475,7 @@
       append(name,rows);
     }
     const intro = bounded(options.intro, 0, 16, 0);
-    if (intro && !/^Intro\b/.test(blocks[0].name)) automatic('Intro', intro, playable);
+    if (intro && !/\b(?:intro(?:duction)?|prelude)\b/i.test(blocks[0].name)) automatic('Intro', intro, playable);
     const previous = new Map();
     for (const part of blocks) {
       const key = part.name.toLowerCase();
@@ -479,7 +495,7 @@
       }
     }
     const outro = bounded(options.outro, 0, 16, 0);
-    if (outro && !/^(Outro|Ending|Coda)\b/.test(blocks.at(-1).name)) {
+    if (outro && !/\b(?:outro|ending|coda|postlude)\b/i.test(blocks.at(-1).name)) {
       const last = rhythmOnly ? playable[0] : [...events].reverse().find(e => e.chord);
       if (last) automatic('Outro', outro, [last]);
     }

@@ -1,5 +1,5 @@
 {
-  "build": "v45.0",
-  "contains": "Arrangement JSON, formatting prompts and section-by-section backing dynamics",
-  "publishedAt": "2026-12-14T15:20:36+05:30"
+  "build": "v45.1",
+  "contains": "Compound section titles, guided JSON matching and missing chord suggestions",
+  "publishedAt": "2026-12-14T16:45:20+05:30"
 }

@@ -2,7 +2,7 @@ const base = new URL(self.registration.scope);
 const studio = new URL('index.html', base).href;
 const classic = new URL('classic.html', base).href;
 const prefix = 'musicandbeats:' + base.pathname + ':';
-const cacheName = prefix + 'v45.0';
+const cacheName = prefix + 'v45.1';
 // Include the lazy-loaded setlist player and PDF worker on first install.
 // A performer can open either view offline without having visited it before.
 const shell = [

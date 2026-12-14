@@ -41,7 +41,8 @@ export function createEditor({
       draft.songs.push(...incoming.songs);
     }else draft=incoming;
     const n=incoming.songs.length;
-    message='JSON loaded · '+n+(n===1?' song':' songs');
+    const empty=incoming.songs.filter(row=>safeCompile(row).rhythmOnly).length;
+    message='JSON loaded · '+n+(n===1?' song':' songs')+(empty?' · '+empty+' drums only':'');
     warning='';dirty=true;imported=0;cueIndex=0;
     page=song()?.feel?.length?'feel':'genre';
     mobileDetail=placement==='song';
@@ -269,6 +270,8 @@ export function createEditor({
       '<div class="detail-meta"><small>'+esc(metadata(s,c))+'</small>'+data+'</div>'+
       '<div class="views">'+buttons.map(([id,text])=>'<button aria-pressed="'+(page===id)+'" data-act="'+id+'">'+text+'</button>').join('')+'</div>'+
       '<div class="warnings" role="status">'+esc(alerts(c))+'</div>'+
+      (page==='feel'&&c.rhythmOnly?'<div class="no-chords"><div><b>Drums only</b><p>This chart has lyrics without chords.</p></div>'+
+        btn('harmony','plus','Add chords','Add chords')+'</div>':'')+
       (page==='genre'?soundChoices(s,c):page==='chart'?chartPage(s):page==='settings'?arrangement(s):
         page==='feel'?feelPanel(s,c,cueIndex,{btn,esc,clock}):timing(c))+'</section>';
   }
@@ -482,7 +485,7 @@ export function createEditor({
       case 'root':key=el.dataset.k;harmony();break;
       case 'pattern':variant=i;harmony();break;
       case 'insert':
-        remember('starter chords');draft.songs[draft.selected]=starter(s,key,variant);
+        remember('starter chords');draft.songs[draft.selected]=starter(s,key,variant,safeCompile(s).sections);
         dirty=true;message='Starter chords added · check the chart';imported=0;page='chart';render();break;
     }
   }

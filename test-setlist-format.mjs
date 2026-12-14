@@ -2,7 +2,7 @@ import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createContext, runInContext } from 'node:vm';
-import { exampleArrangement, readArrangement, writeArrangement, validateSongFeel } from './setlist/format.mjs';
+import { exampleArrangement, readArrangement, reviewArrangement, writeArrangement, validateSongFeel } from './setlist/format.mjs';
 
 const read = path => readFileSync(new URL(path,import.meta.url),'utf8');
 const world = createContext({TextEncoder});
@@ -132,4 +132,49 @@ test('reject malformed JSON, incompatible envelopes, invalid chart references an
   assert.throws(()=>readArrangement(backup({songs:[{source:'[D]Run',feel:{}}]})),/backup/i);
   const legacy=readArrangement(backup({songs:[{source:'[D]Run',bpm:61}]}));
   assert.deepEqual(legacy.songs[0],makeSong({source:'[D]Run',bpm:61}));
+});
+
+test('A file with compound headers imports unchanged, including the final repeated section',()=>{
+  const source='[Verse 1 – Reprise]\n[D]Ahead\n[Final Verse / Reprise]\n[G]Again\n[Final Refrain x2]\n[A]End';
+  const feel=[{section:'Verse 1 – Reprise',energy:54},{section:'Final Verse / Reprise',energy:75},
+    {section:'Final Refrain',occurrence:2,energy:95}];
+  const text=doc({source,alternateSource:source,feel});
+  const set=readArrangement(text);
+  assert.deepEqual(reviewArrangement(text).next().set,set);
+  assert.deepEqual(readArrangement(writeArrangement(set)),set);
+  const typo=doc({source,feel:[{...feel[0],section:'[Verse 1 - Reprise]'},{...feel[1],section:'Final Verse/Reprise'},feel[2]]});
+  assert.deepEqual(reviewArrangement(typo).next().set.songs[0].feel,set.songs[0].feel);
+});
+
+test('Review resolves unknown cues on one specific pass and skips only with explicit input',()=>{
+  const text=doc({feel:[{section:'Chorus',occurrence:1,energy:62},
+    {section:'Final Chorus',energy:88,fill:true},{section:'Tag',energy:59}]});
+  assert.throws(()=>readArrangement(text),/Final Chorus/);
+  const review=reviewArrangement(text);
+  const issue=review.next();
+  assert.equal(issue.total,2);
+  assert.equal(issue.song,song.title);
+  assert.equal(issue.rule.energy,88);
+  assert.equal(issue.targets.some(t=>t.label==='Chorus · 1'),false);
+  const second=review.resolve(issue.targets.findIndex(t=>t.label==='Chorus · 2'));
+  assert.equal(second.rule.section,'Tag');
+  assert.equal(second.targets.some(t=>t.label==='Chorus · 2'),false);
+  const {set}=review.resolve('skip');
+  assert.equal(set.songs[0].source,song.source);
+  assert.deepEqual(structuredClone(set.songs[0].feel),[
+    {section:'Chorus',occurrence:1,energy:62},{section:'Chorus',occurrence:2,energy:88,fill:true}]);
+  assert.deepEqual(readArrangement(writeArrangement(set)),set);
+});
+
+test('Review keeps invalid passes visible and rejects invalid values before offering a match',()=>{
+  const review=reviewArrangement(doc({feel:[{section:'Chorus',occurrence:9,energy:95}]}));
+  const first=review.next();
+  const {set}=review.resolve(first.targets.findIndex(t=>t.name==='Verse 1'));
+  assert.equal(set.songs[0].feel[0].occurrence,undefined);
+  validateSongFeel(set.songs[0]);
+  for(const field of [{pattern:digits(12)},{energy:555},{line:'Mystery'},{muted:true}]){
+    assert.throws(()=>reviewArrangement(doc({feel:[{section:'Missing',...field}]})),/songs\[0\].feel/);
+  }
+  const stored=backup(set);
+  assert.equal(backup(reviewArrangement(stored).next().set),stored);
 });

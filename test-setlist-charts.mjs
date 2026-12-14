@@ -71,6 +71,54 @@ test('reprises follow original timing edits and form one continuous timeline', (
   for (const e of t.events) assert.ok(t.lines[e.line].chords.includes(e));
 });
 
+test('explicit descriptive labels keep exact names, timing IDs and final repeats', () => {
+  const chart = [
+    '[Verse 1]', '[D]Lanterns',
+    '[Chorus]', '[A/C#:2]Over [Bm:2]water',
+    '[Verse 1 – Reprise]', '[G]Returning',
+    '[Chorus]',
+    '[Final Verse / Reprise]', '[D]Far away',
+    '[Final Chorus] [G]Nearby',
+    '[Final Refrain x2]', '[D]Home',
+  ].join('\n');
+  const t = compile(chart,{durations:{6:6}});
+  assert.deepEqual(t.sections.map(s=>s.name),[
+    'Verse 1','Chorus','Verse 1 – Reprise','Chorus','Final Verse / Reprise',
+    'Final Chorus','Final Refrain','Final Refrain',
+  ]);
+  assert.deepEqual(t.events.map(e=>e.id),[0,1,2,3,1,2,4,5,6,6]);
+  assert.deepEqual(lengths(t),[4,2,2,4,2,2,4,4,6,6]);
+  assert.equal(t.lines[3].text,'Over water');
+  assert.ok(t.lines.every(l=>!l.text.includes('[')));
+  assert.deepEqual(t.warnings,[]);
+});
+
+test('compound song labels do not add lyric beats in either language',()=>{
+  for(const lyric of ['Sandy shores','കടൽത്തീരം']) {
+    const t=compile(['[Piano Intro]',lyric,'[Verse 2 - Reprise]',lyric,
+      '{section: Final Chorus ×2}',lyric,'[Quiet Outro]',lyric].join('\n'),
+      {rhythmOnly:true,meter:'6/8',intro:4,outro:4});
+    assert.equal(t.rhythmOnly,true);
+    assert.equal(t.beats,10);
+    assert.deepEqual(t.sections.map(s=>s.name),[
+      'Piano Intro','Verse 2 - Reprise','Final Chorus','Final Chorus','Quiet Outro',
+    ]);
+    assert.deepEqual(t.events.map(e=>e.id),[0,1,2,2,3]);
+    assert.ok(t.lines.every(l=>l.text===lyric));
+  }
+});
+
+test('descriptive labels require explicit musical markup and leave chords, notes and lyrics alone',()=>{
+  for (const line of ['Final Chorus','Quiet Verse','the last chorus','[sing out loud]',
+    '[note: final chorus]','[G / D]','[G/B:2]','[rest]','[N.C.:1]','[F#7sus4]','[Bbadd9]']) {
+    assert.equal(Charts.info(line).section,undefined,line);
+  }
+  const t=compile('[Last Chorus]\n[G/B:2]Final Chorus [N.C.:1]now [D:1]here');
+  assert.deepEqual(sounds(t),['G/B',null,'D']);
+  assert.deepEqual(lengths(t),[2,1,1]);
+  assert.equal(t.lines[0].text,'Final Chorus now here');
+});
+
 test('capo changes the sounding root and bass but preserves guitar shapes', () => {
   const t = compile('C/E Am7 Dsus4 G/B', {capo:2});
   assert.deepEqual(t.events.map(e => e.label), ['C/E','Am7','Dsus4','G/B']);

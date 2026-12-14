@@ -12,7 +12,7 @@ function sectionOrder(song) {
 
 // The generic prompt must never reach into the user's song library. Only an
 // explicitly supplied draft contributes chart data, including both languages.
-export function formattingPrompt({set = null, notes = ''} = {}) {
+export function formattingPrompt({set = null, notes = '',suggest = true} = {}) {
   const {choices} = SongLibrary;
   const existing = set?.songs?.length > 0;
   const instructions = [
@@ -28,9 +28,12 @@ export function formattingPrompt({set = null, notes = ''} = {}) {
     JSON.stringify(JSON.parse(exampleArrangement())),
     '',
     'Chart rules',
-    '- Keep song order, lyrics, languages, chord shapes, slash bass, capo and written timing. Keep songs spanning pages together. Put a supplied transliteration in alternateSource with alternateLabel. Use drums alone for lyric-only songs unless I ask for suggested chords.',
+    '- Keep song order, lyrics, languages, chord shapes, slash bass, capo and written timing. Keep songs spanning pages together. Put a supplied transliteration in alternateSource with alternateLabel. Match the same headings, repeats, chords and beat lengths in both languages.',
+    suggest ?
+      '- For songs missing chords, suggest playable chords in the indicated key, matched to the exact lyric version and phrase lengths. Put chord symbols in source and alternateSource at the sung changes. Check a reliable chart if available. Mark estimated harmony with starter:true. Keep chords and bass audible, removing any blanket Off instructions for these new parts. Replace obsolete lyric-line timing IDs with explicit beat lengths.' :
+      '- Use drums alone for lyric-only songs. Do not invent chords or silence drums for these songs.',
     '- Supply name (1–80 characters) and songs (1–100 objects). Each song needs title (1–120 characters) and source (one chart string). Use integers for numbers.',
-    '- Put [Verse 1], [Chorus], [Bridge] or similar headers on separate lines. If headers are missing, add them where repeated lyrics or clear changes support them. [Chorus x2] plays twice. A later [Chorus] without text replays the earlier chorus.',
+    '- Put [Verse 1], [Pre-Chorus], [Chorus], [Refrain], [Bridge 1], [Instrumental], [Tag] or [Outro] on separate lines. Prefer simple names. If missing, add headers where repeated lyrics or clear changes support them. [Chorus x2] plays twice. A later [Chorus] without text replays the earlier chorus. For a final lift, target the last occurrence of Chorus instead of inventing a new section name.',
     '- Place chords before syllables. [G:2]One [D/F#:2]more holds each for two beats (1–64 allowed, default one bar). [N.C.] rests the harmony.',
     '- Set bpm 30–240 and meter "4/4", "3/4" or "6/8" (4, 3 or 2 beats per bar). Count 6/8 in dotted quarters. The capo field (0–11) raises the sound. The key field labels the chart. Avoid transposing twice.',
     '- countIn uses 0–4 bars. intro and outro use 0–8 generated bars each. Set the matching value to 0 for a written [Intro] or [Outro]. For a longer ending or changing chords, write the actual bars in source. A generated Outro holds the last chord.',
@@ -43,12 +46,12 @@ export function formattingPrompt({set = null, notes = ''} = {}) {
     '- In feel choose energy 1–100 and optionally ramp to endEnergy 1–100. Vary groove, style, line, chords, bass, swing 0–100 or fill (true or false). Set drums to "Off", "Light" or "Full". Only in feel, chords and bass may also be "Off". Keep drums audible for songs without chords.',
     '- For a distinctive beat use pattern in feel. Supply exactly four binary strings in kick, snare, hi-hat, rim order. One bar loops. A 1 plays a hit. Each string needs 16 steps in 4/4 or 12 in 3/4 and 6/8. Otherwise use groove.',
     '',
-    'Check the JSON, names, section order, beat counts, repeat targets and pattern lengths before answering.',
+    'Before answering, expand the actual section order of each chart, including repeated sections. Copy every feel.section from that order, without brackets or repeat counts. Verify every occurrence exists, each target is unique, both languages follow the same form and pattern lengths match the meter.',
   ];
   if (existing) {
     const data = JSON.parse(writeArrangement(set));
     instructions.push(
-      'Return all songs. Preserve source text, durations, alternateSource, alternateDurations, alternateActive, muted parts and mix except for requested changes or needed section headers. Keep timing IDs aligned with chord order. Update explicit instrument settings when changing genre.',
+      'Return all songs. Preserve source text, durations, alternateSource, alternateDurations, alternateActive, muted parts and mix except for requested changes, suggested harmony or needed section headers. Keep timing IDs aligned with chord order. Update explicit instrument settings when changing genre.',
       'Current section order for each active chart, in song order. This guide stays outside the output.',
       JSON.stringify(data.songs.map(sectionOrder)),
       'My set to arrange',

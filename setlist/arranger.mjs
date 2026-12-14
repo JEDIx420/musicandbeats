@@ -27,13 +27,24 @@ export function progression(key, style=0) {
   return changes[style].map(n=>(n===0?m[1]+m[2]:roots[(12+tonic+n)%12])+((m[3]?[0,5,7]:[2,4,9]).includes(n)?'m':''));
 }
 
-export function starter(song, key, style) {
+export function starter(song, key, style, sections=[]) {
   const pattern=progression(key,style);
   if(!pattern.length)throw Error('Choose a key such as G, E or Am.');
   const source=SongLibrary.starterChart(song.source,pattern,song.meter);
   const alternateSource=SongLibrary.starterChart(song.alternateSource,pattern,song.meter);
   if(source===song.source && alternateSource===song.alternateSource)throw Error('Add a chord before a word in the chart.');
-  return SongLibrary.makeSong({...song,key,starter:true,source,alternateSource,
+  const arranged=SongLibrary.makeSong({...song,key,starter:true,source,alternateSource,
     durations:source===song.source?song.durations:{},
     alternateDurations:alternateSource===song.alternateSource?song.alternateDurations:{}});
+  // A drums-only arrangement may explicitly silence both pitched parts in
+  // every section. Adding chords must be audible. Keep intentional dropouts.
+  if(sections.length && arranged.feel?.length &&
+      StageTransport.sectionFeel(sections,arranged.feel).every(r=>r.chords==='Off'&&r.bass==='Off')){
+    arranged.feel=arranged.feel.filter(rule=>{
+      if(rule.chords==='Off')delete rule.chords;
+      if(rule.bass==='Off')delete rule.bass;
+      return Object.keys(rule).some(k=>k!=='section'&&k!=='occurrence');
+    });
+  }
+  return arranged;
 }

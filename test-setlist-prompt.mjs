@@ -55,3 +55,14 @@ test('An opted-in prompt includes only its supplied charts, notes and the active
   assert.equal(returned.songs[0].muted.bass,true);
   assert.doesNotMatch(formattingPrompt(),/Junto al mar|Rehearsal|Build on the last chorus/);
 });
+
+test('The assistant can suggest playable missing harmony or leave the chart to drums',()=>{
+  const on=formattingPrompt();
+  const off=formattingPrompt({suggest:false});
+  assert.match(on,/suggest playable chords/);
+  assert.match(on,/source and alternateSource/);
+  assert.match(on,/removing any blanket Off/);
+  assert.doesNotMatch(off,/suggest playable chords/);
+  assert.match(off,/drums alone for lyric-only songs/);
+  assert.match(on,/Verify every occurrence exists/);
+});
