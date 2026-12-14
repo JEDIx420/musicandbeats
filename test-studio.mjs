@@ -250,6 +250,70 @@ for (const bad of ['F#nope','X','C/','D#7/Z', null, {}]) {
   saved = JSON.stringify({...custom,sequence:['G',bad,'Am','D']});
   assert.deepEqual(studio.readSession(), studio.starter(0));
 }
+
+// Drive the actual Write commands without a DOM, timers or an audio device.
+{
+  const noop = () => {};
+  const plays = [];
+  const w = createContext({
+    song: studio.starter(0), draft: null, historyStack: [], editingPads: false, holdTimer: null,
+    busyTaking: () => false, isLiveEditor: () => false, clearTimeout: noop, setTimeout: noop,
+    updateLights: noop, sync: noop, renderEditor: noop, save: noop,
+    setPadEdit: value => { w.editingPads = value; },
+    player: { chord: noop, stop: noop, setMix: noop, play: n => plays.push(n) },
+  });
+  const commands = /^function (?:padValue|startWrite|leaveWrite|setProgression|canUndo|checkpoint|undo|pressPad)\([\s\S]*?^}/gm;
+  for (const [fn] of html.matchAll(commands)) runInContext(fn, w);
+  const original = [...w.song.sequence];
+  w.startWrite();
+  w.setProgression([null, null, null, 'D/F#'], 3);
+  w.pressPad(0, 'first');
+  assert.deepEqual([...w.draft.bars], [0, null, null, 'D/F#']);
+  w.setProgression(['Cadd9', null, null, 'D/F#'], 0);
+  w.undo();
+  assert.deepEqual([...w.draft.bars], [0, null, null, 'D/F#'], 'Undo restores a replaced bar');
+  w.editingPads = true;
+  w.editChord = (index, isPad) => {
+    assert(isPad);
+    w.checkpoint();
+    w.song.pads[index] = 'Bbmaj7';
+  };
+  w.pressPad(2, 'edit');
+  assert.equal(w.editingPads, false);
+  assert.deepEqual([...w.draft.bars], [0, null, null, 'D/F#'], 'Editing a pad consumes no bar');
+  w.pressPad(2, 'second');
+  assert.deepEqual([...w.draft.bars], [0, 'Bbmaj7', null, 'D/F#']);
+  assert.deepEqual([...w.song.sequence], original);
+  assert.equal(plays.length, 0);
+  w.setProgression([0, 'Bbmaj7', 'Am7', 'D/F#'], 2);
+  assert.equal(w.draft, null);
+  assert.deepEqual([...w.song.sequence], [0, 'Bbmaj7', 'Am7', 'D/F#']);
+  assert.equal(plays.length, 1, 'Only the last empty bar starts playback');
+  w.undo();
+  assert.deepEqual([...w.song.sequence], original);
+  assert.equal(w.song.pads[2], 'Bbmaj7', 'A pad edit has its own undo');
+
+  w.startWrite();
+  assert(!w.canUndo(), 'A new draft shields earlier history');
+  w.pressPad(2, 'first');
+  w.checkpoint();
+  w.song.pads[2] = 'G7';
+  w.leaveWrite();
+  assert.deepEqual([...w.song.sequence], original);
+  assert.equal(w.song.pads[2], 'G7');
+  w.undo();
+  assert.equal(w.song.pads[2], 'Bbmaj7');
+  w.undo();
+  assert.equal(w.song.pads[2], null);
+  assert.equal(w.draft, null);
+  assert(!w.canUndo(), 'Cancelled bars leave no stray undo steps');
+
+  w.startWrite();
+  for (const pad of [0, 2, 0, 4]) w.pressPad(pad, 'tap');
+  assert.deepEqual([...w.song.sequence], [0, 2, 0, 4]);
+  assert.equal(plays.length, 2, 'Four pad taps also complete and play once');
+}
+
 const repeated = Buffer.from(studio.encodeWav(audio, 1, 5, 2));
 assert.equal(repeated.length,64);
 assert.deepEqual(repeated.subarray(44,52),repeated.subarray(52,60));
@@ -262,4 +326,4 @@ const short = Buffer.from(studio.encodeWav(seam,0,1024,2048));
 assert.equal(short.length,44+1024*4);
 assert.equal(short.readInt16LE(44),Math.round(.3*32767));
 assert.equal(short.readInt16LE(short.length-2),0);
-console.log('Studio session, piano range, groove, MIDI and WAV checks passed.');
+console.log('Studio session, chord editing, piano range, groove, MIDI and WAV checks passed.');

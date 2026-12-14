@@ -2279,12 +2279,6 @@ dialog::backdrop {
   height: 1px;
   overflow: hidden;
 }
-#pad-edit[aria-pressed='true'] {
-  color: var(--mint);
-}
-#pad-edit svg {
-  width: 15px;
-}
 .pads.editing button:not(#fill) {
   box-shadow:
     inset 0 0 0 1px var(--mint),
@@ -2298,25 +2292,6 @@ dialog::backdrop {
 }
 #bars button:focus-visible {
   outline-offset: 0;
-}
-#bars button:hover:after {
-  opacity: 1;
-}
-@media (min-width: 511px) and (max-width: 550px) {
-  #pad-edit span {
-    display: none;
-  }
-}
-#bars button:after {
-  content: '';
-  position: absolute;
-  right: 10px;
-  top: 10px;
-  width: 8px;
-  height: 8px;
-  background: currentColor;
-  opacity: 0.52;
-  clip-path: polygon(0 76%, 76% 0, 100% 24%, 24% 100%, 0 100%);
 }
 #bars button span {
   display: block;
@@ -2556,9 +2531,6 @@ dialog::backdrop {
   #bars button[data-long='very'] span {
     font-size: 13px;
   }
-  #bars button[data-long='very']:after {
-    display: none;
-  }
 }
 @media (min-width: 511px) and (max-width: 720px) {
   #edit:is([data-editor='chords'], [data-editor='lead']) .option-grid {
@@ -2591,17 +2563,8 @@ dialog::backdrop {
   #bend-value {
     font-size: 10px;
   }
-  #pad-edit span {
-    display: none;
-  }
-  #pad-edit {
-    gap: 0;
-  }
   .pad-controls {
     gap: 5px;
-  }
-  #bars button:after {
-    display: none;
   }
   #bars button[data-long='yes'] span {
     font-size: 12px;
@@ -2648,7 +2611,6 @@ dialog::backdrop {
   .pad-controls {
     gap: 4px;
   }
-  #pad-edit,
   #undo {
     width: 28px;
     min-width: 26px;
@@ -4275,6 +4237,156 @@ dialog.sound-gallery[data-bank="bass"] {--accent:#ffc777;width:min(790px,94vw)}
   .gallery-bar .small {min-height:34px}
 }
 
+/* One pair of editing controls travels with the pads into the sound editor. */
+#chord-tools {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  white-space: nowrap;
+}
+#chord-tools svg { width: 16px; height: 16px; color: var(--mint) }
+#chord-tools #pad-edit[aria-pressed=true] {
+  background: var(--mint);
+  color: #14332d;
+  box-shadow: inset 0 2px 3px #0002, 0 2px 0 #25544a;
+}
+#chord-tools #pad-edit[aria-pressed=true] svg {color: inherit}
+.editor-top #chord-tools {margin-left: 8px}
+#bars button svg {
+  position: absolute;
+  right: 9px;
+  top: calc(50% - 12px);
+  width: 14px;
+  height: 14px;
+  color: var(--mint);
+}
+#bars button:is(.target,.current) svg {color: currentColor}
+#bars button.blank svg:first-of-type, #bars button:not(.blank) svg:last-of-type {display:none}
+#bars button.blank {border-color: #ffffff40}
+#bars button.blank:not(.target) {color: #e0e4eb}
+#bars button.blank svg {width:16px;height:16px;stroke-width:2.5}
+#bars button:not(.target):not(.current):is(:hover,:focus-visible) {border-color:var(--mint)}
+#bars button.target:hover {background: #ffa97a}
+.pads.editing button:not(#fill) small {color:var(--mint)}
+.pads.editing button:not(#fill) i {
+  width: 14px; height: 14px; border-radius:0;
+  clip-path:polygon(0 74%,74% 0,100% 26%,26% 100%,0 100%);
+  box-shadow:none;
+}
+
+/* Use a strip matching the four bars above the pads, even on a phone. */
+dialog:has(.chord-box) {width:min(530px, calc(100% - 20px))}
+.bar-picker {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:6px;
+}
+.bar-picker button {
+  display:grid;
+  gap:1px;
+  min-height:50px;
+  background:linear-gradient(160deg,#303339,#23262a);
+  border:1px solid #191c20;
+  box-shadow:inset 0 1px 0 #ffffff26,0 2px 0 #151719;
+  font:500 16px var(--mono);
+  padding:5px 1px;
+}
+.bar-picker small {font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.bar-picker b.long {font-size:13px;letter-spacing:-.055em}
+.bar-picker .changed {border-color:var(--mint);color:var(--mint)}
+.bar-picker [aria-pressed=true] {color:#102c28;background:var(--mint);box-shadow:0 2px 0 #25544a}
+dialog:has(.chord-box) .end-row {
+  position:sticky;
+  bottom:0;
+  background:#34373a;
+  box-shadow:0 8px 0 8px #34373a,0 -4px 9px 4px #34373a;
+}
+@media (min-width:511px) and (min-height:521px) {
+  .chord-box .roots {grid-template-columns:repeat(12,minmax(0,1fr))}
+  .chord-box .bass-notes {grid-template-columns:1.6fr repeat(12,minmax(0,1fr))}
+  .chord-box .bass-notes button:first-of-type {grid-row:auto}
+}
+@media (max-width:760px) {
+  #studio .editor-top #chord-tools {margin-left:0}
+  #studio .editor-top:has(#chord-tools) #editor-title {
+    position:absolute;
+    clip-path: inset(50%);
+    height:1px;
+    width:1px;
+    overflow:hidden;
+  }
+  #chord-tools {gap:5px}
+  #bars button[data-long=very] svg {display:none}
+}
+@media (max-width:600px) {
+  #chord-tools svg {display:none}
+  #chord-tools button {gap:0}
+  .editor-top:has(#chord-tools) .small {padding-inline:7px}
+  .editor-top:has(#chord-tools) #edit-undo {font-size:0;gap:0;min-width:30px}
+  .editor-top:has(#chord-tools) #edit-undo svg {display:block}
+  .pad-controls .rail {display:none}
+  .pad-controls #undo {margin-left:auto}
+  .pad-controls #hold:disabled {display:none}
+  #bars button svg {right:5px;width:11px;height:11px;top:calc(50% - 10px)}
+  #bars:has([data-long=yes]) button:not(.blank) svg {display:none}
+  #bars button.blank svg {width:13px;height:13px}
+}
+@media (max-width:510px) {
+  #studio .pad-controls {justify-content:space-between;gap:4px}
+  #studio .pad-controls .switch {padding-inline:6px;gap:4px;white-space:nowrap}
+  .pad-controls :is(#seventh,#hold)[aria-pressed=true] {color:var(--mint)}
+  .pad-controls [data-modal=key] svg:first-child,
+  .pad-controls .lamp,.editor-top:has(#chord-tools) .small:not(#edit-undo) svg {display:none}
+  #studio .pad-controls #undo {margin-left:0;width:31px}
+  #studio .editor-top:has(#chord-tools) {gap:5px;flex-wrap:nowrap}
+  #studio .editor-top:has(#chord-tools) .small {min-height:35px}
+  .bar-picker {gap:4px}
+  .bar-picker button {min-height:45px;font-size:13px;letter-spacing:-.04em}
+  .bar-picker b.long {font-size:10px}
+  dialog:has(.chord-box) {padding:12px;max-height:calc(100dvh - 16px)}
+  dialog:has(.chord-box) .dialog-head {margin-bottom:7px}
+  .chord-box {gap:8px}
+}
+@media (max-width:380px) {
+  #studio .pad-controls .switch, #studio .editor-top:has(#chord-tools) .small:not(#edit-undo) {
+    padding-inline:4px;
+    font-size:11px;
+  }
+  #studio .pad-controls [data-modal=key] svg {display:none}
+  #studio .pad-controls #undo {width:28px}
+}
+@media (max-height:520px) and (min-width:590px) {
+  #bars button svg {top:calc(50% - 9px);width:12px;height:12px}
+  #bars button[data-long=yes] svg {display:none}
+  /* Leave the bar picker and Apply within reach on a sideways phone. */
+  dialog:has(.chord-box) {width:min(930px,calc(100vw - 18px));max-height:calc(100dvh - 12px);padding:10px 14px}
+  dialog:has(.chord-box) .dialog-head {margin-bottom:6px}
+  dialog:has(.chord-box) .dialog-head h2 {font-size:18px}
+  dialog:has(.chord-box) #close {width:32px;height:32px}
+  .chord-box {
+    grid-template-columns:minmax(212px,34%) minmax(0,1fr);
+    grid-template-rows:auto auto auto 1fr;
+    gap:7px 15px;
+  }
+  .chord-box .bar-picker {grid-area:1/1;grid-template-columns:1fr 1fr}
+  .chord-box .bar-picker button {min-height:40px;font-size:14px;padding:3px 0}
+  .chord-box .audition {grid-area:2/1;padding:4px 6px 4px 10px}
+  .chord-box .audition input {font-size:19px}
+  .chord-hint {grid-area:3/1;font-size:12px}
+  .chord-box .end-row {grid-area:4/1;position:static;box-shadow:none;align-self:end;margin:0}
+  .chord-box .end-row button {padding:0 7px;font-size:13px}
+  .chord-box .pickers {grid-area:1/2/5/3;max-height:calc(100dvh - 75px);overflow:auto;padding:1px 4px 5px}
+  .chord-box .pick-group button {height:30px;font-size:12px}
+  .chord-box .in-key button {font-size:10px}
+}
+@media (max-height:520px) and (min-width:775px) {
+  .chord-box .roots {grid-template-columns:repeat(12,minmax(0,1fr))}
+  .chord-box .bass-notes {grid-template-columns:1.6fr repeat(12,minmax(0,1fr))}
+  .chord-box .bass-notes button:first-of-type {grid-row:auto}
+  #modal-content .chord-box .pickers {gap:2px}
+  .chord-box .pick-group {gap:4px}
+  .chord-box .pick-group h3 {margin:1px 0}
+}
     </style>
   </head>
   <body>
@@ -4360,6 +4472,10 @@ dialog.sound-gallery[data-bank="bass"] {--accent:#ffc777;width:min(790px,94vw)}
         <symbol viewBox="0 0 24 24" id="icon-music-2">
           <path d="m19 6-5.2-3.9a.5.5 0 0 0-.8.4V18" />
           <circle cx="9" cy="18" r="4" />
+        </symbol>
+        <symbol viewBox="0 0 24 24" id="icon-pad-grid">
+          <rect x="2" y="3" width="20" height="18" rx="4"/>
+          <path d="M7 9h1m3 0h2m3 0h1M7 15h1m3 0h2m3 0h1" stroke-width="3"/>
         </symbol>
         <symbol viewBox="0 0 24 24" id="icon-pencil">
           <path
@@ -4552,9 +4668,14 @@ dialog.sound-gallery[data-bank="bass"] {--accent:#ffc777;width:min(790px,94vw)}
             <i class="lamp"></i>7ths
           </button>
           <button class="switch" id="hold" aria-pressed="false"><i class="lamp"></i>Hold</button>
-          <button id="pad-edit" class="switch" aria-label="Edit pads" aria-pressed="false">
-            <svg aria-hidden="true"><use href="#icon-pencil"></use></svg> <span>Edit pads</span>
-          </button>
+          <div id="chord-tools" role="group" aria-label="Chord editing">
+            <button id="chord-edit" class="switch" aria-haspopup="dialog">
+              <svg aria-hidden="true"><use href="#icon-pencil"></use></svg> Edit chords
+            </button>
+            <button id="pad-edit" class="switch" aria-pressed="false">
+              <svg aria-hidden="true"><use href="#icon-pad-grid"></use></svg><span>Edit pads</span>
+            </button>
+          </div>
           <div class="rail"></div>
           <button class="switch" id="undo" aria-label="Undo last change" disabled>
             <svg aria-hidden="true"><use href="#icon-undo-2"></use></svg><span>Undo</span>
@@ -8426,6 +8547,7 @@ const main = $('#studio');
 const editor = $('#edit');
 const editorBody = $('#editor-body');
 const editorTools = $('#editor-tools');
+const chordTools = $('#chord-tools');
 const keyboard = $('#keyboard');
 const readout = $('#readout');
 const screenChord = $('#screen-chord');
@@ -9159,7 +9281,7 @@ function takeStatus(kind, status) {
 }
 async function recordTake(kind) {
   if (busyTaking()) { cancelTake(); return; }
-  if (!strips[kind].node) return;
+  if (draft || !strips[kind].node) return;
   auditionPatch?.();
   const {ctx, deck} = requireIO();
   const job = {kind, previous: deck.get(kind)};
@@ -9473,11 +9595,12 @@ function renderLive(k) {
   if (inputMessage) message.classList.add('alert');
   const record = right.querySelector('.record-take');
   const recordingHere = captureJob?.kind === k;
-  record.disabled = !connected || (busyTaking() && !recordingHere);
+  record.disabled = !!draft || !connected || (busyTaking() && !recordingHere);
   record.classList.toggle('rolling', recordingHere);
   record.lastChild.textContent = recordingHere ? 'Cancel take' :
     (liveIO?.deck.get(k) ? 'Retake' : 'Record') + ' · 4 bars';
-  record.title = 'Four clicks count you in, then the backing starts from bar one';
+  record.title = draft ? 'Finish or cancel Write before recording' :
+    'Four clicks count you in, then the backing starts from bar one';
   record.onclick = () => recordTake(k);
   renderTimeline();
 }
@@ -9497,8 +9620,42 @@ function save() {
     canStore = false;
   }
 }
-function checkpoint(includeAudio = false) {
-  const point = { song: JSON.stringify(song) };
+// A draft always has four slots. A null slot is empty, and degree zero is a chord.
+// Draft snapshots are immutable so Undo can restore edits in any order.
+function startWrite() {
+  draft = { bars: Array(4).fill(null), last: -1 };
+}
+function leaveWrite() {
+  if (!draft) return;
+  draft = null;
+  // Keep independent changes (pads, key, sounds) in the normal song history.
+  for (let i = historyStack.length - 1; i >= 0 && historyStack[i].draft; i--) {
+    if (historyStack[i].song) delete historyStack[i].draft;
+    else historyStack.splice(i, 1);
+  }
+}
+function setProgression(next, index) {
+  if (draft && next.includes(null)) {
+    checkpoint(false, true);
+    draft = { bars: next, last: index };
+    return;
+  }
+  const complete = !!draft;
+  leaveWrite();
+  checkpoint();
+  song.sequence = next;
+  save();
+  if (complete) {
+    if (isLiveEditor()) refreshLive();
+    player.play(next[index]);
+  }
+}
+function canUndo() {
+  return draft ? !!historyStack.at(-1)?.draft : historyStack.length > 0;
+}
+function checkpoint(includeAudio = false, draftOnly = false) {
+  const point = draftOnly ? {} : { song: JSON.stringify(song) };
+  if (draft) point.draft = draft;
   // Audio has its own undo. Only replacing a whole project affects both histories.
   if (includeAudio) {
     point.takes = captureTakes();
@@ -9509,11 +9666,12 @@ function checkpoint(includeAudio = false) {
 }
 function undo() {
   if (busyTaking()) { notify('Finish recording before undoing.'); return; }
-  if (draft) draft.pop();
-  else if (historyStack.length) {
+  if (!canUndo()) return;
+  const previous = historyStack.pop();
+  if (previous.draft) draft = previous.draft;
+  if (previous.song) {
     const running = player.running;
     player.stop();
-    const previous = historyStack.pop();
     song = JSON.parse(previous.song);
     if (previous.takes) {
       lastTakeState = null;
@@ -9556,16 +9714,17 @@ function activeDegree() {
 function updateLights() {
   const currentBar = Math.floor(playhead / 16);
   const current = player.live?.n ?? (playhead >= 0 && !override ? activeDegree() : null);
-  const sequence = draft || song.sequence;
+  const sequence = draft?.bars ?? song.sequence;
   bars.forEach((button, i) => {
-    const chord = sequence[i] === undefined ? '—' : chordName(sequence[i]);
+    const blank = sequence[i] === null;
+    const chord = blank ? 'Add' : chordName(sequence[i]);
+    button.classList.toggle('blank', blank);
     button.firstElementChild.textContent = chord;
     button.dataset.long = chord.length > 6 ? 'very' : chord.length > 4 ? 'yes' : 'no';
-    button.title = 'Edit bar ' + (i + 1) + ' · ' + chord;
-    button.setAttribute('aria-label', 'Bar ' + (i + 1) + ', ' + chord + ', edit chord');
-    button.disabled = !!draft;
+    button.title = blank ? 'Add chord to bar ' + (i + 1) : 'Edit bar ' + (i + 1) + ' · ' + chord;
+    button.setAttribute('aria-label', 'Bar ' + (i + 1) + (blank ? ', add chord' : ', ' + chord + ', edit chord'));
     button.classList.toggle('current', currentBar === i);
-    button.classList.toggle('target', draft?.length === i);
+    button.classList.toggle('target', blank && sequence.indexOf(null) === i);
     button
       .querySelectorAll('i')
       .forEach((light, beat) =>
@@ -9585,7 +9744,7 @@ function updateLights() {
     guitar: 'Guitar · ' + currentPatch('guitar').name,
     vocal: 'Vocals · ' + currentPatch('vocal').name,
   };
-  const displayed = current ?? (draft ? draft.at(-1) : activeDegree());
+  const displayed = current ?? (draft ? draft.bars[draft.last] : activeDegree());
   const chord = displayed === undefined ? '—' : chordName(displayed);
   if (screenChord.textContent !== chord) screenChord.textContent = chord;
   let caption = view[track] || 'Four-bar loop';
@@ -9596,8 +9755,8 @@ function updateLights() {
     );
     caption = pitches.join('  ');
   }
-  if (draft) caption = 'Tap 4 chords · ' + draft.length + ' / 4';
-  if (editingPads) caption = 'Choose a pad to edit';
+  if (draft) caption = 'Tap a pad or bar · ' + draft.bars.filter(n => n !== null).length + ' / 4';
+  if (editingPads) caption = 'Tap a pad to edit';
   if (readout.textContent !== caption) readout.textContent = caption;
   $('#play').classList.toggle('playing', player.running);
   $('#play span').textContent = player.running ? 'Stop' : 'Play';
@@ -9607,13 +9766,12 @@ function updateLights() {
   setPressed($('#write'), !!draft);
   setPressed($('#hold'), hold);
   $('#hold').disabled = !!draft;
-  $('#undo').disabled = draft ? !draft.length : !historyStack.length;
-  $('#pad-edit').disabled = !!draft;
+  $('#undo').disabled = !canUndo();
   $('#expand').disabled = !!draft;
   $('#pad-edit').title = editingPads ? 'Finish editing pads' : 'Edit pads';
   $('#pad-edit').setAttribute('aria-label', editingPads ? 'Finish editing pads' : 'Edit pads');
   const editorUndo = $('#edit-undo');
-  if (editorUndo) editorUndo.disabled = !historyStack.length;
+  if (editorUndo) editorUndo.disabled = !canUndo();
   lightKeys();
 }
 function trackValue(id) {
@@ -9670,7 +9828,7 @@ function sync() {
     const [name, quality] = chordLabel(padValue(i));
     button.dataset.long = name.length + quality.length > 5 ? 'yes' : 'no';
     button.querySelector('strong').innerHTML = name + '<sup>' + quality + '</sup>';
-    button.setAttribute('aria-label', name + quality + ' chord, key ' + (i + 1));
+    labelPad(button, i);
   });
   $$('.dial input').forEach((range) => {
     range.value = song[range.id];
@@ -9701,7 +9859,9 @@ for (const kind of liveKinds) {
 }
 for (let i = 0; i < 4; i++) {
   const button = document.createElement('button');
-  button.innerHTML = '<span></span><div aria-hidden="true"><i></i><i></i><i></i><i></i></div>';
+  button.setAttribute('aria-haspopup', 'dialog');
+  button.innerHTML = '<span></span>' + icon('pencil') + icon('plus') +
+    '<div aria-hidden="true"><i></i><i></i><i></i><i></i></div>';
   button.onclick = () => {
     if (editingPads) setPadEdit(false);
     editChord(i);
@@ -9712,6 +9872,7 @@ for (let i = 0; i < 4; i++) {
 
 function pressPad(index, source) {
   if (editingPads) {
+    setPadEdit(false);
     editChord(index, true);
     return;
   }
@@ -9729,14 +9890,10 @@ function pressPad(index, source) {
     updateLights();
   }, 60000);
   if (draft) {
-    draft.push(n);
-    if (draft.length === 4) {
-      checkpoint();
-      song.sequence = draft;
-      draft = null;
-      save();
-      player.play(n);
-    }
+    const slot = draft.bars.indexOf(null);
+    const next = draft.bars.slice();
+    next[slot] = n;
+    setProgression(next, slot);
   }
   updateLights();
 }
@@ -9786,11 +9943,16 @@ $('#play').onclick = () => {
   updateLights();
 };
 $('#write').onclick = () => {
-  setExpanded(false);
-  openTrack(null);
+  if (editingPads) setPadEdit(false);
   player.stop();
   hold = false;
-  draft = draft ? null : [];
+  if (draft) leaveWrite();
+  else {
+    setExpanded(false);
+    if (track && track !== 'chords' && track !== 'bass') openTrack(null);
+    startWrite();
+  }
+  if (isLiveEditor()) refreshLive();
   updateLights();
 };
 $('#undo').onclick = undo;
@@ -10049,8 +10211,6 @@ function openTrack(next) {
   track = next;
   if (track) {
     setExpanded(false);
-    draft = null;
-
     player.endChord(true);
     page = 0;
   }
@@ -10073,6 +10233,11 @@ function renderEditor() {
   $('#performance').hidden = !!track && !['chords', 'bass'].includes(track);
   editorBody.replaceChildren();
   editorTools.replaceChildren();
+  // The sound editor replaces the pad toolbar. Keep the same two controls in reach.
+  const onPanel = track === 'chords' || track === 'bass';
+  if (onPanel) editorTools.before(chordTools);
+  else $('#hold').after(chordTools);
+  for (const button of chordTools.children) button.className = onPanel ? 'small' : 'switch';
   if (!track) return;
   $('#editor-title').textContent = {
     drums: 'Drum machine',
@@ -10097,7 +10262,7 @@ function renderEditor() {
   un.id = 'edit-undo';
   un.setAttribute('aria-label', 'Undo last change');
   un.innerHTML = icon('undo-2') + 'Undo';
-  un.disabled = !historyStack.length;
+  un.disabled = !canUndo();
   un.onclick = undo;
   editorTools.append(un);
   if (track === 'drums') renderDrums();
@@ -10136,7 +10301,8 @@ function renderVoices() {
         syncTracks();
         save();
         updateLights();
-        player.changeRhythm(track, activeDegree());
+        if (draft) player.audition(track, draft.bars[draft.last] ?? activeDegree());
+        else player.changeRhythm(track, activeDegree());
       },
     );
     row.classList.add('rhythm');
@@ -10229,7 +10395,7 @@ function applyBeat(name, pattern) {
   buildSteps();
   updateLights();
   save();
-  if (!player.running) player.play();
+  if (!player.running && !draft) player.play();
 }
 function renderDrums() {
   $('#editor-title').insertAdjacentHTML('beforeend', '<span class="edited"></span>');
@@ -10667,18 +10833,29 @@ function fileMenu() {
 }
 
 let editingPads = false;
+function labelPad(button, index) {
+  const action = editingPads ? 'Edit pad ' + (index + 1) + ', ' : '';
+  button.setAttribute('aria-label', action + chordName(padValue(index)) + ' chord, key ' + (index + 1));
+}
 function setPadEdit(value) {
   editingPads = value;
   setPressed($('#pad-edit'), value);
   $('.pads').classList.toggle('editing', value);
-  $('#pad-edit span').textContent = value ? 'Done' : 'Edit pads';
+  $('#pad-edit span').textContent = value ? 'Editing' : 'Edit pads';
+  pads.forEach(labelPad);
   updateLights();
 }
 $('#pad-edit').onclick = () => setPadEdit(!editingPads);
+$('#chord-edit').onclick = () => {
+  if (editingPads) setPadEdit(false);
+  editChord(draft ? draft.bars.indexOf(null) : Math.max(0, Math.floor(playhead / 16)));
+};
 
 function editChord(index, isPad = false) {
   player.endChord(true);
-  const original = isPad ? padValue(index) : song.sequence[index];
+  const sequence = draft?.bars ?? song.sequence;
+  const pending = sequence.slice();
+  const original = isPad ? padValue(index) : sequence[index] ?? song.sequence[index];
   let state = parseChord(symbolFor(original)),
     selected = original;
   let valid = true;
@@ -10700,7 +10877,47 @@ function editChord(index, isPad = false) {
     pickers = box.querySelector('.pickers');
   const apply = box.querySelector('.apply'),
     hear = box.querySelector('.hear');
-  let choices = [];
+  const tabs = [];
+  const changed = () => pending.filter((n, i) => n !== sequence[i]).length;
+  function showBars() {
+    if (isPad) return;
+    $('#modal-title').textContent = 'Bar ' + (index + 1) + ' · Edit chord';
+    tabs.forEach((button, i) => {
+      const name = pending[i] === null ? '+' : chordName(pending[i]);
+      const label = button.lastElementChild;
+      label.textContent = name;
+      label.classList.toggle('long', name.length > 6);
+      button.classList.toggle('changed', pending[i] !== sequence[i]);
+      setPressed(button, i === index);
+    });
+    const count = changed();
+    apply.lastChild.textContent = count > 1 ? ' Apply ' + count + ' chords' : ' Apply chord';
+  }
+  if (!isPad) {
+    const strip = document.createElement('div');
+    strip.className = 'bar-picker';
+    strip.setAttribute('role', 'group');
+    strip.setAttribute('aria-label', 'Choose a bar');
+    pending.forEach((_, i) => {
+      const button = document.createElement('button');
+      button.innerHTML = '<small>Bar ' + (i + 1) + '</small><b></b>';
+      button.onclick = () => {
+        if (index === i) return;
+        if (!valid) {
+          input.focus();
+          return;
+        }
+        index = i;
+        selected = pending[i] ?? song.sequence[i];
+        state = parseChord(symbolFor(selected));
+        refresh();
+      };
+      strip.append(button);
+      tabs.push(button);
+    });
+    box.prepend(strip);
+  }
+  const choices = [];
   function group(title, values, action, active, style) {
     const row = document.createElement('section');
     row.className = 'pick-group ' + style;
@@ -10775,6 +10992,8 @@ function editChord(index, isPad = false) {
     hint.textContent =
       typeof selected === 'number' ? 'Follows the song key' : 'Custom chord · independent of 7ths';
     hint.classList.remove('invalid');
+    if (!isPad && (play || typing)) pending[index] = selected;
+    showBars();
     choices.forEach((fn) => fn());
     if (play) player.previewChord(selected);
   }
@@ -10806,17 +11025,29 @@ function editChord(index, isPad = false) {
   box.querySelector('.cancel').onclick = () => dialog.close();
   apply.onclick = () => {
     if (!valid) return;
-    if (selected !== original) {
-      checkpoint();
-      if (isPad) song.pads[index] = typeof selected === 'number' ? null : selected;
-      else song.sequence[index] = selected;
-      save();
+    const writing = !!draft;
+    let count = 0;
+    if (isPad) {
+      if (selected !== original) {
+        checkpoint();
+        song.pads[index] = typeof selected === 'number' ? null : selected;
+        save();
+      }
+    } else {
+      // Untouched empty tabs are suggestions. Only a deliberate Apply fills one.
+      if (!changed() && pending[index] === null) pending[index] = selected;
+      count = changed();
+      if (count && pending[index] === sequence[index]) {
+        index = pending.findIndex((n, i) => n !== sequence[i]);
+      }
+      selected = pending[index];
+      if (count) setProgression(pending, index);
     }
     dialog.close();
-    if (isPad) setPadEdit(false);
     sync();
-    player.previewChord(selected);
-    notify((isPad ? 'Pad ' : 'Bar ') + (index + 1) + ' · ' + chordName(selected));
+    if (!writing || draft) player.previewChord(selected);
+    notify(count > 1 ? count + ' chords updated' :
+      (isPad ? 'Pad ' : 'Bar ') + (index + 1) + ' · ' + chordName(selected));
   };
   refresh();
   dialog.showModal();
@@ -10928,11 +11159,11 @@ const content = $('#modal-content');
 let midi;
 function applySession(next, takes = {}, mix = null) {
   const running = player.running;
+  leaveWrite();
   checkpoint(true);
   lastTakeState = null;
   player.stop();
   hold = false;
-  draft = null;
   clearExpression();
   song = next;
   restoreTakes(takes);
@@ -10964,7 +11195,8 @@ function chooseKey() {
   scales.classList.add('scales');
   scales.setAttribute('aria-label', 'Scale');
   content.append(scales);
-  const hasFixed = song.sequence.some((n) => typeof n === 'string') || song.pads.some(Boolean);
+  const hasFixed = song.sequence.some((n) => typeof n === 'string') ||
+    draft?.bars.some(n => typeof n === 'string') || song.pads.some(Boolean);
   let transpose = hasFixed && song.scene >= 3;
   if (hasFixed) {
     const toggle = document.createElement('button');
@@ -10998,6 +11230,7 @@ function chooseKey() {
       if (transpose && song.key !== i) {
         song.sequence = song.sequence.map((n) => transposeSymbol(n, i - song.key, i));
         song.pads = song.pads.map((n) => transposeSymbol(n, i - song.key, i));
+        if (draft) draft = { ...draft, bars: draft.bars.map(n => transposeSymbol(n, i - song.key, i)) };
       }
       song.key = i;
       updateKey();
@@ -11082,7 +11315,7 @@ function settings() {
     '<div class="row">Undo<kbd>⌘ / Ctrl + Z</kbd></div>' +
     '<div class="row">Release all notes<kbd>Esc</kbd></div>' +
     '<p>Choose 1–4 octaves above the piano. Use Stack to put higher notes on top. Expand the keyboard to make room for both hands. The minus and plus buttons move the range.</p>' +
-    '<p>Tap a bar to choose any chord, or use Edit pads to customise a pad. Write takes four chord taps. Drag Bend left or right for two semitones and up for vibrato. With no key held, Bend plays a test note.</p></details>' +
+    '<p>Open Edit chords or tap any bar to change the progression. Use Edit pads to customise a pad. In Write, fill all four bars in any order. Pad taps fill the next empty bar. Drag Bend left or right for two semitones and up for vibrato. With no key held, Bend plays a test note.</p></details>' +
     '<p>' +
     (canStore
       ? 'Your backing saves in this browser. Use Save jam to keep recorded audio.'
@@ -11166,11 +11399,11 @@ document.addEventListener('keydown', (e) => {
   if (e.target.closest('.patch-reel') && ['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
   if (expressionKey(e, true)) return;
   if (e.key === 'Escape') {
-    if (track) openTrack(null);
+    if (editingPads) setPadEdit(false);
+    else if (track) openTrack(null);
     else if (main.classList.contains('expanded')) setExpanded(false);
-    else if (editingPads) setPadEdit(false);
     else if (draft) {
-      draft = null;
+      leaveWrite();
       updateLights();
     } else player.stop();
     return;
