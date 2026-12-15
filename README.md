@@ -2,6 +2,7 @@
   <img src="./assets/readme/logo.svg" width="720" alt="Music & Beats" />
 
   <h2>Loop. Play. Create.</h2>
+  <p><a href="https://musicandbeats.com/"><strong>Visit Music &amp; Beats</strong></a> for the current backing track maker. The demos below use this public edition.</p>
   <p><strong>A browser music workstation designed first for desktop and tablet.</strong></p>
   <p>Touch-first on iPad. Keyboard-and-mouse friendly on desktop. Responsive on smaller screens.</p>
 
